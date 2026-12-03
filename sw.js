@@ -1,5 +1,5 @@
-const CACHE_NAME = 'rotinapet-cache-v160';
-const RUNTIME_CACHE_NAME = 'rotinapet-media-v16';
+const CACHE_NAME = 'rotinapet-cache-v161';
+const RUNTIME_CACHE_NAME = 'rotinapet-media-v17';
 const KEEP_CACHES = new Set([CACHE_NAME, RUNTIME_CACHE_NAME]);
 const MAX_RUNTIME_ENTRIES = 100;
 const ASSETS = [
@@ -8,6 +8,7 @@ const ASSETS = [
   "./assets/minipets/hamster-carinhoso.gif?v=hamster-v1",
   "./assets/minipets/hamster-carinhoso-thumb.webp?v=hamster-v1",
   "./assets/fundos/castelo_halloween.webp?v=castelo-halloween-v1",
+  "./assets/fundos/natal_magico.webp?v=natal-magico-v1",
   "./animacoes/fase2/01_parado-v11.webp?v=gato-fase2-respiracao-v12",
   "./animacoes/fase2/02_carinho-v10.webp?v=gato-fase2-respiracao-v12",
   "./animacoes/fase2/03_dormir-v10.webp?v=gato-fase2-respiracao-v12",
@@ -47,7 +48,7 @@ const ASSETS = [
   "./css/05_evolucao_pet.css",
   "./css/13_gato_laranja.css?v=ovo-gato-brilhos-v1",
   "./third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1",
-  "./js/02_principal.js?v=push-register-v160",
+  "./js/02_principal.js?v=natal-magico-v1",
   "./js/03_extras_01.js",
   "./js/04_engajamento.js?v=mesada-tarefas-v1",
   "./css/06_extras_01.css",

@@ -20,6 +20,7 @@ body.cenario-astronauta,.bg-layer.cenario-astronauta{background:radial-gradient(
 body.cenario-pirata,.bg-layer.cenario-pirata{background:linear-gradient(180deg,#0ea5e9 0%,#0369a1 30%,#78350f 55%,#1c1917 100%);color:#fff}
 body.cenario-fazenda,.bg-layer.cenario-fazenda{background:linear-gradient(180deg,#7dd3fc 0%,#fde68a 40%,#86efac 70%,#4ade80 100%)}
 body.cenario-neve,.bg-layer.cenario-neve{background:linear-gradient(180deg,#e0f2fe 0%,#bae6fd 40%,#f8fafc 75%,#fff 100%)}
+body.cenario-natal_magico,.bg-layer.cenario-natal_magico{background:#10234a url('../assets/fundos/natal_magico.webp') center center / cover no-repeat}
 body.cenario-aniversario,.bg-layer.cenario-aniversario{background:linear-gradient(160deg,#c4b5fd 0%,#f9a8d4 55%,#fde68a 100%)}
 body.cenario-floresta_luminosa,.bg-layer.cenario-floresta_luminosa{background:#0d1e18 url('../assets/fundos/floresta_luminosa.webp') center center / cover no-repeat}
 body.cenario-reino_submarino,.bg-layer.cenario-reino_submarino{background:#07385d url('../assets/fundos/reino_submarino.webp') center center / cover no-repeat}
