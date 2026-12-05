@@ -3341,6 +3341,9 @@ async function entrarComEmail(){
     perfilAtivo='pais';
     localStorage.setItem(CHAVE_PERFIL_LOCAL,'pais');
     definirIdUsuario(user.uid);
+    // O login dos pais pode ocorrer depois da inicialização inicial do app.
+    // Revalida o cadastro FCM agora que a sessão familiar está confirmada.
+    if(Notification.permission==='granted')inicializarPushBase();
     fecharLoginEmail();
     atualizarTela();
     // Login por e-mail autentica o responsável. Ainda exigimos privacidade e PIN personalizado se faltarem.
