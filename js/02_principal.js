@@ -2072,19 +2072,34 @@ function caminhoTokensFcm(){
   return `rotinapet/familias/${codigoFamilia}/fcmTokens`;
 }
 async function salvarTokenFcmNaFamilia(token){
-  if(!token||!dbFirebase)return;
-  const uid=localStorage.getItem('ROTINAPET_UID')||'anon';
+  const usuario=firebase?.auth?.().currentUser||null;
+  const uid=localStorage.getItem('ROTINAPET_UID')||'';
   const perfil=acessoFamiliar?.role==='parent'?'pais':acessoFamiliar?.role==='child'?'crianca':'desconhecido';
+  const diagnostico={uid:uid||null,uidAutenticado:usuario?.uid||null,perfil,familyId:acessoFamiliar?.familyId||null,em:new Date().toISOString()};
+  const falhar=(codigo,mensagem,erro=null)=>{
+    const detalhe={...diagnostico,codigo,mensagem:mensagem||'Falha ao registrar token FCM.',erro:erro?.code||erro?.name||null};
+    try{localStorage.setItem('ROTINAPET_ULTIMO_ERRO_FCM_REGISTRO',JSON.stringify(detalhe));}catch(storageError){}
+    console.error('Registro do token FCM não confirmado:',detalhe,erro||'');
+    return false;
+  };
+  if(!token||!dbFirebase)return falhar('token-ou-database-ausente','Token FCM ou conexão com o banco indisponível.');
+  if(!usuario?.uid||!uid||usuario.uid!==uid)return falhar('uid-divergente','O UID local não corresponde ao usuário autenticado no Firebase.');
+  if(!sincronizacaoNuvemAtiva||!acessoFamiliar?.familyId||acessoFamiliar.familyId!==codigoFamilia)return falhar('familia-nao-confirmada','A sessão ainda não confirmou o vínculo com a família.');
+  if(perfil==='desconhecido')return falhar('perfil-invalido','O perfil familiar não está definido.');
   try{
     const registro={token,perfil,atualizadoEm:Date.now(),userAgent:(navigator.userAgent||'').slice(0,120)};
-    if(perfil==='crianca'&&estado.criancaAtivaId){
-      registro.criancaId=String(estado.criancaAtivaId).slice(0,64);
+    if(perfil==='crianca'){
+      const criancaId=String(estado.criancaAtivaId||'');
+      if(!/^[A-Za-z0-9_-]{1,64}$/.test(criancaId))return falhar('crianca-id-ausente','O perfil criança não possui um identificador válido.');
+      registro.criancaId=criancaId;
     }
     await dbFirebase.ref(caminhoTokensFcm()+'/'+uid).set(registro);
     fcmTokenAtual=token;
-    console.info('FCM token salvo na família');
+    try{localStorage.removeItem('ROTINAPET_ULTIMO_ERRO_FCM_REGISTRO');}catch(storageError){}
+    console.info('FCM token gravado e confirmado na família.',{uid,perfil,familyId:acessoFamiliar.familyId});
+    return true;
   }catch(e){
-    console.warn('Não foi possível salvar token FCM:',e);
+    return falhar(e?.code||'falha-gravacao','O Firebase recusou ou não confirmou a gravação do token.',e);
   }
 }
 async function registrarTokenFcm(){
@@ -2139,7 +2154,9 @@ async function registrarTokenFcm(){
       serviceWorkerRegistration:reg
     });
 
-    if(token)await salvarTokenFcmNaFamilia(token);
+    if(!token)throw new Error('O Firebase Messaging não retornou um token para este aparelho.');
+    const tokenSalvo=await salvarTokenFcmNaFamilia(token);
+    if(!tokenSalvo)throw new Error('Token FCM gerado, mas não foi confirmado no cadastro da família. Consulte ROTINAPET_ULTIMO_ERRO_FCM_REGISTRO no diagnóstico.');
     if(!fcmForegroundListenerInstalado){
       fcmMessaging.onMessage(async payload=>{
         const n=payload.notification||{};
@@ -2214,18 +2231,20 @@ function diagnosticoFcmAtual(){
     })||Promise.resolve(resultado);
 }
 
+let eventosRetryPushInstalados=false;
 async function inicializarPushBase(){
-  if(!('Notification' in window)||!('serviceWorker' in navigator))return;
+  if(!('Notification' in window)||!('serviceWorker' in navigator))return null;
+  if(!eventosRetryPushInstalados){
+    eventosRetryPushInstalados=true;
+    window.addEventListener('online',()=>{if(Notification.permission==='granted')inicializarPushBase()});
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Notification.permission==='granted')inicializarPushBase()});
+  }
   try{
-    // A permissão e o estado da família só são confiáveis depois da autenticação
-    // e da primeira sincronização com o Firebase.
+    // Aguarda a autenticação e a sincronização familiar antes de registrar o aparelho.
     if(window.__rotinapetInitialSync)await window.__rotinapetInitialSync;
-    // O push da família é independente do lembrete local: com permissão concedida,
-    // todo aparelho autenticado deve manter seu token FCM registrado.
-    if(Notification.permission==='granted'){
-      await registrarTokenFcm();
-    }
-  }catch(e){console.warn('Inicialização do push adiada:',e)}
+    if(Notification.permission!=='granted')return null;
+    return await registrarTokenFcm();
+  }catch(e){console.warn('Inicialização do push adiada:',e);return null}
 }
 function atualizarStatusPushAparelho(texto, erro=false){
   const el=document.getElementById('status-push');
