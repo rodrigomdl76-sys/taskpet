@@ -2072,7 +2072,7 @@ function caminhoTokensFcm(){
   return `rotinapet/familias/${codigoFamilia}/fcmTokens`;
 }
 async function salvarTokenFcmNaFamilia(token){
-  const usuario=firebase?.auth?.().currentUser||null;
+  const usuario=window.firebase?.auth?.()?.currentUser||null;
   const uid=localStorage.getItem('ROTINAPET_UID')||'';
   const perfil=acessoFamiliar?.role==='parent'?'pais':acessoFamiliar?.role==='child'?'crianca':'desconhecido';
   const diagnostico={uid:uid||null,uidAutenticado:usuario?.uid||null,perfil,familyId:acessoFamiliar?.familyId||null,em:new Date().toISOString()};
