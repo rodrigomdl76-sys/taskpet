@@ -3349,6 +3349,7 @@ async function entrarComEmail(){
       codigoFamilia=destino;
       localStorage.setItem('ROTINAPET_FAMILIA_ID',codigoFamilia);
       CHAVE_PERFIL_LOCAL='ROTINAPET_PERFIL_'+codigoFamilia;
+      CHAVE_CRIANCA_LOCAL='ROTINAPET_CRIANCA_'+codigoFamilia;
       estado=JSON.parse(JSON.stringify(estadoInicial));
       estado.tarefas=[];
       try{
@@ -4058,6 +4059,7 @@ async function trocarFamiliaManualmente(){
   familiaExplicitaNesteAparelho=true;
   localStorage.setItem('ROTINAPET_FAMILIA_ID',codigoFamilia);
   CHAVE_PERFIL_LOCAL='ROTINAPET_PERFIL_'+codigoFamilia;
+      CHAVE_CRIANCA_LOCAL='ROTINAPET_CRIANCA_'+codigoFamilia;
   // Carrega o backup local específico da nova família antes da sincronização.
   try{
     const localNovo=localStorage.getItem(`ROTINAPET_SAVE_${codigoFamilia}`);
@@ -5918,6 +5920,7 @@ try{
         codigoFamilia=codigoConta;
         localStorage.setItem('ROTINAPET_FAMILIA_ID',codigoFamilia);
         CHAVE_PERFIL_LOCAL='ROTINAPET_PERFIL_'+codigoFamilia;
+      CHAVE_CRIANCA_LOCAL='ROTINAPET_CRIANCA_'+codigoFamilia;
         perfilAtivo=localStorage.getItem(CHAVE_PERFIL_LOCAL);
         estado=JSON.parse(JSON.stringify(estadoInicial));
         estado.tarefas=[];
