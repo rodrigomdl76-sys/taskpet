@@ -792,6 +792,7 @@ function resumirErroAcessoFamilia(error){
 }
 // Declarados antes do boot do Firebase, que pode consultar o perfil logo na inicialização.
 let CHAVE_PERFIL_LOCAL='ROTINAPET_PERFIL_'+codigoFamilia;
+let CHAVE_CRIANCA_LOCAL='ROTINAPET_CRIANCA_'+codigoFamilia;
 let perfilAtivo=(()=>{
   try{
     const salvo=localStorage.getItem(CHAVE_PERFIL_LOCAL);
@@ -3171,9 +3172,27 @@ function verificarPrimeiroAcesso(){
     return;
   }
   const ids=Object.keys(estado.criancas||{});
+  // A escolha da criança é independente em cada aparelho. Se o ID salvo ainda
+  // existir na família, restaura os dados desse perfil sem alterar a seleção
+  // compartilhada na nuvem; se não existir, pede a escolha normalmente.
+  const criancaSalva=(()=>{try{return localStorage.getItem(CHAVE_CRIANCA_LOCAL)}catch(e){return null}})();
+  if(criancaSalva&&estado.criancas?.[criancaSalva]){
+    if(estado.criancaAtivaId!==criancaSalva){
+      estado.criancasDados=estado.criancasDados||{};
+      estado.criancasDados[estado.criancaAtivaId]=capturarDadosCrianca();
+      aplicarDadosCrianca(estado.criancasDados[criancaSalva]);
+      estado.criancaAtivaId=criancaSalva;
+      atualizarTela();
+    }
+    entrarComoCrianca();
+    return;
+  }
   if(ids.length>1){
     abrirSelecaoCrianca();
   }else{
+    if(ids.length===1){
+      try{localStorage.setItem(CHAVE_CRIANCA_LOCAL,ids[0])}catch(e){}
+    }
     entrarComoCrianca();
   }
 }
@@ -3206,6 +3225,7 @@ function abrirSelecaoCrianca(){
       icone.textContent=info.emoji||'🐾';
       btn.append(icone,document.createTextNode(' '+(info.nome||'')));
       btn.onclick=()=>{
+        try{localStorage.setItem(CHAVE_CRIANCA_LOCAL,id)}catch(e){}
         fecharModal('modal-selecao-crianca');
         trocarCriancaAtiva(id);
         entrarComoCrianca();
