@@ -2943,7 +2943,6 @@ async function enviarParaAprovacao(id){
     const estadoGravado=await salvar();
     if(!tarefaV2Gravada&&!estadoGravado)throw new Error('A tarefa não foi gravada na nuvem.');
     registrarLogAtividade(`Pedido de aprovação: ${t.texto}`);
-    enviarNotificacaoLocal('📋 Tarefa para aprovar',`${t.texto} — abra o painel dos pais.`,'rotinapet-aprovacao');
     enfileirarPushFamilia('📋 Tarefa para aprovar',t.texto,{tag:'rotinapet-aprovacao',onlyPerfil:'pais'});
     mostrarToast('⏳ Missão enviada! Os pais vão conferir.');
   }catch(e){
