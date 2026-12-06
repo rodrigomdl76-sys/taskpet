@@ -792,14 +792,26 @@ function resumirErroAcessoFamilia(error){
 }
 // Declarados antes do boot do Firebase, que pode consultar o perfil logo na inicialização.
 let CHAVE_PERFIL_LOCAL='ROTINAPET_PERFIL_'+codigoFamilia;
-let perfilAtivo='crianca';
+let perfilAtivo=(()=>{
+  try{
+    const salvo=localStorage.getItem(CHAVE_PERFIL_LOCAL);
+    return ['pais','crianca'].includes(salvo)?salvo:'crianca';
+  }catch(e){return 'crianca'}
+})();
 async function verificarMembroFamilia(user){
   const token=await user.getIdTokenResult(true);
   const claims=token?.claims||{};
   if(claims.familyId===codigoFamilia&&['parent','child'].includes(claims.familyRole)){
     acessoFamiliar={familyId:claims.familyId,role:claims.familyRole};
-    perfilAtivo=claims.familyRole==='parent'?'pais':'crianca';
-    localStorage.setItem(CHAVE_PERFIL_LOCAL,perfilAtivo);
+    // Um vínculo infantil nunca pode abrir o painel dos pais. Já um responsável
+    // pode manter a última escolha feita neste aparelho (pais ou criança).
+    if(claims.familyRole==='child'){
+      perfilAtivo='crianca';
+    }else{
+      const salvo=(()=>{try{return localStorage.getItem(CHAVE_PERFIL_LOCAL)}catch(e){return null}})();
+      perfilAtivo=['pais','crianca'].includes(salvo)?salvo:'pais';
+    }
+    try{localStorage.setItem(CHAVE_PERFIL_LOCAL,perfilAtivo)}catch(e){}
     if(claims.familyRole==='child'){const padrao=extrairCamposPrivadosPais(estadoInicial);CAMPOS_PRIVADOS_PAIS.forEach(k=>{estado[k]=padrao[k]});salvarLocalmente()}
     return true;
   }
@@ -3142,9 +3154,22 @@ function renderizarTarefas(){
   idTarefaRecemAprovada=null;
   atualizarOfensiva();
 }
-// O app abre sempre no perfil infantil; o perfil dos pais é acessado pelo botão próprio e continua protegido por PIN.
+// Restaura a última escolha deste aparelho. O painel dos pais continua protegido
+// pelo PIN/login; aparelhos vinculados como criança permanecem sempre no perfil infantil.
 function verificarPrimeiroAcesso(){
-  try{localStorage.setItem(CHAVE_PERFIL_LOCAL,'crianca')}catch(e){}
+  const salvo=(()=>{try{return localStorage.getItem(CHAVE_PERFIL_LOCAL)}catch(e){return null}})();
+  if(acessoFamiliar?.role==='child'){
+    perfilAtivo='crianca';
+  }else if(['pais','crianca'].includes(salvo)){
+    perfilAtivo=salvo;
+  }else{
+    perfilAtivo='crianca';
+    try{localStorage.setItem(CHAVE_PERFIL_LOCAL,perfilAtivo)}catch(e){}
+  }
+  if(perfilAtivo==='pais'){
+    abrirPainelPais();
+    return;
+  }
   const ids=Object.keys(estado.criancas||{});
   if(ids.length>1){
     abrirSelecaoCrianca();
@@ -3216,8 +3241,8 @@ function fecharOnboarding(iniciarTour){
   }
 }
 function alternarPerfil(){
-  perfilAtivo=null;
-  try{localStorage.removeItem(CHAVE_PERFIL_LOCAL)}catch(e){}
+  // Não apaga a última escolha ao apenas abrir o seletor; ela só muda
+  // quando o usuário confirma outro perfil.
   abrirModal('modal-selecao-perfil');
 }
 let pinDigitado='';
