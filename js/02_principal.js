@@ -760,7 +760,7 @@ function removerCamposPrivadosPais(origem){const dados={...(origem||{})};CAMPOS_
 function estadoCompartilhadoParaSincronizar(origem=estado){
   const base=removerCamposPrivadosPais(origem);
   if(acessoFamiliar?.role!=='child')return base;
-  const permitidos=new Set([...(typeof CAMPOS_CRIANCA!=='undefined'?CAMPOS_CRIANCA:[]),'tarefas','pets','criancas','criancasDados','criancaAtivaId','schemaTarefas']);
+  const permitidos=new Set([...(typeof CAMPOS_CRIANCA!=='undefined'?CAMPOS_CRIANCA:[]),'tarefas','pets','criancas','criancasDados','schemaTarefas']);
   return Object.fromEntries(Object.entries(base).filter(([k])=>permitidos.has(k)));
 }
 function restaurarPetEscolhidoDuranteSync(){
@@ -1292,7 +1292,8 @@ function mesclarDadosPerfilCriancaAtivo(perfilSalvo,dadosAtuais){
 function aplicarEstadoRemotoComMerge(d){
   if(!d||typeof d!=='object')return;
   const tarefasRemotas=Array.isArray(d.tarefas)?d.tarefas:null;
-  const idAtiva=d.criancaAtivaId||estado.criancaAtivaId;
+  const idLocal=(()=>{try{return localStorage.getItem(CHAVE_CRIANCA_LOCAL)}catch(e){return null}})();
+  const idAtiva=acessoFamiliar?.role==='child'&&idLocal&&d.criancas?.[idLocal]?idLocal:(d.criancaAtivaId||estado.criancaAtivaId);
   const dadosCriancaRemotos=d.criancasDados&&d.criancasDados[idAtiva];
   const exclusoesRemotas=[...(Array.isArray(d.tarefasExcluidas)?d.tarefasExcluidas:[]),...(Array.isArray(dadosCriancaRemotos?.tarefasExcluidas)?dadosCriancaRemotos.tarefasExcluidas:[])].map(String);
   const exclusoesMescladas=Array.from(new Set([...(Array.isArray(estado.tarefasExcluidas)?estado.tarefasExcluidas:[]).map(String),...exclusoesRemotas]));
@@ -1301,6 +1302,8 @@ function aplicarEstadoRemotoComMerge(d){
   const fonteTarefas=tarefasRemotas||tarefasDaCrianca;
   const tarefasMescladas=fonteTarefas?mergeTarefasPorVersao(estado.tarefas,fonteTarefas):estado.tarefas;
   estado={...estado,...d,pets:{...estado.pets,...(d.pets||{})},tarefas:tarefasMescladas,tarefasExcluidas:exclusoesMescladas};
+  // Em contas infantis, a seleção pertence ao aparelho, não ao estado familiar.
+  if(acessoFamiliar?.role==='child'&&idLocal&&estado.criancas?.[idLocal])estado.criancaAtivaId=idLocal;
   garantirCriancaAtiva();
   const tarefasAntesDosDados=estado.tarefas;
   if(dadosCriancaRemotos){
@@ -1370,7 +1373,7 @@ async function iniciarSincronizacaoNuvem(){
       ultimaSyncOkEm=Date.now();
       statusSyncAtual='online';
       marcarFilaSync(false);
-      if(d.criancaAtivaId&&estado.criancaAtivaId&&d.criancaAtivaId!==estado.criancaAtivaId){
+      if(acessoFamiliar?.role!=='child'&&d.criancaAtivaId&&estado.criancaAtivaId&&d.criancaAtivaId!==estado.criancaAtivaId){
         estado.criancas={...estado.criancas,...(d.criancas||{})};
         estado.criancasDados={...estado.criancasDados,...(d.criancasDados||{})};
         const dadosRecebidos={};
