@@ -5501,7 +5501,25 @@ function celebrarNovoAcessorio(){
   stage.classList.add('pet-stage-celebracao');
   setTimeout(()=>stage.classList.remove('pet-stage-celebracao'),1000);
 }
-function abrirLojaRecompensas(){
+async function sincronizarSonhosV3(){
+  if(!dbFirebase||!sincronizacaoNuvemAtiva||!estado.criancaAtivaId)return false;
+  try{
+    const base=`rotinapet/familias/${codigoFamilia}/filhos/${estado.criancaAtivaId}`;
+    const [sonhosSnap,pedidosSnap]=await Promise.all([
+      dbFirebase.ref(`${base}/sonhos`).once('value'),
+      dbFirebase.ref(`${base}/solicitacoesPremios`).once('value')
+    ]);
+    const sonhos=sonhosSnap.val()||{},pedidos=pedidosSnap.val()||{};
+    estado.sonhos=Object.values(sonhos).filter(x=>x&&typeof x==='object');
+    estado.solicitacoesPremios=Object.values(pedidos).filter(x=>x&&typeof x==='object');
+    return true;
+  }catch(error){
+    console.warn('Não foi possível atualizar sonhos no servidor:',error);
+    return false;
+  }
+}
+async function abrirLojaRecompensas(){
+  await sincronizarSonhosV3();
   renderizarLojaRecompensas();
   abrirModal('modal-recompensas');
 }
@@ -5567,20 +5585,24 @@ function renderizarLojaRecompensas(){
 function sonhoTemSolicitacaoPendente(id){
   return (estado.solicitacoesPremios||[]).some(s=>String(s.sonhoId)===String(id)&&s.status==='pendente');
 }
-function criarSonhoCrianca(){
-  if(perfilAtivo!=='crianca')return;
-  estado.sonhos=Array.isArray(estado.sonhos)?estado.sonhos:[];
-  if(estado.sonhos.some(s=>s.status==='aguardando_preco'))return mostrarToast('⏳ Espere seus pais responderem ao sonho que você já enviou.');
+async function criarSonhoCrianca(){
+  if(perfilAtivo!=='crianca'||acessoFamiliar?.role!=='child')return;
   const input=document.getElementById('input-sonho-novo'),texto=String(input?.value||'').trim().replace(/\s+/g,' ').slice(0,120);
   if(texto.length<3)return mostrarToast('Escreva um pouco mais sobre o seu sonho.');
-  const sonho={id:Date.now()+Math.floor(Math.random()*1000),texto,status:'aguardando_preco',criadoEm:Date.now(),data:hojeLocal()};
-  estado.sonhos.push(sonho);salvar();renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();
-  mostrarToast('💭 Sonho enviado! Seus pais vão escolher o valor em PetCoins.');
-  registrarLogAtividade(`Novo sonho enviado: ${texto}`);
-  enviarNotificacaoLocal('💭 Novo sonho',texto,'rotinapet-sonho');
-  enfileirarPushFamilia('💭 Novo sonho',texto,{tag:'rotinapet-sonho',onlyPerfil:'pais'});
+  try{
+    const resposta=await firebase.app().functions('us-central1').httpsCallable('criarSonho')({texto});
+    const sonho=resposta.data?.sonho;
+    if(!sonho?.id)throw new Error('O servidor não retornou o sonho criado.');
+    estado.sonhos=Array.isArray(estado.sonhos)?estado.sonhos:[];
+    estado.sonhos.push(sonho);
+    salvar();renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();
+    mostrarToast('💭 Sonho enviado! Seus pais vão escolher o valor em PetCoins.');
+    registrarLogAtividade(`Novo sonho enviado: ${texto}`);
+    enviarNotificacaoLocal('💭 Novo sonho',texto,'rotinapet-sonho');
+    enfileirarPushFamilia('💭 Novo sonho',texto,{tag:'rotinapet-sonho',onlyPerfil:'pais'});
+  }catch(error){console.error('Falha ao enviar sonho:',error);mostrarToast('⚠️ Não foi possível enviar o sonho. Tente novamente.');}
 }
-function solicitarRealizacaoSonho(id){
+async function solicitarRealizacaoSonho(id){
   // Retornos sempre informam o motivo; evita que o botão pareça não responder.
   if(perfilAtivo!=='crianca'){
     console.warn('[TaskPet] Resgate de sonho bloqueado: perfil ativo',perfilAtivo);
@@ -5603,9 +5625,13 @@ function solicitarRealizacaoSonho(id){
   const saldo=Math.max(0,Number(estado.moedas)||0);
   if(saldo<custo)return mostrarToast(`🔒 Junte mais ${custo-saldo} PetCoins para pedir esse sonho.`);
   estado.solicitacoesPremios=Array.isArray(estado.solicitacoesPremios)?estado.solicitacoesPremios:[];
-  const solicitacao={id:Date.now()+Math.floor(Math.random()*1000),sonhoId:s.id,texto:s.texto,custo,tipo:'sonho',status:'pendente',data:hojeLocal(),dataHora:Date.now()};
-  estado.solicitacoesPremios.push(solicitacao);
-  salvar();
+  try{
+    const resposta=await firebase.app().functions('us-central1').httpsCallable('solicitarRealizacaoSonho')({dreamId:String(s.id)});
+    const solicitacao=resposta.data?.solicitacao;
+    if(!solicitacao?.id)throw new Error('O servidor não retornou o pedido.');
+    estado.solicitacoesPremios.push(solicitacao);
+    salvar();
+  }catch(error){console.error('Falha ao solicitar sonho:',error);return mostrarToast(error?.code==='functions/failed-precondition'?'⚠️ Saldo insuficiente ou sonho indisponível.':'⚠️ Não foi possível enviar o pedido. Tente novamente.');}
   atualizarTela();
   renderizarLojaRecompensas();
   renderizarSolicitacoesPremiosPais();
@@ -5621,10 +5647,24 @@ function resgatarRecompensa(id){
   const solicitacao={id:Date.now()+Math.floor(Math.random()*1000),recompensaId:r.id,texto:r.texto,custo:Number(r.custo)||0,tipo:r.tipo||'premio',minutos:Number(r.minutos)||0,status:'pendente',data:hojeLocal(),dataHora:Date.now()};
   estado.solicitacoesPremios.push(solicitacao);salvar();atualizarTela();renderizarSolicitacoesPremiosPais();
 }
-function aprovarSolicitacaoPremio(id){
-  const s=(estado.solicitacoesPremios||[]).find(x=>x.id===id);
+async function aprovarSolicitacaoPremio(id){
+  const s=(estado.solicitacoesPremios||[]).find(x=>String(x.id)===String(id));
   if(!s||s.status!=='pendente')return;
-  const sonho=s.sonhoId?(estado.sonhos||[]).find(x=>String(x.id)===String(s.sonhoId)):null;
+  if(s.sonhoId){
+    try{
+      const resposta=await firebase.app().functions('us-central1').httpsCallable('aprovarSolicitacaoSonho')({childId:String(estado.criancaAtivaId),requestId:String(s.id)});
+      const dados=resposta.data||{};
+      s.status='aprovado';s.aprovadoEm=Date.now();
+      const sonho=(estado.sonhos||[]).find(x=>String(x.id)===String(s.sonhoId));
+      if(sonho)sonho.status='realizado';
+      if(Number.isFinite(Number(dados.moedas)))estado.moedas=Number(dados.moedas);
+      salvar();atualizarTela();renderizarPainelPais();renderizarLojaRecompensas();
+      registrarLogAtividade(`Pedido aprovado: ${s.texto} (−${Number(s.custo)||0}🪙)`);
+      dispararConfetes();somConquista();mostrarAviso('💭','Sonho realizado!',`Combinado realizado: ${s.texto}`);
+    }catch(error){console.error('Falha ao aprovar sonho:',error);mostrarToast(error?.code==='functions/failed-precondition'?'⚠️ Saldo insuficiente ou pedido já processado.':'⚠️ Não foi possível aprovar o sonho.');}
+    return;
+  }
+  const sonho=null;
   if(s.sonhoId&&(!sonho||sonho.status!=='precificado'))return mostrarToast('⚠️ Este sonho não está mais disponível.');
   if((Number(estado.moedas)||0)<(Number(s.custo)||0)){mostrarToast('⚠️ Saldo insuficiente.');return;}
   estado.moedas-=Number(s.custo)||0;s.status='aprovado';s.aprovadoEm=Date.now();s.mensagem='Pedido aprovado pelos pais.';
@@ -5698,15 +5738,18 @@ function renderizarGerenciamentoPremiosPais(){
   const ativos=estado.sonhos.filter(s=>s.status==='precificado');
   c.innerHTML=ativos.length?ativos.map(s=>`<div class="edit-row" style="gap:5px;align-items:center;flex-wrap:wrap"><span style="font-size:20px">💭</span><span style="flex:1;min-width:120px"><b>${esc(s.texto)}</b> • ${Number(s.custo)||0}🪙<small style="display:block;color:#64748b">Sonho ativo da criança</small></span><button class="primary-btn red-btn" onclick="removerSonhoPais(${Number(s.id)})">🗑️</button></div>`).join(''):'<span style="font-size:9px;color:#94a3b8">Ainda não há sonhos com preço definido.</span>';
 }
-function definirPrecoSonho(id,valor){
+async function definirPrecoSonho(id,valor){
   if(perfilAtivo!=='pais')return;
   const s=(estado.sonhos||[]).find(x=>String(x.id)===String(id));
   const custo=Number(valor);
   if(!s||s.status!=='aguardando_preco')return;
   if(!Number.isInteger(custo)||custo<1||custo>100000)return mostrarToast('Informe um valor inteiro de 1 a 100.000 PetCoins.');
-  s.custo=custo;s.status='precificado';s.precificadoEm=Date.now();
-  salvar();renderizarPainelPais();renderizarLojaRecompensas();
-  mostrarToast('✅ Valor definido. O sonho já está disponível para a criança.');
+  try{
+    const resposta=await firebase.app().functions('us-central1').httpsCallable('definirPrecoSonho')({childId:String(estado.criancaAtivaId),dreamId:String(s.id),cost:custo});
+    Object.assign(s,resposta.data?.sonho||{});
+    salvar();renderizarPainelPais();renderizarLojaRecompensas();
+    mostrarToast('✅ Valor definido. O sonho já está disponível para a criança.');
+  }catch(error){console.error('Falha ao definir preço do sonho:',error);mostrarToast('⚠️ Não foi possível definir o preço. Atualize os dados e tente novamente.');}
 }
 function recusarSonhoCrianca(id){
   if(perfilAtivo!=='pais')return;
@@ -5721,20 +5764,21 @@ function removerSonhoPais(id){
   if(!s||s.status!=='precificado')return;
   mostrarConfirmacao(`Remover o sonho “${s.texto}” da loja?`,()=>{estado.sonhos=estado.sonhos.filter(x=>String(x.id)!==String(id));salvar();renderizarPainelPais();renderizarLojaRecompensas();});
 }
-function renderizarSolicitacoesPremiosPais(){
+async function renderizarSolicitacoesPremiosPais(){
   const c=document.getElementById('lista-solicitacoes-premios');if(!c)return;
+  await sincronizarSonhosV3();
   estado.sonhos=Array.isArray(estado.sonhos)?estado.sonhos:[];
   const todos=(estado.solicitacoesPremios||[]).slice().sort((a,b)=>(Number(b.dataHora)||Number(b.id)||0)-(Number(a.dataHora)||Number(a.id)||0));
   const ideias=estado.sonhos.filter(s=>s.status==='aguardando_preco').sort((a,b)=>(Number(a.criadoEm)||0)-(Number(b.criadoEm)||0));
   c.innerHTML='';
   if(ideias.length){
     c.innerHTML+='<div style="font-size:9px;font-weight:900;color:#7c3aed;margin-bottom:5px">💭 Sonhos aguardando seu valor</div>';
-    ideias.forEach(s=>{c.innerHTML+=`<div class="approval-row"><div class="approval-top"><span>💭 <b>${esc(s.texto)}</b></span><small>${esc(s.data||'')}</small></div><div style="display:flex;gap:5px;align-items:center;margin-top:6px"><label for="preco-sonho-${Number(s.id)}" style="font-size:8px">PetCoins</label><input class="field" id="preco-sonho-${Number(s.id)}" type="number" min="1" max="100000" step="1" value="50" style="width:85px"><button class="primary-btn green-btn" onclick="definirPrecoSonho(${Number(s.id)},document.getElementById('preco-sonho-${Number(s.id)}').value)">Definir valor</button><button class="primary-btn red-btn" onclick="recusarSonhoCrianca(${Number(s.id)})">Recusar</button></div></div>`;});
+    ideias.forEach(s=>{c.innerHTML+=`<div class="approval-row"><div class="approval-top"><span>💭 <b>${esc(s.texto)}</b></span><small>${esc(s.data||'')}</small></div><div style="display:flex;gap:5px;align-items:center;margin-top:6px"><label for="preco-sonho-${Number(s.id)}" style="font-size:8px">PetCoins</label><input class="field" id="preco-sonho-${Number(s.id)}" type="number" min="1" max="100000" step="1" value="50" style="width:85px"><button class="primary-btn green-btn" onclick="definirPrecoSonho('${esc(String(s.id))}',document.getElementById('preco-sonho-${Number(s.id)}').value)">Definir valor</button><button class="primary-btn red-btn" onclick="recusarSonhoCrianca('${esc(String(s.id))}')">Recusar</button></div></div>`;});
   }
   const pendentes=todos.filter(s=>s.status==='pendente');
   if(pendentes.length)c.innerHTML+='<div style="font-size:9px;font-weight:900;color:#7c3aed;margin:10px 0 5px">🎟️ Pedidos para realizar</div>';
   if(!ideias.length&&!pendentes.length)c.innerHTML='<span style="font-size:9px;color:#94a3b8">Nenhum sonho ou resgate aguardando.</span>';
-  pendentes.forEach(s=>{c.innerHTML+=`<div class="approval-row"><div class="approval-top"><span>${s.sonhoId?'💭':'🎁'} <b>${esc(s.texto)}</b> • ${Number(s.custo)||0}🪙</span><div style="display:flex;gap:4px"><button class="primary-btn red-btn" onclick="recusarSolicitacaoPremio(${Number(s.id)})">Recusar</button><button class="primary-btn green-btn" onclick="aprovarSolicitacaoPremio(${Number(s.id)})">Aprovar</button></div></div><small style="display:block;color:#64748b;margin-top:4px">Pedido em ${esc(s.data||hojeLocal())} · as PetCoins são descontadas na aprovação</small></div>`;});
+  pendentes.forEach(s=>{c.innerHTML+=`<div class="approval-row"><div class="approval-top"><span>${s.sonhoId?'💭':'🎁'} <b>${esc(s.texto)}</b> • ${Number(s.custo)||0}🪙</span><div style="display:flex;gap:4px"><button class="primary-btn red-btn" onclick="recusarSolicitacaoPremio('${esc(String(s.id))}')">Recusar</button><button class="primary-btn green-btn" onclick="aprovarSolicitacaoPremio('${esc(String(s.id))}')">Aprovar</button></div></div><small style="display:block;color:#64748b;margin-top:4px">Pedido em ${esc(s.data||hojeLocal())} · as PetCoins são descontadas na aprovação</small></div>`;});
   const historico=todos.filter(s=>s.status!=='pendente').slice(0,5);
   if(historico.length){c.innerHTML+='<div style="font-size:9px;font-weight:900;color:#475569;margin:10px 0 5px">🗂️ Histórico recente</div>';historico.forEach(s=>{const ok=s.status==='aprovado';c.innerHTML+=`<div style="font-size:8px;padding:6px 8px;margin-bottom:4px;border-radius:9px;background:${ok?'#f0fdf4':'#fef2f2'};color:${ok?'#166534':'#991b1b'}">${ok?'✅':'❌'} ${esc(s.texto)} · ${ok?'aprovado':'recusado'} · ${esc(s.data||'')}</div>`;});}
 }
