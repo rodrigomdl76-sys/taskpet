@@ -140,3 +140,12 @@ Foram adicionadas as callables `criarSonho`, `definirPrecoSonho`, `recusarSonho`
 A interface da loja e do painel foi conectada a essas funções e atualiza os registros a partir dos nós individuais. Os itens legados de recompensa que não são sonhos ainda seguem o fluxo anterior e não estão protegidos por esta etapa.
 
 **Não publicar ainda:** as regras e funções não foram implantadas. A carteira em `filhos/<childId>/dados` ainda permite escrita direta pelo próprio aparelho infantil; outras compras, mesada, bônus e PetCoins também precisam ser migrados. A migração dos sonhos antigos precisa ser planejada para que os registros locais existentes sejam preservados e copiados para os novos nós antes de bloquear o legado.
+
+
+## Compras V3 da loja
+
+A callable `comprarItemLoja` passou a controlar compras de fundos pagos, palcos pagos e gestos. O servidor mantém uma lista própria de preços permitidos, exige claim de criança vinculada e faz a cobrança junto da atualização do inventário em uma transação no perfil individual. O recibo `comprasLoja` evita que a mesma compra seja cobrada novamente.
+
+O cliente foi conectado a esse fluxo para fundos pagos, palcos pagos e gestos. Fundos e palcos gratuitos continuam sem cobrança.
+
+**Limites desta entrega:** itens do Ateliê, acessórios legados, mini-pets, decoração e outras compras ainda não foram migrados. A callable também não substitui a necessidade de restringir escrita direta em `filhos/<childId>/dados`; enquanto as regras permitirem que o aparelho escreva livremente nesse nó, a carteira ainda não está totalmente protegida. Não publicar as regras nem considerar a migração financeira concluída.
