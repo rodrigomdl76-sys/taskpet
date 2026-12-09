@@ -1321,7 +1321,7 @@ async function carregarEstadoNuvem(){
     }
     const remoto=snap.val();
     if(!remoto||typeof remoto!=='object'){ultimoEstadoSincronizado=null;return false}
-    const compartilhado=removerCamposPrivadosPais(remoto);
+    const compartilhado=estadoCompartilhadoParaSincronizar(remoto);
     ultimoEstadoSincronizado=JSON.parse(JSON.stringify(compartilhado));
     aplicarEstadoRemotoComMerge(compartilhado);
     if(acessoFamiliar?.role==='child'){
@@ -1465,7 +1465,7 @@ async function iniciarSincronizacaoNuvem(){
     if(d&&typeof d==='object'){
       const moedasAntes=Number(estado.moedas)||0;
       const nivelAntes=Number(estado.pets?.[estado.petAtual]?.nivel)||1;
-      const compartilhado=removerCamposPrivadosPais(d);
+      const compartilhado=estadoCompartilhadoParaSincronizar(d);
       ultimoEstadoSincronizado=JSON.parse(JSON.stringify(compartilhado));
       ultimaSyncOkEm=Date.now();
       statusSyncAtual='online';
