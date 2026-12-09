@@ -149,3 +149,12 @@ A callable `comprarItemLoja` passou a controlar compras de fundos pagos, palcos 
 O cliente foi conectado a esse fluxo para fundos pagos, palcos pagos e gestos. Fundos e palcos gratuitos continuam sem cobrança.
 
 **Limites desta entrega:** itens do Ateliê, acessórios legados, mini-pets, decoração e outras compras ainda não foram migrados. A callable também não substitui a necessidade de restringir escrita direta em `filhos/<childId>/dados`; enquanto as regras permitirem que o aparelho escreva livremente nesse nó, a carteira ainda não está totalmente protegida. Não publicar as regras nem considerar a migração financeira concluída.
+
+
+### Ateliê V3
+
+A callable `comprarItemLoja` também valida o catálogo do Ateliê no servidor e compra os itens usando o tipo `atelie`. O débito e a inclusão do ID em `personalizacao.adquiridos` ocorrem na mesma transação do perfil. Os itens já adquiridos não são cobrados novamente, e os itens equipados são preservados. O cliente só equipa o item depois que o servidor confirma a compra.
+
+A lista de preços do servidor foi alinhada ao catálogo atual de visuais, acessórios, falas, efeitos de toque, cenários e molduras. Qualquer item novo precisa ser adicionado explicitamente ao catálogo do backend antes de ficar disponível para compra segura.
+
+**Importante:** compras antigas permanecem no inventário; esta alteração não apaga nem reprecifica o que já foi adquirido. A segurança geral da carteira continua incompleta enquanto a escrita direta de crianças em `filhos/<childId>/dados` permanecer permitida pelas regras. Não publicar regras ou Functions sem validar toda a migração dos demais fluxos financeiros.
