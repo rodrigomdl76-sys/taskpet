@@ -70,7 +70,17 @@ function createWalletOperationHandlers({ database, HttpsError, now = () => Date.
     let result;
     const walletTransaction = await walletRef.transaction(current => {
       const wallet = current ? { ...current } : { ...seed };
-      if (!wallet.walletOperationsVersion) { wallet.petCoins = seed.petCoins; wallet.cashBalance = seed.cashBalance; wallet.walletOperationsVersion = 1; }
+      if (!wallet.walletOperationsVersion) {
+        // A carteira existente pode já conter créditos de tarefas. Preserve esses
+        // saldos; use o estado legado apenas para campos ainda ausentes.
+        wallet.petCoins = wallet.petCoins == null || !Number.isFinite(Number(wallet.petCoins))
+          ? seed.petCoins
+          : Math.max(0, Number(wallet.petCoins));
+        wallet.cashBalance = wallet.cashBalance == null || !Number.isFinite(Number(wallet.cashBalance))
+          ? seed.cashBalance
+          : Math.max(0, Number(wallet.cashBalance));
+        wallet.walletOperationsVersion = 1;
+      }
       const updated = { ...wallet, payments: { ...(wallet.payments || {}) }, purchases: { ...(wallet.purchases || {}) }, gameRewards: { ...(wallet.gameRewards || {}) }, rewardClaims: { ...(wallet.rewardClaims || {}) }, redemptions: { ...(wallet.redemptions || {}) }, inventory: { ...(wallet.inventory || {}) } };
       const serverDay = today();
       const pendingChestDays = new Set((stateData.avisosRecompensas || []).filter(item => item?.tipo === 'bau' && typeof item.data === 'string').map(item => item.data));
