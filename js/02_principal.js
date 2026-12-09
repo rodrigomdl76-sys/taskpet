@@ -963,21 +963,26 @@ function aplicarDadosCrianca(dados){
   const padrao=valoresPadraoCrianca();
   CAMPOS_CRIANCA.forEach(k=>{estado[k]=(dados&&dados[k]!==undefined)?dados[k]:padrao[k]});
 }
-function trocarCriancaAtiva(novoId,perfilRecemCriado=false){
+async function trocarCriancaAtiva(novoId,perfilRecemCriado=false){
   if(!estado.criancas[novoId]||novoId===estado.criancaAtivaId)return;
   estado.criancasDados=estado.criancasDados||{};
   estado.criancasDados[estado.criancaAtivaId]=capturarDadosCrianca();
+  // Busca a cópia individual mais recente antes de trocar o contexto global.
+  if(!perfilRecemCriado&&acessoFamiliar?.role==='parent'&&dbFirebase&&navigator.onLine){
+    try{await carregarDadosPerfilIndividualResponsavel(novoId)}
+    catch(error){console.warn('Não foi possível atualizar o perfil antes da troca:',error)}
+  }
   // Perfil recém-cadastrado sempre começa do zero, sem reutilizar dados de
   // qualquer perfil anterior que possa ter ficado no estado local ou na nuvem.
   if(perfilRecemCriado){
     estado.criancasDados[novoId]=JSON.parse(JSON.stringify(valoresPadraoCrianca()));
+  }else if(!estado.criancasDados[novoId]){
+    estado.criancasDados[novoId]=JSON.parse(JSON.stringify(valoresPadraoCrianca()));
   }
   aplicarDadosCrianca(estado.criancasDados[novoId]);
-  // Na troca de perfil, as tarefas do filho escolhido são a fonte correta.
-  // Comparar apenas a quantidade misturava missões de irmãos diferentes.
   estado.criancaAtivaId=novoId;
   sincronizarListenerTarefasV2();
-  salvar();
+  await salvar();
   atualizarTela();
   ultimoFundoParticulas=null;
   renderizarParticulasCenario(estado.fundoAtual);
