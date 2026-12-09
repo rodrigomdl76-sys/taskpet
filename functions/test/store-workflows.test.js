@@ -46,8 +46,8 @@ test('compra palco e gesto atualiza apenas o inventário correspondente', async 
 });
 
 test('não aceita preço enviado pelo cliente nem item desconhecido', async () => {
-  const { handlers, context } = setup();
-  await assert.rejects(handlers.comprarItemLoja({ tipo: 'fundo', itemId: 'chuva', price: 0 }, context), /Saldo insuficiente|/);
+  const { handlers, context } = setup({ moedas: 5, fundosComprados: ['ceu'] });
+  await assert.rejects(handlers.comprarItemLoja({ tipo: 'fundo', itemId: 'chuva', price: 0 }, context), { code: 'failed-precondition' });
   await assert.rejects(handlers.comprarItemLoja({ tipo: 'fundo', itemId: 'fundo-inexistente' }, context), { code: 'invalid-argument' });
 });
 
