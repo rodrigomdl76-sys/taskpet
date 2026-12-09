@@ -70,17 +70,17 @@
       const amostra = document.createElement('span');
       amostra.innerHTML = desenhos[item.id] || desenhoPassarinho;
       card.append(amostra, titulo, descricao, preco);
-      card.onclick = () => {
+      card.onclick = async () => {
         if (estado.miniPetAtivo === item.id) return;
         if (!liberado(item)) {
           const saldo = Number(estado.moedas) || 0;
           if (saldo < item.preco) return mostrarToast(`🪙 Faltam ${item.preco - saldo} moedas.`);
           if (item.preco > 0 && !window.confirm(`Comprar ${item.nome} por ${item.preco} moedas virtuais?`)) return;
-          // Checagem repetida no momento da compra para evitar gastos duplicados.
-          if (liberado(item) || Number(estado.moedas) < item.preco) return renderizarLoja();
-          estado.moedas -= item.preco;
-          estado.miniPetsComprados = Array.isArray(estado.miniPetsComprados) ? estado.miniPetsComprados : ['passarinho'];
-          estado.miniPetsComprados.push(item.id);
+          // O servidor valida o catálogo, o saldo e a propriedade do item.
+          if (liberado(item)) return renderizarLoja();
+          const compra = await window.comprarItemLojaV3?.('miniPet', item.id);
+          if (!compra || !compra.miniPetsComprados?.includes(item.id)) return;
+          estado.miniPetsComprados = compra.miniPetsComprados;
         }
         estado.miniPetAtivo = item.id;
         salvar();
