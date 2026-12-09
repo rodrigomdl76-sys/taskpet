@@ -7,6 +7,7 @@ const { createPushHandler } = require('./push-handler');
 const { createFamilyAccessHandlers } = require('./family-access');
 const { createTaskRewardHandlers } = require('./task-rewards');
 const { createWalletOperationHandlers } = require('./wallet-operations');
+const { createChildWorkflowHandlers } = require('./child-workflows');
 const HttpsError = functions.https.HttpsError;
 
 const app = initializeApp();
@@ -25,6 +26,10 @@ exports.aprovarTarefaSegura = functions.region('us-central1').https.onCall(taskR
 
 const walletOperations = createWalletOperationHandlers({ database, HttpsError });
 exports.operarCarteiraSegura = functions.region('us-central1').https.onCall(walletOperations.operar);
+
+const childWorkflows = createChildWorkflowHandlers({ database, HttpsError });
+exports.enviarSonhoSeguro = functions.region('us-central1').https.onCall(childWorkflows.enviarSonho);
+exports.solicitarResgateSeguro = functions.region('us-central1').https.onCall(childWorkflows.solicitarResgate);
 
 const DB_INSTANCE = 'rotinapet-624a9-default-rtdb';
 const QUEUE_PATH = '/rotinapet/familias/{familyId}/pushQueue/{pushId}';
