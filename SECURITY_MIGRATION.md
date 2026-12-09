@@ -80,3 +80,14 @@ O cliente agora projeta o estado compartilhado sem os campos listados em `CAMPOS
 A callable `migrarDadosCriancas` ganhou uma etapa opcional e explícita: `migrarDadosCriancas({limparLegado:true})`. Ela primeiro copia os perfis e só remove `criancasDados` e os campos infantis do estado raiz depois de verificar que cada campo legado existente está presente no respectivo nó individual. Se encontrar lacunas, interrompe a limpeza com `failed-precondition`. A chamada padrão continua apenas copiando e preservando o legado.
 
 **Sequência de implantação ainda não executada:** publicar a versão web compatível; implantar Cloud Functions; fazer backup; executar a cópia padrão e conferir os perfis; executar a limpeza explícita somente após validação; por último revisar e publicar as regras. Não executar `limparLegado:true` nem publicar regras no ambiente de produção durante esta etapa de desenvolvimento. A leitura do nó raiz ainda é autorizada para aparelhos infantis e contém metadados de todos os perfis; a separação completa das permissões de leitura ainda requer trabalho adicional.
+
+
+## Primeira etapa da separação de tarefas (backend preparado)
+
+Foram adicionados os nós separados por perfil:
+- `filhos/<childId>/tarefasConfig/<taskId>`: definição oficial editável somente pelo responsável. Guarda descrição, recompensa, XP, tipo, recorrência, habilidade e estado ativo.
+- `filhos/<childId>/conclusoes/<taskId>/<yyyy-mm-dd>`: envio diário da criança. O nó só pode ser escrito pelas Cloud Functions; criança e responsável podem ler o próprio perfil.
+
+As callables `salvarDefinicaoTarefa` e `enviarConclusaoTarefa` validam os claims, a existência do perfil, a configuração oficial da tarefa e impedem duplicar um envio pendente/aprovado no mesmo dia. A conclusão não aceita recompensa ou XP enviados pelo aparelho infantil.
+
+**Importante:** esta é somente a fundação do novo fluxo. O cliente ainda usa o registro legado em `filhos/<childId>/tarefas`; portanto, não bloqueie nem remova esse caminho e não publique regras nesta fase. O próximo passo é integrar a criação/edição das tarefas no painel dos responsáveis e o envio da criança aos novos nós, mantendo leitura de compatibilidade até validar a migração. A aprovação e o crédito de moedas/XP ainda não foram movidos para o servidor.
