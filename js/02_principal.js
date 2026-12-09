@@ -4671,6 +4671,8 @@ function editarDiasTarefa(id){
 function removerTarefa(id){
   const removida=estado.tarefas.find(t=>String(t.id)===String(id));
   if(!removida)return;
+  publicarDefinicaoTarefaV3({...removida,ativo:false},estado.criancaAtivaId)
+    .catch(error=>console.warn('Não foi possível desativar a definição V3 da tarefa:',error));
   registrarTarefaExcluida(id);
   if(removida.extraRotativa)estado.extraDiaRemovida=removida.dataSugerida;
   estado.tarefas=estado.tarefas.filter(t=>String(t.id)!==String(id));
