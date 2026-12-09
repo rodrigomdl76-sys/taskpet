@@ -125,3 +125,18 @@ O cliente chama o servidor antes de marcar a tarefa como aprovada. Se não houve
 
 
 A data da conclusão enviada pela criança agora é calculada no servidor usando o fuso `America/Sao_Paulo`; o campo de data enviado pelo navegador é ignorado. As funções de aprovação e recusa também rejeitam datas futuras. Isso impede que o aparelho infantil escolha datas arbitrárias para criar vários créditos no mesmo dia.
+
+
+## Fluxo V3 de sonhos e resgates
+
+Foram adicionadas as callables `criarSonho`, `definirPrecoSonho`, `recusarSonho`, `solicitarRealizacaoSonho`, `aprovarSolicitacaoSonho` e `recusarSolicitacaoSonho`.
+
+- Os sonhos e pedidos ficam em nós individuais `filhos/<childId>/sonhos` e `filhos/<childId>/solicitacoesPremios`.
+- A criança só pode criar sonhos e pedir a realização de sonhos precificados no perfil vinculado ao claim.
+- O responsável define preço, recusa ideias e decide pedidos; as funções validam o perfil infantil na família.
+- A aprovação de um pedido de sonho confere o saldo no servidor e debita PetCoins em transação, com recibo idempotente em `pagamentosSonhos`.
+- As regras propostas permitem leitura somente ao responsável e à criança daquele perfil e bloqueiam escrita direta nos nós de sonhos e pedidos.
+
+A interface da loja e do painel foi conectada a essas funções e atualiza os registros a partir dos nós individuais. Os itens legados de recompensa que não são sonhos ainda seguem o fluxo anterior e não estão protegidos por esta etapa.
+
+**Não publicar ainda:** as regras e funções não foram implantadas. A carteira em `filhos/<childId>/dados` ainda permite escrita direta pelo próprio aparelho infantil; outras compras, mesada, bônus e PetCoins também precisam ser migrados. A migração dos sonhos antigos precisa ser planejada para que os registros locais existentes sejam preservados e copiados para os novos nós antes de bloquear o legado.
