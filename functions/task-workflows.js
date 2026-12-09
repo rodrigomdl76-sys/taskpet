@@ -115,19 +115,9 @@ function createTaskWorkflowHandlers({ database, HttpsError, now = () => Date.now
     const completionSnap = await completionRef.once('value');
     const completion = completionSnap.val();
     if (!completion) throw new HttpsError('not-found', 'Conclusão não encontrada.');
-    if (completion.status === 'approved') {
-      const profile = (await database.ref(`${base}/dados`).once('value')).val() || {};
-      return {
-        approved: true, alreadyProcessed: true,
-        paymentId: completion.paymentId || `task:${taskId}:${date}`,
-        reward: Number(profile.pagamentosTarefas?.[completion.paymentId || `task:${taskId}:${date}`]?.reward) || 0,
-        xp: Number(profile.pagamentosTarefas?.[completion.paymentId || `task:${taskId}:${date}`]?.xp) || 0,
-        moedas: Number(profile.moedas) || 0,
-        dinheiroAcumulado: Number(profile.dinheiroAcumulado) || 0,
-        pets: profile.pets || {}
-      };
+    if (!['pending', 'approving', 'approved'].includes(completion.status)) {
+      throw new HttpsError('failed-precondition', 'Esta conclusão não está aguardando aprovação.');
     }
-    if (completion.status !== 'pending') throw new HttpsError('failed-precondition', 'Esta conclusão não está aguardando aprovação.');
 
     const reward = Number(definition.recompensa);
     const xp = Number(definition.xp);
@@ -136,6 +126,16 @@ function createTaskWorkflowHandlers({ database, HttpsError, now = () => Date.now
       throw new HttpsError('failed-precondition', 'A definição oficial contém recompensa ou XP inválidos.');
     }
     const paymentId = `task:${taskId}:${date}`;
+    const claim = await completionRef.transaction(current => {
+      if (!current || current.status === 'rejected') return;
+      if (current.status === 'approved' || current.status === 'approving') return current;
+      if (current.status !== 'pending') return;
+      return { ...current, status: 'approving', paymentId, approvalStartedAt: now(), approvalBy: sessao.uid };
+    });
+    const claimedStatus = claim.snapshot.val()?.status;
+    if (!claim.committed && !['approving', 'approved'].includes(claimedStatus)) {
+      throw new HttpsError('failed-precondition', 'A conclusão foi processada por outra ação.');
+    }
     const profileRef = database.ref(`${base}/dados`);
     const transaction = await profileRef.transaction(current => {
       if (!current || typeof current !== 'object') return;
@@ -172,7 +172,8 @@ function createTaskWorkflowHandlers({ database, HttpsError, now = () => Date.now
     if (!paid) throw new HttpsError('internal', 'Crédito não confirmado no perfil.');
     const approval = await completionRef.transaction(current => {
       if (!current || current.status === 'rejected') return;
-      if (current.status === 'approved') return;
+      if (current.status === 'approved') return current;
+      if (current.status !== 'approving') return;
       return { ...current, status: 'approved', approvedAt: paid.approvedAt, approvedBy: sessao.uid, paymentId };
     });
     if (!approval.committed && approval.snapshot.val()?.status !== 'approved') {
@@ -180,7 +181,7 @@ function createTaskWorkflowHandlers({ database, HttpsError, now = () => Date.now
     }
     return {
       approved: true,
-      alreadyProcessed: !transaction.committed,
+      alreadyProcessed: !transaction.committed || !claim.committed,
       paymentId,
       reward: paid.reward,
       xp: paid.xp,
