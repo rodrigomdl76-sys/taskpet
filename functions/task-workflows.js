@@ -120,6 +120,8 @@ function createTaskWorkflowHandlers({ database, HttpsError, now = () => Date.now
       return {
         approved: true, alreadyProcessed: true,
         paymentId: completion.paymentId || `task:${taskId}:${date}`,
+        reward: Number(profile.pagamentosTarefas?.[completion.paymentId || `task:${taskId}:${date}`]?.reward) || 0,
+        xp: Number(profile.pagamentosTarefas?.[completion.paymentId || `task:${taskId}:${date}`]?.xp) || 0,
         moedas: Number(profile.moedas) || 0,
         dinheiroAcumulado: Number(profile.dinheiroAcumulado) || 0,
         pets: profile.pets || {}
