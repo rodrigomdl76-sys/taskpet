@@ -4310,9 +4310,27 @@ async function aprovarTarefaPais(id){
     mostrarToast('ℹ️ A missão não está aguardando aprovação.');
     return false;
   }
+  if(acessoFamiliar?.role!=='parent'||!window.firebase?.functions||!navigator.onLine){
+    mostrarToast('⚠️ A aprovação segura exige conexão e sessão de responsável.');
+    return false;
+  }
+  let creditoServidor;
+  try{
+    const aprovar=window.firebase.app().functions('us-central1').httpsCallable('aprovarConclusaoTarefa');
+    const resposta=await aprovar({childId:String(estado.criancaAtivaId),taskId:String(idTarefaSeguro(t.id)),date:hoje});
+    creditoServidor=resposta?.data;
+    if(!creditoServidor?.approved)throw new Error('O servidor não confirmou a aprovação.');
+  }catch(error){
+    console.warn('A aprovação segura não foi confirmada:',error);
+    mostrarToast('⚠️ Esta tarefa ainda não tem conclusão V3 válida. Confira a sincronização e tente novamente.');
+    return false;
+  }
   const agora=Date.now();
-  const recompensa=Math.max(0,Number(t.recompensa)||0);
-  const xp=Math.max(0,Number(t.xp)||20);
+  const recompensa=Math.max(0,Number(creditoServidor.reward)||0);
+  const xp=Math.max(0,Number(creditoServidor.xp)||0);
+  if(Number.isFinite(Number(creditoServidor.moedas)))estado.moedas=Number(creditoServidor.moedas);
+  if(Number.isFinite(Number(creditoServidor.dinheiroAcumulado)))estado.dinheiroAcumulado=Number(creditoServidor.dinheiroAcumulado);
+  if(creditoServidor.pets&&typeof creditoServidor.pets==='object')estado.pets=creditoServidor.pets;
   t.status='aprovada';
   registroAprovacao.status='aprovada';
   registroAprovacao.aprovadaEm=agora;
@@ -4328,8 +4346,7 @@ async function aprovarTarefaPais(id){
   await apagarFotoDepoisDaAprovacao(t,registroAprovacao);
   // O marcador é salvo antes das atualizações visuais. Se o usuário tocar novamente,
   // a função retorna sem conceder moedas ou XP em duplicidade.
-  estado.moedas=(Number(estado.moedas)||0)+recompensa;
-  creditoMesada(recompensa);
+  // Moedas, mesada e XP já foram creditados atomicamente pelo servidor.
   estado.tarefasHojeCount=(Number(estado.tarefasHojeCount)||0)+1;
   registrarNoRelatorioDiario(1,recompensa);
   registrarHabilidadeAprovada(t);
@@ -4347,9 +4364,8 @@ async function aprovarTarefaPais(id){
       setTimeout(()=>abrirBauSemanal(s),600);
     }
   }
-  const nivelAntes=obterDadosPetAtual().nivel;
-  ganharXP(xp);
-  if(obterDadosPetAtual().nivel===nivelAntes)playSound('moedas');
+  if(xp===0)playSound('moedas');
+  else playSound('moedas');
   estado.avisosMissao=Array.isArray(estado.avisosMissao)?estado.avisosMissao:[];
   estado.avisosMissao.push(t.texto);
   estado.avisosMissao=estado.avisosMissao.slice(-10);
