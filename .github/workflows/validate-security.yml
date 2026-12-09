@@ -3,7 +3,7 @@ name: Validate TaskPet security changes
 on:
   push:
     branches:
-      - codex/secure-dream-redemption-flow
+      - codex/secure-child-profile-access
   pull_request:
     branches:
       - main
