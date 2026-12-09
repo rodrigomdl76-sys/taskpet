@@ -44,14 +44,14 @@
     abrirModal(modal.id);
   }
 
-  function comprar(g){
+  async function comprar(g){
     if(window.gestoPetLiberado(g.id))return;
     if(!petGato())return;
     if(saldo()<g.preco)return mostrarToast(`🪙 Faltam ${g.preco-saldo()} PetCoins.`);
-    mostrarConfirmacao(`Desbloquear ${g.nome} por ${g.preco} PetCoins? A mesada acumulada não muda.`,()=>{
-      if(window.gestoPetLiberado(g.id)||!petGato()||saldo()<g.preco)return;
-      estado.moedas=saldo()-g.preco;
-      estado.gestosDesbloqueados=[...adquiridos(),g.id];
+    mostrarConfirmacao(`Desbloquear ${g.nome} por ${g.preco} PetCoins? A mesada acumulada não muda.`,async()=>{
+      if(window.gestoPetLiberado(g.id)||!petGato())return;
+      const compra=await window.comprarItemLojaV3?.('gesto',g.id);
+      if(!compra||!compra.gestosDesbloqueados?.includes(g.id))return;
       aquecerImagem(g);
       salvar();atualizarTela();window.renderizarLojaGestos();
       mostrarToast(`✨ ${g.nome} liberado! Deslize as ações na tela inicial.`);
