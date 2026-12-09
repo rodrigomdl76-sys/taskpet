@@ -122,3 +122,6 @@ Foram adicionadas as callables `aprovarConclusaoTarefa` e `recusarConclusaoTaref
 O cliente chama o servidor antes de marcar a tarefa como aprovada. Se não houver conclusão V3, a aprovação é recusada; não existe fallback para creditar usando os valores enviados pelo cliente. A recusa também chama o servidor e só aceita conclusões pendentes.
 
 **Limites ainda existentes:** os fluxos antigos de moedas, PetCoins, sonhos, compras, mesada e outros bônus ainda têm gravações no cliente. As regras de `filhos/<childId>/dados` continuam permissivas para escrita infantil até esses fluxos serem migrados e separados por campo. Portanto, esta etapa protege o crédito de aprovação de tarefas, mas ainda não fecha toda a carteira contra gravações diretas do cliente. Não publicar regras nem considerar a segurança financeira concluída.
+
+
+A data da conclusão enviada pela criança agora é calculada no servidor usando o fuso `America/Sao_Paulo`; o campo de data enviado pelo navegador é ignorado. As funções de aprovação e recusa também rejeitam datas futuras. Isso impede que o aparelho infantil escolha datas arbitrárias para criar vários créditos no mesmo dia.
