@@ -758,10 +758,15 @@ const CAMPOS_PRIVADOS_PAIS=['pinHash','pinBloqueadoAte','pinTentativasFalhas','p
 function extrairCamposPrivadosPais(origem){const dados={};CAMPOS_PRIVADOS_PAIS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(origem||{},k))dados[k]=origem[k]});return dados}
 function removerCamposPrivadosPais(origem){const dados={...(origem||{})};CAMPOS_PRIVADOS_PAIS.forEach(k=>{delete dados[k]});return dados}
 function estadoCompartilhadoParaSincronizar(origem=estado){
-  // Aparelhos infantis não gravam mais dados no estado compartilhado.
-  // O estado da família passa a ser gravado exclusivamente pelo responsável.
+  // Aparelhos infantis não gravam dados familiares. O nó raiz contém apenas
+  // metadados da família; progresso e dados financeiros ficam por criança.
   if(acessoFamiliar?.role==='child')return {};
-  return removerCamposPrivadosPais(origem);
+  const compartilhado=removerCamposPrivadosPais(origem||{});
+  CAMPOS_CRIANCA.forEach(campo=>{delete compartilhado[campo]});
+  delete compartilhado.criancasDados;
+  delete compartilhado.tarefas;
+  delete compartilhado.personalizacao;
+  return compartilhado;
 }
 function caminhoDadosCriancaV3(criancaId=acessoFamiliar?.childId||estado.criancaAtivaId){
   const id=String(criancaId||'');
@@ -1342,6 +1347,15 @@ async function carregarEstadoNuvem(){
       const privSnap=await Promise.race([dbFirebase.ref(`rotinapet/familias/${codigoFamilia}/pais/segredos`).once('value'),timeoutSegredos]);
       ultimoEstadoPrivadoPais=extrairCamposPrivadosPais(privSnap.val()||{});
       aplicarPrivadosPaisLocal(ultimoEstadoPrivadoPais);
+      // O responsável carrega o progresso de cada perfil separadamente.
+      const ids=Object.keys(estado.criancas||{});
+      await carregarTodosDadosIndividuaisResponsavel(ids);
+      const ativa=String(estado.criancaAtivaId||ids[0]||'');
+      const dadosAtivos=estado.criancasDados?.[ativa];
+      if(dadosAtivos&&typeof dadosAtivos==='object'){
+        aplicarDadosCrianca(dadosAtivos);
+        estado.criancaAtivaId=ativa;
+      }
     }else{const padrao=extrairCamposPrivadosPais(estadoInicial);CAMPOS_PRIVADOS_PAIS.forEach(k=>{estado[k]=padrao[k]})}
     normalizarEmailsRecuperacao();
     garantirCriancaAtiva();
