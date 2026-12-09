@@ -102,9 +102,9 @@ function createTaskRewardHandlers({ database, HttpsError, now = () => Date.now()
     const cashReward = mesadaAtiva === false ? 0 : Math.round(reward * exchangeRate * 100) / 100;
     const walletRef = database.ref(`${familyPath}/security/wallets/${childId}`);
     const walletTransaction = await walletRef.transaction(current => {
-      const wallet = current || seed;
+      const wallet = current || { ...seed, walletOperationsVersion: 1 };
       if (wallet.payments?.[paymentKey]) return;
-      const updated = { ...wallet, payments: { ...(wallet.payments || {}) } };
+      const updated = { ...wallet, walletOperationsVersion: 1, payments: { ...(wallet.payments || {}) } };
       updated.petCoins = Math.max(0, Number(wallet.petCoins) || 0) + reward;
       updated.cashBalance = Math.max(0, Number(wallet.cashBalance) || 0) + cashReward;
       updated.payments[paymentKey] = { amount: reward, cashAmount: cashReward, childId, taskId, day, approvedBy: uid, createdAt: now() };
