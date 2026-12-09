@@ -44,3 +44,13 @@ Antes do passo 6, confira no RTDB que `pinHash`, `emailsRecuperacao` e os campos
 
 Os scripts e as regras aqui são arquivos de preparação. As regras ativas do Firebase não são alteradas por este commit.
 
+## Vínculo do aparelho infantil ao perfil
+
+- A aprovação de um aparelho como criança agora exige childId; a Cloud Function confirma que estado/criancas/<childId> existe antes de gravar o claim.
+- O claim childId é salvo no Firebase Authentication e no registro do membro. A tela de aprovação apresenta a lista de perfis infantis para o responsável escolher.
+- As regras propostas para filhos/<childId>/tarefas permitem acesso infantil somente quando auth.token.childId corresponde ao ID do caminho. O token FCM infantil também precisa declarar o mesmo criancaId.
+- Ao desvincular um membro da família, a função de exclusão remove também o claim childId.
+
+**Migração ainda incompleta — não publique as regras desta branch ainda.** O aplicativo continua sincronizando parte importante do estado infantil no nó compartilhado estado, inclusive criancas, criancasDados e campos financeiros. A lista atual de permissões nesse nó ainda não garante isolamento entre irmãos. O próximo passo é migrar esses dados para filhos/<childId>/dados e adaptar leitura, gravação, troca de perfil, painel dos responsáveis, notificações e fluxos de recompensa. Só depois de testes com dois aparelhos infantis e um aparelho de responsável será seguro restringir os writes legados.
+
+Aparelhos infantis já aprovados antes da inclusão de childId continuarão sem esse claim até serem reatribuídos pelo responsável. Não force a atualização das regras ativas enquanto essa migração não estiver concluída. Nenhuma regra ativa do Firebase é alterada por este arquivo.
