@@ -57,6 +57,36 @@ function createDreamWorkflowHandlers({ database, HttpsError, now = () => Date.no
     return { priced: true, sonho: result.snapshot.val() };
   }
 
+  async function recusarSonho(data, context) {
+    const s = session(context);
+    if (s.role !== 'parent') throw new HttpsError('permission-denied', 'Somente responsáveis podem responder ao sonho.');
+    const { childId, dreamId } = data || {};
+    await validateChild(s.familyId, childId);
+    if (typeof dreamId !== 'string' || !RECORD_ID_PATTERN.test(dreamId)) throw new HttpsError('invalid-argument', 'Sonho inválido.');
+    const ref = database.ref(`${basePath(s.familyId, childId)}/sonhos/${dreamId}`);
+    const result = await ref.transaction(current => {
+      if (!current || current.status !== 'aguardando_preco') return;
+      return { ...current, status: 'recusado', respondidoEm: now(), respondidoPor: s.uid };
+    });
+    if (!result.committed) throw new HttpsError('failed-precondition', 'Este sonho já foi respondido ou não está disponível.');
+    return { rejected: true, sonho: result.snapshot.val() };
+  }
+
+  async function recusarSolicitacaoSonho(data, context) {
+    const s = session(context);
+    if (s.role !== 'parent') throw new HttpsError('permission-denied', 'Somente responsáveis podem recusar pedidos.');
+    const { childId, requestId } = data || {};
+    await validateChild(s.familyId, childId);
+    if (typeof requestId !== 'string' || !RECORD_ID_PATTERN.test(requestId)) throw new HttpsError('invalid-argument', 'Pedido inválido.');
+    const ref = database.ref(`${basePath(s.familyId, childId)}/solicitacoesPremios/${requestId}`);
+    const result = await ref.transaction(current => {
+      if (!current || current.status !== 'pendente' || !current.sonhoId) return;
+      return { ...current, status: 'recusado', recusadoEm: now(), recusadoPor: s.uid };
+    });
+    if (!result.committed) throw new HttpsError('failed-precondition', 'Este pedido já foi respondido ou não está disponível.');
+    return { rejected: true, solicitacao: result.snapshot.val() };
+  }
+
   async function solicitarRealizacaoSonho(data, context) {
     const s = session(context);
     if (s.role !== 'child') throw new HttpsError('permission-denied', 'Somente a criança pode solicitar o sonho.');
@@ -129,7 +159,7 @@ function createDreamWorkflowHandlers({ database, HttpsError, now = () => Date.no
     return { approved: true, alreadyProcessed: !wallet.committed, moedas: Number(profile.moedas) || 0, paymentId };
   }
 
-  return { criarSonho, definirPrecoSonho, solicitarRealizacaoSonho, aprovarSolicitacaoSonho };
+  return { criarSonho, definirPrecoSonho, recusarSonho, solicitarRealizacaoSonho, aprovarSolicitacaoSonho, recusarSolicitacaoSonho };
 }
 
 module.exports = { createDreamWorkflowHandlers };
