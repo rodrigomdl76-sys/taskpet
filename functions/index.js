@@ -10,6 +10,7 @@ const { createFamilyDeletionHandler } = require('./family-deletion');
 const { createFamilyPhotoHandlers } = require('./family-photos');
 const { createChildDataMigrationHandler } = require('./child-data-migration');
 const { createTaskWorkflowHandlers } = require('./task-workflows');
+const { createDreamWorkflowHandlers } = require('./dream-workflows');
 const HttpsError = functions.https.HttpsError;
 
 const app = initializeApp();
@@ -23,6 +24,7 @@ const excluirFamilia = createFamilyDeletionHandler({ database, auth, bucket, Htt
 const fotosFamilia = createFamilyPhotoHandlers({ bucket, HttpsError });
 const migrarDadosCriancas = createChildDataMigrationHandler({ database, HttpsError });
 const taskWorkflows = createTaskWorkflowHandlers({ database, HttpsError });
+const dreamWorkflows = createDreamWorkflowHandlers({ database, HttpsError });
 exports.solicitarAcessoFamilia = functions.region('us-central1').https.onCall(familyAccess.solicitarAcesso);
 exports.registrarResponsavelFamiliaNova = functions.region('us-central1').https.onCall(familyAccess.registrarResponsavelFamiliaNova);
 exports.listarSolicitacoesFamilia = functions.region('us-central1').https.onCall(familyAccess.listarSolicitacoes);
@@ -33,6 +35,10 @@ exports.salvarDefinicaoTarefa = functions.region('us-central1').https.onCall(tas
 exports.enviarConclusaoTarefa = functions.region('us-central1').https.onCall(taskWorkflows.enviarConclusaoTarefa);
 exports.aprovarConclusaoTarefa = functions.region('us-central1').https.onCall(taskWorkflows.aprovarConclusaoTarefa);
 exports.recusarConclusaoTarefa = functions.region('us-central1').https.onCall(taskWorkflows.recusarConclusaoTarefa);
+exports.criarSonho = functions.region('us-central1').https.onCall(dreamWorkflows.criarSonho);
+exports.definirPrecoSonho = functions.region('us-central1').https.onCall(dreamWorkflows.definirPrecoSonho);
+exports.solicitarRealizacaoSonho = functions.region('us-central1').https.onCall(dreamWorkflows.solicitarRealizacaoSonho);
+exports.aprovarSolicitacaoSonho = functions.region('us-central1').https.onCall(dreamWorkflows.aprovarSolicitacaoSonho);
 exports.baixarFotoFamilia = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(fotosFamilia.baixarFoto);
 exports.protegerFotosFamilia = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 120 }).https.onCall(fotosFamilia.protegerFotos);
 
