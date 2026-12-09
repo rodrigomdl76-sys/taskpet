@@ -37,9 +37,8 @@ const restaurarPet = extract(
 );
 
 test('sincronização infantil não envia campos privados dos responsáveis', () => {
-  const serializar = serializarEstado({ role: 'child' });
   const estado = { moedas: 10, pinHash: 'segredo', emailRecuperacao: 'x@y.com', tarefas: [] };
-  const resultado = serializar(estado);
+  const resultado = serializarEstado(estado);
   assert.equal(resultado.pinHash, undefined);
   assert.equal(resultado.emailRecuperacao, undefined);
   assert.equal(resultado.moedas, 10);
