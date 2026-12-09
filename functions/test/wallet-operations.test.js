@@ -164,12 +164,12 @@ test('criança não pode aprovar resgates e pedido recusado não debita', async 
 });
 
 
-test('primeira operação migra saldo legado para carteira já criada pela aprovação de tarefa', async () => {
+test('primeira operação preserva saldo da carteira criada pela aprovação de tarefa', async () => {
   const { handlers, child, read } = setup({ coins: 73, wallet: { petCoins: 40, cashBalance: 0.4, payments: { task_1: { amount: 40 } } } });
   const result = await handlers.operar({ action: 'game-reward', childId: CHILD, gameId: 'matematica' }, child);
-  assert.equal(result.petCoins, 74);
+  assert.equal(result.petCoins, 41);
   assert.equal(read(`${BASE}/security/wallets/${CHILD}`).walletOperationsVersion, 1);
-  assert.equal(read(`${BASE}/estado/moedas`), 74);
+  assert.equal(read(`${BASE}/estado/moedas`), 41);
 });
 
 test('conquista já marcada no perfil legado não recebe prêmio duplicado', async () => {
