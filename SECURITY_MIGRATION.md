@@ -54,3 +54,9 @@ Os scripts e as regras aqui são arquivos de preparação. As regras ativas do F
 **Migração ainda incompleta — não publique as regras desta branch ainda.** O aplicativo continua sincronizando parte importante do estado infantil no nó compartilhado estado, inclusive criancas, criancasDados e campos financeiros. A lista atual de permissões nesse nó ainda não garante isolamento entre irmãos. O próximo passo é migrar esses dados para filhos/<childId>/dados e adaptar leitura, gravação, troca de perfil, painel dos responsáveis, notificações e fluxos de recompensa. Só depois de testes com dois aparelhos infantis e um aparelho de responsável será seguro restringir os writes legados.
 
 Aparelhos infantis já aprovados antes da inclusão de childId continuarão sem esse claim até serem reatribuídos pelo responsável. Não force a atualização das regras ativas enquanto essa migração não estiver concluída. Nenhuma regra ativa do Firebase é alterada por este arquivo.
+
+## Cópia inicial dos dados por criança
+
+Foi adicionada a callable `migrarDadosCriancas`, restrita ao claim de responsável. Ela copia os campos da lista fixa de dados infantis de `estado/criancasDados/<childId>` para `filhos/<childId>/dados`; para o perfil ativo, também considera os campos infantis que ainda estão no topo de `estado`. A cópia preserva valores já existentes no destino, não apaga os dados legados e não aceita uma lista de campos fornecida pelo cliente.
+
+As regras propostas permitem ao responsável ler/gravar `filhos/<childId>/dados` e ao aparelho infantil acessar somente o nó cujo ID corresponde ao claim `childId`. A callable e as regras são preparação de migração: o app ainda não foi alterado para usar esses nós como fonte oficial, então não execute a migração nem publique as regras nesta fase.
