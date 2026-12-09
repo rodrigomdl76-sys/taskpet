@@ -48,7 +48,7 @@ test('criança não pode aprovar outros aparelhos', async () => {
 });
 
 test('recusa família inválida e UID já associado a outra família', async () => {
-  const { handlers, context, claims } = setup();
+  const { handlers, context, claims, paths } = setup();
   await assert.rejects(handlers.solicitarAcesso({ familyId: '../unsafe' }, context), { code: 'invalid-argument' });
   claims.set('childUid', { familyId: 'outra_familia', familyRole: 'child' });
   paths.set('rotinapet/familias/casa_principal/estado/criancas/c1', { nome: 'Criança 1' });
