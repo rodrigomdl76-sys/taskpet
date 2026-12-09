@@ -24,5 +24,6 @@ jobs:
           node --check functions/child-data-migration.js
           node --check functions/family-access.js
           node --check functions/task-workflows.js
+          node --check functions/dream-workflows.js
           node --check functions/index.js
           node --check js/02_principal.js
