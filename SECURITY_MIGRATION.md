@@ -158,3 +158,10 @@ A callable `comprarItemLoja` também valida o catálogo do Ateliê no servidor e
 A lista de preços do servidor foi alinhada ao catálogo atual de visuais, acessórios, falas, efeitos de toque, cenários e molduras. Qualquer item novo precisa ser adicionado explicitamente ao catálogo do backend antes de ficar disponível para compra segura.
 
 **Importante:** compras antigas permanecem no inventário; esta alteração não apaga nem reprecifica o que já foi adquirido. A segurança geral da carteira continua incompleta enquanto a escrita direta de crianças em `filhos/<childId>/dados` permanecer permitida pelas regras. Não publicar regras ou Functions sem validar toda a migração dos demais fluxos financeiros.
+
+
+### Compras de mini-pets V3
+
+A callable `comprarItemLoja` agora também aceita o tipo `miniPet`, com preços definidos no servidor para abelha, drone, disco voador, balão, sapinho, patinho, tartaruguinha, vaga-lumes e coelhinho. A cobrança e a inclusão em `miniPetsComprados` ocorrem na transação do perfil, com recibo idempotente. O passarinho inicial e o hamster de teste gratuito não passam pelo fluxo de cobrança. O cliente só ativa o mini-pet depois da confirmação do servidor.
+
+A carteira ainda não está pronta para produção: créditos de desafios, baús, bônus, conquistas e recompensas antigas ainda precisam ser migrados para operações server-authoritative, assim como a aprovação dos pedidos antigos. As regras de escrita direta em `filhos/<childId>/dados` permanecem permissivas e não devem ser publicadas até a conclusão dessas etapas.
