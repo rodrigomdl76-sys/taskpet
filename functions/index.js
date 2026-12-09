@@ -9,6 +9,7 @@ const { createFamilyAccessHandlers } = require('./family-access');
 const { createFamilyDeletionHandler } = require('./family-deletion');
 const { createFamilyPhotoHandlers } = require('./family-photos');
 const { createChildDataMigrationHandler } = require('./child-data-migration');
+const { createTaskWorkflowHandlers } = require('./task-workflows');
 const HttpsError = functions.https.HttpsError;
 
 const app = initializeApp();
@@ -21,12 +22,15 @@ const familyAccess = createFamilyAccessHandlers({ database, auth, HttpsError });
 const excluirFamilia = createFamilyDeletionHandler({ database, auth, bucket, HttpsError });
 const fotosFamilia = createFamilyPhotoHandlers({ bucket, HttpsError });
 const migrarDadosCriancas = createChildDataMigrationHandler({ database, HttpsError });
+const taskWorkflows = createTaskWorkflowHandlers({ database, HttpsError });
 exports.solicitarAcessoFamilia = functions.region('us-central1').https.onCall(familyAccess.solicitarAcesso);
 exports.registrarResponsavelFamiliaNova = functions.region('us-central1').https.onCall(familyAccess.registrarResponsavelFamiliaNova);
 exports.listarSolicitacoesFamilia = functions.region('us-central1').https.onCall(familyAccess.listarSolicitacoes);
 exports.aprovarAcessoFamilia = functions.region('us-central1').https.onCall(familyAccess.aprovarAcesso);
 exports.excluirFamilia = functions.region('us-central1').https.onCall(excluirFamilia);
 exports.migrarDadosCriancas = functions.region('us-central1').https.onCall(migrarDadosCriancas);
+exports.salvarDefinicaoTarefa = functions.region('us-central1').https.onCall(taskWorkflows.salvarDefinicaoTarefa);
+exports.enviarConclusaoTarefa = functions.region('us-central1').https.onCall(taskWorkflows.enviarConclusaoTarefa);
 exports.baixarFotoFamilia = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(fotosFamilia.baixarFoto);
 exports.protegerFotosFamilia = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 120 }).https.onCall(fotosFamilia.protegerFotos);
 
