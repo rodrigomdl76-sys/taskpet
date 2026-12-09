@@ -77,3 +77,20 @@ test('aprovação recusa pedido se o saldo for insuficiente', async () => {
   await assert.rejects(handlers.aprovarSolicitacaoSonho({ childId: 'c1', requestId: 'r1' }, context), { code: 'failed-precondition' });
   assert.equal(values.get('rotinapet/familias/casa_principal/filhos/c1/dados').moedas, 10);
 });
+
+test('responsável pode recusar sonho aguardando preço', async () => {
+  const { handlers, context, values } = setup();
+  values.set('rotinapet/familias/casa_principal/filhos/c1/sonhos/d1', { id: 'd1', texto: 'Passeio', status: 'aguardando_preco' });
+  const result = await handlers.recusarSonho({ childId: 'c1', dreamId: 'd1' }, context);
+  assert.equal(result.rejected, true);
+  assert.equal(values.get('rotinapet/familias/casa_principal/filhos/c1/sonhos/d1').status, 'recusado');
+});
+
+test('responsável pode recusar pedido de realização sem descontar saldo', async () => {
+  const { handlers, context, values } = setup();
+  values.set('rotinapet/familias/casa_principal/filhos/c1/solicitacoesPremios/r1', { id: 'r1', sonhoId: 'd1', custo: 30, status: 'pendente' });
+  const result = await handlers.recusarSolicitacaoSonho({ childId: 'c1', requestId: 'r1' }, context);
+  assert.equal(result.rejected, true);
+  assert.equal(values.get('rotinapet/familias/casa_principal/filhos/c1/solicitacoesPremios/r1').status, 'recusado');
+  assert.equal(values.get('rotinapet/familias/casa_principal/filhos/c1/dados').moedas, 80);
+});
