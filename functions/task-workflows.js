@@ -116,7 +116,14 @@ function createTaskWorkflowHandlers({ database, HttpsError, now = () => Date.now
     const completion = completionSnap.val();
     if (!completion) throw new HttpsError('not-found', 'Conclusão não encontrada.');
     if (completion.status === 'approved') {
-      return { approved: true, alreadyProcessed: true, paymentId: completion.paymentId || `task:${taskId}:${date}` };
+      const profile = (await database.ref(`${base}/dados`).once('value')).val() || {};
+      return {
+        approved: true, alreadyProcessed: true,
+        paymentId: completion.paymentId || `task:${taskId}:${date}`,
+        moedas: Number(profile.moedas) || 0,
+        dinheiroAcumulado: Number(profile.dinheiroAcumulado) || 0,
+        pets: profile.pets || {}
+      };
     }
     if (completion.status !== 'pending') throw new HttpsError('failed-precondition', 'Esta conclusão não está aguardando aprovação.');
 
