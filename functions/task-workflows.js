@@ -5,7 +5,7 @@ const CHILD_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const TASK_ID_PATTERN = /^[A-Za-z0-9_-]{1,80}$/;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-function createTaskWorkflowHandlers({ database, HttpsError, now = () => Date.now() }) {
+function createTaskWorkflowHandlers({ database, HttpsError, now = () => Date.now(), today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now())) }) {
   function exigirSessao(context) {
     const auth = context?.auth;
     if (!auth?.uid) throw new HttpsError('unauthenticated', 'Faça login antes de continuar.');
@@ -72,9 +72,9 @@ function createTaskWorkflowHandlers({ database, HttpsError, now = () => Date.now
       throw new HttpsError('permission-denied', 'O perfil da sessão não corresponde ao envio.');
     }
     const taskId = data?.taskId;
-    const date = data?.date;
+    const date = today();
     validarTaskId(taskId);
-    if (typeof date !== 'string' || !DAY_PATTERN.test(date)) throw new HttpsError('invalid-argument', 'Data da conclusão inválida.');
+    if (typeof date !== 'string' || !DAY_PATTERN.test(date)) throw new HttpsError('internal', 'Não foi possível determinar a data local do servidor.');
     const base = `rotinapet/familias/${sessao.familyId}/filhos/${childId}`;
     const definitionSnap = await database.ref(`${base}/tarefasConfig/${taskId}`).once('value');
     const definition = definitionSnap.val();
@@ -105,7 +105,9 @@ function createTaskWorkflowHandlers({ database, HttpsError, now = () => Date.now
     const date = data?.date;
     validarTaskId(taskId);
     await validarCrianca(sessao.familyId, childId);
-    if (typeof date !== 'string' || !DAY_PATTERN.test(date)) throw new HttpsError('invalid-argument', 'Data da conclusão inválida.');
+    if (typeof date !== 'string' || !DAY_PATTERN.test(date) || date > today()) {
+      throw new HttpsError('invalid-argument', 'Data da conclusão inválida ou futura.');
+    }
 
     const base = `rotinapet/familias/${sessao.familyId}/filhos/${childId}`;
     const configSnap = await database.ref(`${base}/tarefasConfig/${taskId}`).once('value');
@@ -199,7 +201,7 @@ function createTaskWorkflowHandlers({ database, HttpsError, now = () => Date.now
     const date = data?.date;
     validarTaskId(taskId);
     await validarCrianca(sessao.familyId, childId);
-    if (typeof date !== 'string' || !DAY_PATTERN.test(date)) throw new HttpsError('invalid-argument', 'Data da conclusão inválida.');
+    if (typeof date !== 'string' || !DAY_PATTERN.test(date) || date > today()) throw new HttpsError('invalid-argument', 'Data da conclusão inválida ou futura.');
     const ref = database.ref(`rotinapet/familias/${sessao.familyId}/filhos/${childId}/conclusoes/${taskId}/${date}`);
     const result = await ref.transaction(current => {
       if (!current || current.status !== 'pending') return;
