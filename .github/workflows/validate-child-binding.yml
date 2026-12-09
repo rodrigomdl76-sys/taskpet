@@ -30,3 +30,4 @@ jobs:
           node --check js/02_principal.js
           node --check js/13_gestos.js
           node --check js/17_atelie_pet.js
+          node --check js/10_pet_companheiro.js
