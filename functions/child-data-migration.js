@@ -1,6 +1,7 @@
 'use strict';
 
 const CHILD_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+const CHILD_DATA_FIELDS = ['tarefasExcluidas','personalizacao','metasPersonalizadas','gestosDesbloqueados','palcoAtual','palcosComprados','decoracaoItens','extraDiaRemovida','avisosMissao','miniPetsComprados','miniPetAtivo','bauDatasResgatadas','historicoRecompensas','avisosRecompensas','acessorios','conquistas','habilidades','desafiosMathAcertos','dinheiroAcumulado','mesadaAtiva','fundoAtual','fundosComprados','temaInterfaceAtual','historicoConclusoes','idadeCrianca','dificuldadeJogos','nomePet','lembreteEnviadoData','metaMoedas','moedas','onboardingVistoCrianca','pausaAte','petAtual','pets','recompensas','sonhos','registroDiario','solicitacoesPremios','streak','surpresaResgatadaData','tarefas','tarefasHojeCount','timerFim','totalSacado','ultimoDiaAcesso','ultimoDiaConcluido','ultimoStreakPremiado','vozSalva','ultimoAcaoPet','ultimoDecay','desafioDiarioData','desafioDiarioFeitoData','bauDiarioAbertoData','escudosOfensiva','eventoSemanalData','missaoFamilia','mensagensPais','historicoEngajamento'];
 
 function createChildDataMigrationHandler({ database, HttpsError, now = () => Date.now() }) {
   return async function migrarDadosCriancas(_data, context) {
@@ -17,8 +18,7 @@ function createChildDataMigrationHandler({ database, HttpsError, now = () => Dat
     const estado = snapshot.val() || {};
     const criancas = estado.criancas && typeof estado.criancas === 'object' ? estado.criancas : {};
     const perfis = estado.criancasDados && typeof estado.criancasDados === 'object' ? estado.criancasDados : {};
-    const campos = Array.isArray(data?.campos) ? data.campos.filter(k => typeof k === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(k)) : [];
-    if (!campos.length) throw new HttpsError('invalid-argument', 'A lista de campos da migração está vazia.');
+    const campos = CHILD_DATA_FIELDS;
 
     const migrados = [];
     for (const childId of Object.keys(criancas)) {
@@ -42,4 +42,4 @@ function createChildDataMigrationHandler({ database, HttpsError, now = () => Dat
   };
 }
 
-module.exports = { createChildDataMigrationHandler, CHILD_ID_PATTERN };
+module.exports = { createChildDataMigrationHandler, CHILD_ID_PATTERN, CHILD_DATA_FIELDS };
