@@ -11,7 +11,18 @@ const CATALOG = {
     quarto_gamer: 50, floresta_blocos: 45, floresta_encantada: 40, cachoeira_florida: 35
   },
   palco: { floresta: 20, nuvem: 25, estrelas: 35, doce: 30, ouro: 40 },
-  gesto: { pulinho: 45, giro: 75 }
+  gesto: { pulinho: 45, giro: 75 },
+  atelie: {
+    'visual-ovo-gato-oculos':75,'visual-ovo-gato-samurai':120,'visual-ovo-gato-espacial':120,
+    'visual-ovo-gato-armadura':120,'visual-gato-fase2-espacial':120,'visual-gato-fase2-armadura':120,
+    'visual-gato-fase2-bruxinho-halloween':120,'visual-axolote-cachorrinho':120,'visual-axolote-disco-voador':120,
+    'oculos-sol':55,'coroa':55,'laco':40,'fala-quadrinhos':25,'fala-nuvem':30,'toque-estrelas':35,
+    'toque-bolhas':35,'tapete-arcoiris':45,'bola-cenario':25,'ursinho-cenario':35,'moldura-dourada':40,
+    'tiara-flores':45,'curativo-estrelas':30,'bochechas-rosadas':35,'fala-neon':40,'fala-pixel':40,
+    'fonte-redonda':30,'fonte-pixel':35,'toque-arcoiris':40,'toque-confetes':45,'clima-manha':45,
+    'clima-entardecer':45,'clima-vagalumes':50,'clima-neve':50,'planta-cenario':30,'almofada-cenario':35,
+    'moldura-prateada':40,'moldura-arcoiris':50
+  }
 };
 
 function createStoreWorkflowHandlers({ database, HttpsError, now = () => Date.now() }) {
@@ -42,8 +53,11 @@ function createStoreWorkflowHandlers({ database, HttpsError, now = () => Date.no
       const ownedFunds = Array.isArray(profile.fundosComprados) ? profile.fundosComprados : ['ceu'];
       const ownedStages = Array.isArray(profile.palcosComprados) ? profile.palcosComprados : ['cristal'];
       const ownedGestures = Array.isArray(profile.gestosDesbloqueados) ? profile.gestosDesbloqueados : [];
+      const personalization = { ...(profile.personalizacao || {}) };
+      const atelierOwned = Array.isArray(personalization.adquiridos) ? personalization.adquiridos : [];
       const owned = tipo === 'fundo' ? ownedFunds.includes(itemId) :
-        tipo === 'palco' ? ownedStages.includes(itemId) : ownedGestures.includes(itemId);
+        tipo === 'palco' ? ownedStages.includes(itemId) :
+        tipo === 'gesto' ? ownedGestures.includes(itemId) : atelierOwned.includes(itemId);
       if (owned || receipts[receiptId]) { alreadyOwned = true; return profile; }
       const balance = Math.max(0, Number(profile.moedas) || 0);
       if (balance < price) return;
@@ -51,6 +65,12 @@ function createStoreWorkflowHandlers({ database, HttpsError, now = () => Date.no
       if (tipo === 'fundo') profile.fundosComprados = [...ownedFunds, itemId];
       if (tipo === 'palco') profile.palcosComprados = [...ownedStages, itemId];
       if (tipo === 'gesto') profile.gestosDesbloqueados = [...ownedGestures, itemId];
+      if (tipo === 'atelie') {
+        personalization.adquiridos = [...atelierOwned, itemId];
+        personalization.equipados = { ...(personalization.equipados || {}) };
+        receipts[receiptId] = { itemId, tipo, price, purchasedAt: now(), purchasedBy: s.uid };
+        profile.personalizacao = personalization;
+      }
       receipts[receiptId] = { itemId, tipo, price, purchasedAt: now(), purchasedBy: s.uid };
       profile.comprasLoja = receipts;
       return profile;
@@ -63,7 +83,8 @@ function createStoreWorkflowHandlers({ database, HttpsError, now = () => Date.no
       moedas: Math.max(0, Number(profile?.moedas) || 0),
       fundosComprados: profile?.fundosComprados || [],
       palcosComprados: profile?.palcosComprados || [],
-      gestosDesbloqueados: profile?.gestosDesbloqueados || []
+      gestosDesbloqueados: profile?.gestosDesbloqueados || [],
+      personalizacao: profile?.personalizacao || { adquiridos: [], equipados: {} }
     };
   }
 
