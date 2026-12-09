@@ -9,7 +9,7 @@ function extract(startMarker, endMarker, returnName, parameters = '') {
   const start = appSource.indexOf(startMarker);
   const end = appSource.indexOf(endMarker, start);
   assert(start >= 0 && end > start, `função ${returnName} encontrada`);
-  return new Function(parameters, `${appSource.slice(start, end)}\\nreturn ${returnName};`);
+  return new Function(parameters, `${appSource.slice(start, end)}\nreturn ${returnName};`);
 }
 
 const CAMPOS_CRIANCA = ['nomePet', 'fundoAtual', 'moedas', 'tarefas', 'streak'];
