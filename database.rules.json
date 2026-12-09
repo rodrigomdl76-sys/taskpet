@@ -53,6 +53,10 @@
                 "$taskId": {
                   ".write": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))"
                 }
+              },
+              "dados": {
+                ".read": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
+                ".write": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))"
               }
             }
           },
