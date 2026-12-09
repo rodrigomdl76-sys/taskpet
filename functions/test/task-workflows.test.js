@@ -17,7 +17,7 @@ function setup({ role = 'parent', childId = undefined } = {}) {
     }
   });
   class HttpsError extends Error { constructor(code, message) { super(message); this.code = code; } }
-  const handlers = createTaskWorkflowHandlers({ database: { ref }, HttpsError, now: () => 1700000000000 });
+  const handlers = createTaskWorkflowHandlers({ database: { ref }, HttpsError, now: () => 1700000000000, today: () => '2026-12-09' });
   const context = { auth: { uid: role === 'parent' ? 'parentUid' : 'childUid', token: { familyId: 'casa_principal', familyRole: role, ...(childId ? { childId } : {}) } } };
   return { handlers, context, values };
 }
@@ -44,6 +44,8 @@ test('criança envia conclusão apenas para a tarefa configurada no próprio per
   const result = await handlers.enviarConclusaoTarefa({ taskId: 'task_1', date: '2026-12-09', childId: 'c1' }, context);
   assert.equal(result.submitted, true);
   assert.equal(values.get('rotinapet/familias/casa_principal/filhos/c1/conclusoes/task_1/2026-12-09').status, 'pending');
+  assert.equal(values.get('rotinapet/familias/casa_principal/filhos/c1/conclusoes/task_1/2026-12-09').date, '2026-12-09');
+  assert.equal(values.has('rotinapet/familias/casa_principal/filhos/c1/conclusoes/task_1/2099-01-01'), false);
 });
 
 test('bloqueia envio para perfil irmão ou tarefa sem configuração', async () => {
