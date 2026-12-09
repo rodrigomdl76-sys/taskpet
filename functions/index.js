@@ -31,6 +31,8 @@ exports.excluirFamilia = functions.region('us-central1').https.onCall(excluirFam
 exports.migrarDadosCriancas = functions.region('us-central1').https.onCall(migrarDadosCriancas);
 exports.salvarDefinicaoTarefa = functions.region('us-central1').https.onCall(taskWorkflows.salvarDefinicaoTarefa);
 exports.enviarConclusaoTarefa = functions.region('us-central1').https.onCall(taskWorkflows.enviarConclusaoTarefa);
+exports.aprovarConclusaoTarefa = functions.region('us-central1').https.onCall(taskWorkflows.aprovarConclusaoTarefa);
+exports.recusarConclusaoTarefa = functions.region('us-central1').https.onCall(taskWorkflows.recusarConclusaoTarefa);
 exports.baixarFotoFamilia = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(fotosFamilia.baixarFoto);
 exports.protegerFotosFamilia = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 120 }).https.onCall(fotosFamilia.protegerFotos);
 
