@@ -4,6 +4,11 @@ const CHILD_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const DREAM_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 function createChildWorkflowHandlers({ database, HttpsError, now = () => Date.now() }) {
+  function localDate(timestamp) {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(timestamp));
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    return `${values.year}-${values.month}-${values.day}`;
+  }
   function requireChild(context, childId) {
     const session = context.auth;
     if (!session?.uid) throw new HttpsError('unauthenticated', 'Faça login para continuar.');
@@ -39,10 +44,10 @@ function createChildWorkflowHandlers({ database, HttpsError, now = () => Date.no
         failure = 'pending-dream';
         return;
       }
-      const baseId = now();
-      let id = baseId;
+      const createdAt = now();
+      let id = createdAt;
       while (dreams.some(item => String(item?.id) === String(id))) id += 1;
-      created = { id, texto: text, status: 'aguardando_preco', criadoEm: now(), data: new Date(now()).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) };
+      created = { id, texto: text, status: 'aguardando_preco', criadoEm: createdAt, data: localDate(createdAt) };
       dreams.push(created);
       return dreams;
     }, undefined, false);
@@ -89,11 +94,13 @@ function createChildWorkflowHandlers({ database, HttpsError, now = () => Date.no
         failure = 'duplicate';
         return;
       }
-      const id = now();
+      const createdAt = now();
+      let id = createdAt;
+      while (requests.some(item => String(item?.id) === String(id))) id += 1;
       created = {
         id, sonhoId: dream.id, texto: dream.texto, custo, tipo: 'sonho',
-        status: 'pendente', data: new Date(now()).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }),
-        dataHora: now()
+        status: 'pendente', data: localDate(createdAt),
+        dataHora: createdAt
       };
       requests.push(created);
       return requests;
