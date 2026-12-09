@@ -11,7 +11,8 @@ function setup(role = 'parent') {
   ]);
   let nextId = 0;
   const ref = path => ({
-    key: path.endsWith('/sonhos') || path.endsWith('/solicitacoesPremios') ? `record_${++nextId}` : undefined,
+    key: path.split('/').pop(),
+    push: () => ref(`${path}/record_${++nextId}`),
     once: async () => ({ val: () => values.get(path) ?? null, exists: () => values.has(path) }),
     set: async value => values.set(path, value),
     transaction: async update => {
