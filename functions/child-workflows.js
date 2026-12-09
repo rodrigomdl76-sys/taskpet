@@ -98,7 +98,7 @@ function createChildWorkflowHandlers({ database, HttpsError, now = () => Date.no
       let id = createdAt;
       while (requests.some(item => String(item?.id) === String(id))) id += 1;
       created = {
-        id, sonhoId: dream.id, texto: dream.texto, custo, tipo: 'sonho',
+        id, sonhoId: dream.id, texto: dream.texto, custo: cost, tipo: 'sonho',
         status: 'pendente', data: localDate(createdAt),
         dataHora: createdAt
       };
