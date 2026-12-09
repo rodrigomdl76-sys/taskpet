@@ -38,7 +38,31 @@ function createChildDataMigrationHandler({ database, HttpsError, now = () => Dat
       }));
       migrados.push(childId);
     }
-    return { migrated: migrados.length, childIds: migrados };
+    // A remoção do legado é uma segunda etapa explicitamente solicitada.
+    // Só ocorre depois de verificar que cada campo legado está no nó individual.
+    let legacyCleaned = false;
+    if (_data?.limparLegado === true) {
+      for (const childId of Object.keys(criancas)) {
+        if (!CHILD_ID_PATTERN.test(childId)) continue;
+        const legado = { ...(perfis[childId] && typeof perfis[childId] === 'object' ? perfis[childId] : {}) };
+        if (String(estado.criancaAtivaId || '') === childId) {
+          for (const campo of campos) {
+            if (estado[campo] !== undefined) legado[campo] = estado[campo];
+          }
+        }
+        const destinoSnap = await database.ref(`${base}/filhos/${childId}/dados`).once('value');
+        const destinoDados = destinoSnap.val() || {};
+        const faltantes = Object.keys(legado).filter(campo => destinoDados[campo] === undefined);
+        if (faltantes.length) {
+          throw new HttpsError('failed-precondition', `Migração incompleta para o perfil ${childId}: ${faltantes.join(', ')}.`);
+        }
+      }
+      const limpar = { criancasDados: null };
+      for (const campo of campos) limpar[campo] = null;
+      await database.ref(`${base}/estado`).update(limpar);
+      legacyCleaned = true;
+    }
+    return { migrated: migrados.length, childIds: migrados, legacyCleaned };
   };
 }
 
