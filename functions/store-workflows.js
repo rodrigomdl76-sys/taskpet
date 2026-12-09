@@ -12,6 +12,7 @@ const CATALOG = {
   },
   palco: { floresta: 20, nuvem: 25, estrelas: 35, doce: 30, ouro: 40 },
   gesto: { pulinho: 45, giro: 75 },
+  miniPet: { abelha: 25, drone: 45, disco: 60, balao: 20, sapo: 80, pato: 95, tartaruga: 120, vagalumes: 60, coelho: 110 },
   atelie: {
     'visual-ovo-gato-oculos':75,'visual-ovo-gato-samurai':120,'visual-ovo-gato-espacial':120,
     'visual-ovo-gato-armadura':120,'visual-gato-fase2-espacial':120,'visual-gato-fase2-armadura':120,
@@ -53,11 +54,13 @@ function createStoreWorkflowHandlers({ database, HttpsError, now = () => Date.no
       const ownedFunds = Array.isArray(profile.fundosComprados) ? profile.fundosComprados : ['ceu'];
       const ownedStages = Array.isArray(profile.palcosComprados) ? profile.palcosComprados : ['cristal'];
       const ownedGestures = Array.isArray(profile.gestosDesbloqueados) ? profile.gestosDesbloqueados : [];
+      const ownedMiniPets = Array.isArray(profile.miniPetsComprados) ? profile.miniPetsComprados : ['passarinho'];
       const personalization = { ...(profile.personalizacao || {}) };
       const atelierOwned = Array.isArray(personalization.adquiridos) ? personalization.adquiridos : [];
       const owned = tipo === 'fundo' ? ownedFunds.includes(itemId) :
         tipo === 'palco' ? ownedStages.includes(itemId) :
-        tipo === 'gesto' ? ownedGestures.includes(itemId) : atelierOwned.includes(itemId);
+        tipo === 'gesto' ? ownedGestures.includes(itemId) :
+        tipo === 'miniPet' ? ownedMiniPets.includes(itemId) : atelierOwned.includes(itemId);
       if (owned || receipts[receiptId]) { alreadyOwned = true; return profile; }
       const balance = Math.max(0, Number(profile.moedas) || 0);
       if (balance < price) return;
@@ -65,6 +68,7 @@ function createStoreWorkflowHandlers({ database, HttpsError, now = () => Date.no
       if (tipo === 'fundo') profile.fundosComprados = [...ownedFunds, itemId];
       if (tipo === 'palco') profile.palcosComprados = [...ownedStages, itemId];
       if (tipo === 'gesto') profile.gestosDesbloqueados = [...ownedGestures, itemId];
+      if (tipo === 'miniPet') profile.miniPetsComprados = [...ownedMiniPets, itemId];
       if (tipo === 'atelie') {
         personalization.adquiridos = [...atelierOwned, itemId];
         personalization.equipados = { ...(personalization.equipados || {}) };
@@ -84,6 +88,7 @@ function createStoreWorkflowHandlers({ database, HttpsError, now = () => Date.no
       fundosComprados: profile?.fundosComprados || [],
       palcosComprados: profile?.palcosComprados || [],
       gestosDesbloqueados: profile?.gestosDesbloqueados || [],
+      miniPetsComprados: profile?.miniPetsComprados || ['passarinho'],
       personalizacao: profile?.personalizacao || { adquiridos: [], equipados: {} }
     };
   }
