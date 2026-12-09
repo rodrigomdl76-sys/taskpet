@@ -5,7 +5,7 @@
 - Cada aparelho autenticado recebe os claims `familyId` e `familyRole` (`parent` ou `child`). O código de convite passa a abrir uma solicitação; ele sozinho não dá acesso à nuvem.
 - Uma família nova usa um ID aleatório `fam_<32 hex>`. O primeiro aparelho pode reivindicá-la uma vez como responsável. Famílias legadas precisam ter o UID do responsável inicializado pelo Admin SDK.
 - O responsável aprova aparelhos pendentes no painel dos pais. O aparelho aprovado deve recarregar para buscar o token novo.
-- PIN, tentativas/bloqueio do PIN e e-mails de recuperação passam para `pais/segredos`. Os campos de progresso da criança são os únicos que o papel `child` pode atualizar diretamente no nó `estado`.
+- PIN, tentativas/bloqueio do PIN e e-mails de recuperação passam para `pais/segredos`. O papel `child` só pode atualizar campos permitidos do próprio perfil; saldos, mesada, catálogo de recompensas, sonhos e pedidos de resgate são protegidos ou processados no servidor.
 - Tokens FCM ficam legíveis só pelo próprio UID. `pushQueue` só aceita novos avisos pequenos para os responsáveis. O Storage limita uploads a JPEG de até 2 MiB no caminho da família do claim.
 - PetCoins, mesada e total sacado deixam de ser graváveis pelo aparelho infantil. Compras, recompensas, baús e resgates passam pela função `operarCarteiraSegura`, com preços fixos no servidor e recibos idempotentes.
 
@@ -13,7 +13,7 @@
 
 Faça e guarde um backup do app antes de começar. Confira no Console quais regras estão ativas; não publique regras novas antes de identificar o UID do responsável inicial e migrar os segredos.
 
-1. Instale as dependências de `functions` e publique primeiro as Cloud Functions, incluindo `operarCarteiraSegura`:
+1. Instale as dependências de `functions` e publique primeiro as Cloud Functions, incluindo `operarCarteiraSegura`, `enviarSonhoSeguro` e `solicitarResgateSeguro`:
 
    `cd functions && npm ci`
 
@@ -36,6 +36,10 @@ Faça e guarde um backup do app antes de começar. Confira no Console quais regr
    `firebase deploy --only database,storage`
 
 Antes do passo 6, confira no RTDB que `pinHash`, `emailsRecuperacao` e os campos do PIN não aparecem mais dentro de `estado`, e que o responsável lê `pais/segredos`.
+
+## Sonhos e pedidos de resgate
+
+O aparelho infantil não grava diretamente `estado/sonhos` nem `estado/solicitacoesPremios`. O envio de uma ideia usa `enviarSonhoSeguro`, que valida o perfil autorizado e registra o sonho no servidor. O pedido de realização usa `solicitarResgateSeguro`, que valida o sonho precificado, o saldo atual e impede pedidos pendentes duplicados. A definição de preço e a configuração de recompensas permanecem exclusivas do responsável. Implante as funções antes de publicar o app e as regras; teste o fluxo completo com um perfil infantil autorizado e um aparelho de responsável.
 
 ## Escopo e pontos a validar
 
