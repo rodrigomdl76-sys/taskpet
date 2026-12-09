@@ -61,7 +61,15 @@ function createFamilyAccessHandlers({ database, auth, HttpsError, now = () => Da
     exigirResponsavel(context, familyId);
     const uid = data?.uid;
     const role = VALID_ROLES.has(data?.role) ? data.role : 'child';
+    const childId = data?.childId;
     if (typeof uid !== 'string' || !UID_PATTERN.test(uid) || uid === sessao.uid) throw new HttpsError('invalid-argument', 'Aparelho inválido.');
+    if (role === 'child') {
+      if (typeof childId !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(childId)) {
+        throw new HttpsError('invalid-argument', 'Selecione um perfil infantil válido para este aparelho.');
+      }
+      const childSnapshot = await database.ref(`rotinapet/familias/${familyId}/estado/criancas/${childId}`).once('value');
+      if (!childSnapshot.exists()) throw new HttpsError('not-found', 'O perfil infantil selecionado não existe nesta família.');
+    }
     const memberRef = database.ref(`rotinapet/familias/${familyId}/security/members/${uid}`);
     const existing = (await memberRef.once('value')).val();
     if (existing?.familyId && existing.familyId !== familyId) throw new HttpsError('failed-precondition', 'A conta já pertence a outra família.');
@@ -70,8 +78,10 @@ function createFamilyAccessHandlers({ database, auth, HttpsError, now = () => Da
     if (claims.familyId && claims.familyId !== familyId) throw new HttpsError('failed-precondition', 'A conta já pertence a outra família.');
     claims.familyId = familyId;
     claims.familyRole = role;
+    if (role === 'child') claims.childId = childId;
+    else delete claims.childId;
     await auth.setCustomUserClaims(uid, claims);
-    await memberRef.set({ familyId, role, approvedBy: sessao.uid, approvedAt: now() });
+    await memberRef.set({ familyId, role, ...(role === 'child' ? { childId } : {}), approvedBy: sessao.uid, approvedAt: now() });
     await database.ref(`rotinapet/familias/${familyId}/security/accessRequests/${uid}`).remove();
     return { uid, role };
   }
