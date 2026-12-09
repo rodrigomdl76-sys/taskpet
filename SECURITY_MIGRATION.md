@@ -91,3 +91,19 @@ Foram adicionados os nós separados por perfil:
 As callables `salvarDefinicaoTarefa` e `enviarConclusaoTarefa` validam os claims, a existência do perfil, a configuração oficial da tarefa e impedem duplicar um envio pendente/aprovado no mesmo dia. A conclusão não aceita recompensa ou XP enviados pelo aparelho infantil.
 
 **Importante:** esta é somente a fundação do novo fluxo. O cliente ainda usa o registro legado em `filhos/<childId>/tarefas`; portanto, não bloqueie nem remova esse caminho e não publique regras nesta fase. O próximo passo é integrar a criação/edição das tarefas no painel dos responsáveis e o envio da criança aos novos nós, mantendo leitura de compatibilidade até validar a migração. A aprovação e o crédito de moedas/XP ainda não foram movidos para o servidor.
+
+
+## Integração gradual do cliente com tarefas V3
+
+O cliente agora tenta publicar a definição oficial ao criar uma tarefa e ao alterar sua recorrência, tipo ou estado ativo. Ao remover uma tarefa, tenta desativar sua definição oficial, em vez de apagar o histórico do novo nó. O caminho legado continua sendo gravado para compatibilidade com versões antigas e para não interromper a rotina enquanto os aparelhos não forem atualizados.
+
+Quando o perfil infantil envia uma tarefa, o cliente tenta primeiro criar a conclusão diária por meio de `enviarConclusaoTarefa`, enviando somente identificador, data e caminho validado da foto. Em seguida mantém a gravação antiga durante a transição. Falhas no novo fluxo são registradas no console e não apagam o envio legado.
+
+Limitações conhecidas desta etapa:
+- Tarefas antigas ainda não possuem automaticamente uma definição em `tarefasConfig`; precisam ser republicadas pelo responsável (por edição ou recriação) antes que o envio V3 seja aceito.
+- A tela de aprovação ainda observa o nó legado `tarefas`; a aprovação não consome ainda `conclusoes`.
+- O cliente ainda consegue gravar registros completos no caminho legado enquanto as regras antigas estiverem ativas.
+- Não existe ainda crédito de moedas/XP no servidor nem proteção final da carteira.
+- As novas regras são propostas e não foram publicadas. Não as publique até concluir a migração de todas as tarefas e aprovações.
+
+Próxima etapa técnica: adaptar a tela dos responsáveis para ler as conclusões V3, implementar aprovação/recusa no servidor e creditar recompensa e XP em operação idempotente, usando exclusivamente a definição oficial da tarefa.
