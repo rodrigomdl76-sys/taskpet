@@ -27,6 +27,7 @@ function createFamilyDeletionHandler({ database, auth, bucket, HttpsError, now =
         const claims = { ...(user.customClaims || {}) };
         delete claims.familyId;
         delete claims.familyRole;
+        delete claims.childId;
         await auth.setCustomUserClaims(uid, claims);
       } catch (error) {
         if (error?.code !== 'auth/user-not-found') throw error;
