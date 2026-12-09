@@ -773,6 +773,26 @@ function prepararDadosCriancaParaNuvem(){
   dados.tarefas=Array.isArray(estado.tarefas)?JSON.parse(JSON.stringify(estado.tarefas)):[];
   return dados;
 }
+async function carregarDadosPerfilIndividualResponsavel(criancaId){
+  if(acessoFamiliar?.role!=='parent'||!dbFirebase||!sincronizacaoNuvemAtiva) return null;
+  const id=String(criancaId||'');
+  if(!/^[A-Za-z0-9_-]{1,64}$/.test(id))throw new Error('Perfil infantil inválido.');
+  const snap=await dbFirebase.ref(caminhoDadosCriancaV3(id)).once('value');
+  const remoto=snap.val();
+  if(remoto&&typeof remoto==='object'){
+    estado.criancasDados=estado.criancasDados||{};
+    estado.criancasDados[id]={...(estado.criancasDados[id]||{}),...remoto};
+    return estado.criancasDados[id];
+  }
+  return estado.criancasDados?.[id]||null;
+}
+async function carregarTodosDadosIndividuaisResponsavel(ids){
+  if(acessoFamiliar?.role!=='parent'||!Array.isArray(ids))return;
+  await Promise.all(ids.map(id=>carregarDadosPerfilIndividualResponsavel(id).catch(error=>{
+    console.warn('Falha ao carregar dados individuais do perfil:',id,error);
+    return null;
+  })));
+}
 function limparDadosDeIrmaosDoAparelhoInfantil(){
   if(acessoFamiliar?.role!=='child'||!acessoFamiliar.childId)return;
   const id=acessoFamiliar.childId;
@@ -1225,6 +1245,13 @@ async function persistirNuvemAgora(){
   const gravacoes=[];
   if(Object.keys(mudancas).length)gravacoes.push(dbFirebase.ref(getCaminhoFirebase()).update(mudancas));
   if(Object.keys(mudancasPrivadas).length)gravacoes.push(dbFirebase.ref(`rotinapet/familias/${codigoFamilia}/pais/segredos`).update(mudancasPrivadas));
+  // O responsável também persiste o perfil ativo no nó isolado correspondente.
+  if(estado.criancaAtivaId&&estado.criancas?.[estado.criancaAtivaId]){
+    const dadosPerfil=prepararDadosCriancaParaNuvem();
+    gravacoes.push(dbFirebase.ref(caminhoDadosCriancaV3(estado.criancaAtivaId)).update(dadosPerfil));
+    estado.criancasDados=estado.criancasDados||{};
+    estado.criancasDados[estado.criancaAtivaId]=JSON.parse(JSON.stringify(dadosPerfil));
+  }
   await Promise.all(gravacoes);
   ultimoEstadoSincronizado=snapshot;
   ultimoEstadoPrivadoPais=JSON.parse(JSON.stringify(privados));
@@ -2941,6 +2968,9 @@ function observarAprovacoesPais(ids){
 async function executarAcaoAprovacaoDeCrianca(criancaId,id,acao){
   criancaId=String(criancaId);
   if(acao!=='aprovar'&&acao!=='recusar')return;
+  // Carrega o perfil completo do nó individual antes de mudar o contexto
+  // do estado global usado pelas rotinas de aprovação e recompensa.
+  await carregarDadosPerfilIndividualResponsavel(criancaId);
   if(criancaId!==String(estado.criancaAtivaId||'c1')){
     let tarefasRemotas=[];
     try{const snap=await dbFirebase.ref(caminhoTarefasV2(criancaId)).once('value');tarefasRemotas=Object.values(snap.val()||{})}
@@ -2968,6 +2998,7 @@ async function atualizarTarefasAprovacaoDaNuvem(){
     const ativa=String(estado.criancaAtivaId||'c1');
     if(!ids.includes(ativa))ids.push(ativa);
     observarAprovacoesPais(ids);
+    await carregarTodosDadosIndividuaisResponsavel(ids);
     await Promise.all(ids.map(async id=>{
       const snap=await dbFirebase.ref(caminhoTarefasV2(id)).once('value');
       atualizarAprovacoesPaisDoFilho(id,Object.values(snap.val()||{}));
