@@ -12,7 +12,7 @@
             "criancasDados": {
               "$childId": {
                 "$field": {
-                  ".write": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || auth.token.familyRole === 'child' && auth.token.childScope != null && auth.token.childScope[$childId] === true && $field !== 'moedas' && $field !== 'dinheiroAcumulado' && $field !== 'totalSacado' && $field !== 'tarefas')"
+                  ".write": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || auth.token.familyRole === 'child' && auth.token.childScope != null && auth.token.childScope[$childId] === true && $field !== 'moedas' && $field !== 'dinheiroAcumulado' && $field !== 'totalSacado' && $field !== 'tarefas' && $field !== 'mesadaAtiva' && $field !== 'recompensas' && $field !== 'sonhos' && $field !== 'solicitacoesPremios')"
                 }
               }
             },
