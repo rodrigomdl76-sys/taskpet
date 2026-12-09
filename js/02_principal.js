@@ -5409,7 +5409,26 @@ function renderizarPalcosPet(){
     grid.appendChild(botao);
   });
 }
-function selecionarOuComprarPalco(p){
+async function comprarItemLojaV3(tipo,itemId){
+  if(perfilAtivo!=='crianca'||acessoFamiliar?.role!=='child'){
+    mostrarToast('⚠️ A compra deve ser feita no perfil da criança vinculado.');
+    return null;
+  }
+  try{
+    const resposta=await firebase.app().functions('us-central1').httpsCallable('comprarItemLoja')({tipo,itemId:String(itemId)});
+    const dados=resposta.data||{};
+    if(Number.isFinite(Number(dados.moedas)))estado.moedas=Number(dados.moedas);
+    if(Array.isArray(dados.fundosComprados))estado.fundosComprados=dados.fundosComprados;
+    if(Array.isArray(dados.palcosComprados))estado.palcosComprados=dados.palcosComprados;
+    if(Array.isArray(dados.gestosDesbloqueados))estado.gestosDesbloqueados=dados.gestosDesbloqueados;
+    return dados;
+  }catch(error){
+    console.error('Compra recusada pelo servidor:',error);
+    mostrarToast(error?.code==='functions/failed-precondition'?'🪙 Saldo insuficiente ou item já adquirido.':'⚠️ Não foi possível concluir a compra. Tente novamente.');
+    return null;
+  }
+}
+async function selecionarOuComprarPalco(p){
   const comprados=Array.isArray(estado.palcosComprados)?estado.palcosComprados:['cristal'];
   if(p.preco===0||comprados.includes(p.id)){
     estado.palcoAtual=p.id;
@@ -5417,10 +5436,10 @@ function selecionarOuComprarPalco(p){
     return mostrarToast(`✨ Palco ${p.nome} aplicado!`);
   }
   if(estado.moedas<p.preco)return mostrarToast(`🪙 Faltam ${p.preco-estado.moedas} moedas.`);
-  mostrarConfirmacao(`Comprar o palco ${p.nome} por ${p.preco} moedas?`,()=>{
-    if((estado.palcosComprados||[]).includes(p.id)||estado.moedas<p.preco)return;
-    estado.moedas-=p.preco;
-    estado.palcosComprados=[...comprados,p.id];
+  mostrarConfirmacao(`Comprar o palco ${p.nome} por ${p.preco} moedas?`,async()=>{
+    if((estado.palcosComprados||[]).includes(p.id))return;
+    const compra=await comprarItemLojaV3('palco',p.id);
+    if(!compra||!compra.palcosComprados?.includes(p.id))return;
     estado.palcoAtual=p.id;
     salvar();atualizarTela();renderizarPalcosPet();
     mostrarToast(`✨ Palco ${p.nome} desbloqueado!`);
@@ -5462,7 +5481,7 @@ function renderizarTemasInterface(){
     grid.appendChild(botao);
   });
 }
-function selecionarOuComprarFundo(f){
+async function selecionarOuComprarFundo(f){
   if(f.preco===0 && !estado.fundosComprados.includes(f.id))estado.fundosComprados.push(f.id);
   if(estado.fundosComprados.includes(f.id)){
     estado.fundoAtual=f.id;
@@ -5472,9 +5491,10 @@ function selecionarOuComprarFundo(f){
     return mostrarToast(`🎨 ${f.nome} aplicado!`);
   }
   if(estado.moedas<f.preco)return mostrarToast(`🪙 Faltam ${f.preco-estado.moedas} moedas.`);
-  mostrarConfirmacao(`Comprar "${f.nome}" por ${f.preco} moedas?`,()=>{
-    estado.moedas-=f.preco;
-    estado.fundosComprados.push(f.id);
+  mostrarConfirmacao(`Comprar "${f.nome}" por ${f.preco} moedas?`,async()=>{
+    if((estado.fundosComprados||[]).includes(f.id))return;
+    const compra=await comprarItemLojaV3('fundo',f.id);
+    if(!compra||!compra.fundosComprados?.includes(f.id))return;
     estado.fundoAtual=f.id;
     salvar();
     atualizarTela();
