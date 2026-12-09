@@ -86,3 +86,19 @@ test('Ateliê não aceita item fora do catálogo do servidor', async () => {
     { code: 'invalid-argument' }
   );
 });
+
+
+test('compra mini-pet usa catálogo do servidor e não cobra duas vezes', async () => {
+  const { handlers, context } = setup();
+  const first = await handlers.comprarItemLoja({ tipo: 'miniPet', itemId: 'sapo' }, context);
+  assert.equal(first.moedas, 20);
+  assert.deepEqual(first.miniPetsComprados, ['passarinho', 'sapo']);
+  const second = await handlers.comprarItemLoja({ tipo: 'miniPet', itemId: 'sapo' }, context);
+  assert.equal(second.alreadyOwned, true);
+  assert.equal(second.moedas, 20);
+});
+
+test('mini-pet desconhecido não pode ser comprado', async () => {
+  const { handlers, context } = setup();
+  await assert.rejects(handlers.comprarItemLoja({ tipo: 'miniPet', itemId: 'pet-inventado' }, context), { code: 'invalid-argument' });
+});
