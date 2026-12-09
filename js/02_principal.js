@@ -5422,6 +5422,7 @@ async function comprarItemLojaV3(tipo,itemId){
     if(Array.isArray(dados.fundosComprados))estado.fundosComprados=dados.fundosComprados;
     if(Array.isArray(dados.palcosComprados))estado.palcosComprados=dados.palcosComprados;
     if(Array.isArray(dados.gestosDesbloqueados))estado.gestosDesbloqueados=dados.gestosDesbloqueados;
+    if(Array.isArray(dados.miniPetsComprados))estado.miniPetsComprados=dados.miniPetsComprados;
     if(dados.personalizacao&&typeof dados.personalizacao==='object')estado.personalizacao=dados.personalizacao;
     return dados;
   }catch(error){
