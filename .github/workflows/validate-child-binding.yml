@@ -21,6 +21,7 @@ jobs:
         run: npm test --prefix functions
       - name: Check changed JavaScript syntax
         run: |
+          node --check functions/child-data-migration.js
           node --check functions/family-access.js
           node --check functions/index.js
           node --check js/02_principal.js
