@@ -1406,31 +1406,48 @@ function renderizarLojaRecompensas(){
 function sonhoTemSolicitacaoPendente(id){
   return (estado.solicitacoesPremios||[]).some(s=>String(s.sonhoId)===String(id)&&s.status==='pendente');
 }
-function criarSonhoCrianca(){
+async function criarSonhoCrianca(){
   if(perfilAtivo!=='crianca')return;
-  estado.sonhos=Array.isArray(estado.sonhos)?estado.sonhos:[];
-  if(estado.sonhos.some(s=>s.status==='aguardando_preco'))return mostrarToast('⏳ Espere seus pais responderem ao sonho que você já enviou.');
   const input=document.getElementById('input-sonho-novo'),texto=String(input?.value||'').trim().replace(/\s+/g,' ').slice(0,120);
   if(texto.length<3)return mostrarToast('Escreva um pouco mais sobre o seu sonho.');
-  const sonho={id:Date.now()+Math.floor(Math.random()*1000),texto,status:'aguardando_preco',criadoEm:Date.now(),data:hojeLocal()};
-  estado.sonhos.push(sonho);salvar();renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();
-  mostrarToast('💭 Sonho enviado! Seus pais vão escolher o valor em PetCoins.');
-  registrarLogAtividade(`Novo sonho enviado: ${texto}`);
-  enviarNotificacaoLocal('💭 Novo sonho',texto,'rotinapet-sonho');
-  enfileirarPushFamilia('💭 Novo sonho',texto,{tag:'rotinapet-sonho',onlyPerfil:'pais'});
+  try{
+    const resposta=await firebase.functions('us-central1').httpsCallable('enviarSonhoSeguro')({childId:String(estado.criancaAtivaId),text:texto});
+    const sonho=resposta.data?.dream;
+    if(!sonho)return mostrarToast('Não foi possível confirmar o envio do sonho.');
+    estado.sonhos=Array.isArray(estado.sonhos)?estado.sonhos:[];
+    if(!estado.sonhos.some(item=>String(item.id)===String(sonho.id)))estado.sonhos.push(sonho);
+    if(input)input.value='';
+    renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();
+    mostrarToast('💭 Sonho enviado! Seus pais vão escolher o valor em PetCoins.');
+    registrarLogAtividade(`Novo sonho enviado: ${texto}`);
+    enviarNotificacaoLocal('💭 Novo sonho',texto,'rotinapet-sonho');
+    enfileirarPushFamilia('💭 Novo sonho',texto,{tag:'rotinapet-sonho',onlyPerfil:'pais'});
+  }catch(error){
+    console.warn('Envio seguro do sonho não confirmado:',error);
+    mostrarToast(error?.code==='functions/failed-precondition'?'⏳ Espere seus pais responderem ao sonho que você já enviou.':'📡 Conecte e sincronize para enviar seu sonho.');
+  }
 }
-function solicitarRealizacaoSonho(id){
+async function solicitarRealizacaoSonho(id){
   if(perfilAtivo!=='crianca')return;
   const s=(estado.sonhos||[]).find(x=>String(x.id)===String(id));
   if(!s||s.status!=='precificado'||sonhoTemSolicitacaoPendente(id))return;
   const custo=Math.max(1,Number(s.custo)||0);
   if((Number(estado.moedas)||0)<custo)return mostrarToast(`🔒 Junte mais ${custo-(Number(estado.moedas)||0)} PetCoins para pedir esse sonho.`);
-  const solicitacao={id:Date.now()+Math.floor(Math.random()*1000),sonhoId:s.id,texto:s.texto,custo,tipo:'sonho',status:'pendente',data:hojeLocal(),dataHora:Date.now()};
-  estado.solicitacoesPremios.push(solicitacao);salvar();atualizarTela();renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();
-  mostrarToast('🎟️ Pedido enviado aos seus pais!');
-  registrarLogAtividade(`Pedido para realizar sonho: ${s.texto}`);
-  enviarNotificacaoLocal('🎟️ Pedido de sonho',`${s.texto} — ${custo}🪙`,'rotinapet-premio');
-  enfileirarPushFamilia('🎟️ Pedido de sonho',`${s.texto} (${custo}🪙)`,{tag:'rotinapet-premio',onlyPerfil:'pais'});
+  try{
+    const resposta=await firebase.functions('us-central1').httpsCallable('solicitarResgateSeguro')({childId:String(estado.criancaAtivaId),dreamId:String(id)});
+    const solicitacao=resposta.data?.request;
+    if(!solicitacao)return mostrarToast('Não foi possível confirmar o pedido.');
+    estado.solicitacoesPremios=Array.isArray(estado.solicitacoesPremios)?estado.solicitacoesPremios:[];
+    if(!estado.solicitacoesPremios.some(item=>String(item.id)===String(solicitacao.id)))estado.solicitacoesPremios.push(solicitacao);
+    atualizarTela();renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();
+    mostrarToast('🎟️ Pedido enviado aos seus pais!');
+    registrarLogAtividade(`Pedido para realizar sonho: ${s.texto}`);
+    enviarNotificacaoLocal('🎟️ Pedido de sonho',`${s.texto} — ${custo}🪙`,'rotinapet-premio');
+    enfileirarPushFamilia('🎟️ Pedido de sonho',`${s.texto} (${custo}🪙)`,{tag:'rotinapet-premio',onlyPerfil:'pais'});
+  }catch(error){
+    console.warn('Pedido seguro de resgate não confirmado:',error);
+    mostrarToast(error?.code==='functions/failed-precondition'?'🔒 Saldo insuficiente ou sonho indisponível.':'📡 Conecte e sincronize para enviar o pedido.');
+  }
 }
 function resgatarRecompensa(id){
   // Mantida apenas para compatibilidade com links de versões antigas.
