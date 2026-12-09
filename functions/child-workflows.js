@@ -26,9 +26,8 @@ function createChildWorkflowHandlers({ database, HttpsError, now = () => Date.no
     const text = typeof data?.text === 'string' ? data.text.trim().replace(/\\s+/g, ' ').slice(0, 120) : '';
     if (text.length < 3) throw new HttpsError('invalid-argument', 'Descreva melhor o sonho.');
     const familyPath = `rotinapet/familias/${familyId}`;
-    const [profile, dreamsSnapshot] = await Promise.all([
-      database.ref(`${familyPath}/estado/criancas/${childId}`).once('value'),
-      database.ref(`${familyPath}/estado/sonhos`).once('value')
+    const [profile] = await Promise.all([
+      database.ref(`${familyPath}/estado/criancas/${childId}`).once('value')
     ]);
     if (!profile.val()) throw new HttpsError('not-found', 'Este perfil não pertence à família.');
     const dreamsRef = database.ref(`${familyPath}/estado/sonhos`);
