@@ -52,6 +52,7 @@ test('aprovação credita moedas e mesada uma única vez, mesmo com repetição 
   assert.equal(retry.petCoins, 18);
   assert.equal(retry.paymentId, first.paymentId);
   assert.equal(read(`${BASE}/security/wallets/${CHILD}`).payments[first.paymentId].amount, 8);
+  assert.equal(read(`${BASE}/security/wallets/${CHILD}`).walletOperationsVersion, 1);
   assert.equal(read(`${BASE}/estado/criancasDados/${CHILD}/moedas`), 18);
   assert.equal(read(`${BASE}/estado/moedas`), 18);
   assert.equal(read(`${BASE}/filhos/${CHILD}/tarefas/${TASK}`).registros[TODAY].status, 'aprovada');
