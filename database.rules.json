@@ -59,6 +59,14 @@
                 ".read": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
                 ".write": false
               },
+              "sonhos": {
+                ".read": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
+                ".write": false
+              },
+              "solicitacoesPremios": {
+                ".read": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
+                ".write": false
+              },
               "dados": {
                 ".read": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
                 ".write": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))"
