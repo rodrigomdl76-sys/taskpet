@@ -1431,6 +1431,14 @@ async function iniciarSincronizacaoNuvem(){
         CAMPOS_CRIANCA.forEach(k=>{if(d[k]!==undefined)dadosRecebidos[k]=d[k]});
         estado.criancasDados[d.criancaAtivaId]=dadosRecebidos;
         Object.keys(d).forEach(k=>{if(!CAMPOS_CRIANCA.includes(k)&&k!=='criancaAtivaId')estado[k]=d[k]});
+      }else if(acessoFamiliar?.role==='child'){
+        // Atualizações do nó familiar não podem sobrescrever o progresso isolado
+        // que já foi carregado de filhos/<claim.childId>/dados.
+        const dadosDoAparelho=prepararDadosCriancaParaNuvem();
+        aplicarEstadoRemotoComMerge(compartilhado);
+        aplicarDadosCrianca(dadosDoAparelho);
+        estado.criancaAtivaId=acessoFamiliar.childId;
+        limparDadosDeIrmaosDoAparelhoInfantil();
       }else{
         aplicarEstadoRemotoComMerge(compartilhado);
       }
