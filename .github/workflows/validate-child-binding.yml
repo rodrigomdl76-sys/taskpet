@@ -25,5 +25,7 @@ jobs:
           node --check functions/family-access.js
           node --check functions/task-workflows.js
           node --check functions/dream-workflows.js
+          node --check functions/store-workflows.js
           node --check functions/index.js
           node --check js/02_principal.js
+          node --check js/13_gestos.js
