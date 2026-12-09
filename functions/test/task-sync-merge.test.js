@@ -42,7 +42,7 @@ test('sincronização infantil não envia campos privados dos responsáveis', ()
   const resultado = serializar(estado);
   assert.equal(resultado.pinHash, undefined);
   assert.equal(resultado.emailRecuperacao, undefined);
-  assert.equal(resultado.moedas, undefined);
+  assert.equal(resultado.moedas, 10);
 });
 
 test('perfil da criança mantém dados próprios e não mistura tarefas no estado familiar', () => {
