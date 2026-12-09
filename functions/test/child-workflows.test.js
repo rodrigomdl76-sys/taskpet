@@ -53,7 +53,8 @@ test('criança envia sonho pelo servidor e impede segundo sonho enquanto há um 
 test('envio de sonho exige aparelho infantil autorizado e texto válido', async () => {
   const { handlers, child } = setup({ scope: false });
   await assert.rejects(handlers.enviarSonho({ childId: CHILD, text: 'Passeio' }, child), { code: 'permission-denied' });
-  await assert.rejects(handlers.enviarSonho({ childId: CHILD, text: 'x' }, child), { code: 'invalid-argument' });
+  const autorizado = setup();
+  await assert.rejects(autorizado.handlers.enviarSonho({ childId: CHILD, text: 'x' }, autorizado.child), { code: 'invalid-argument' });
 });
 
 test('criança solicita resgate somente para sonho precificado e com saldo suficiente', async () => {
