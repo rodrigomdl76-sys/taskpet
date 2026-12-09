@@ -16,11 +16,11 @@ const CAMPOS_CRIANCA = ['nomePet', 'fundoAtual', 'moedas', 'tarefas', 'streak'];
 const CAMPOS_PRIVADOS_PAIS = ['pinHash', 'emailRecuperacao'];
 
 const serializarEstado = extract(
-  'function estadoCompartilhadoParaSincronizar(',
+  'function removerCamposPrivadosPais(',
   'function perfisCriancaParaSincronizar(',
   'estadoCompartilhadoParaSincronizar',
-  'CAMPOS_CRIANCA, acessoFamiliar'
-)(CAMPOS_CRIANCA, { role: 'child' });
+  'CAMPOS_PRIVADOS_PAIS, CAMPOS_CRIANCA, acessoFamiliar'
+)(CAMPOS_PRIVADOS_PAIS, CAMPOS_CRIANCA, { role: 'child' });
 
 const serializarPerfis = extract(
   'function perfisCriancaParaSincronizar(',
@@ -46,7 +46,6 @@ test('sincronização infantil não envia campos privados dos responsáveis', ()
 });
 
 test('perfil da criança mantém dados próprios e não mistura tarefas no estado familiar', () => {
-  const serializar = serializarPerfis();
   const origem = {
     criancaAtivaId: 'c1',
     criancas: { c1: { nome: 'Ana' } },
@@ -55,7 +54,7 @@ test('perfil da criança mantém dados próprios e não mistura tarefas no estad
     moedas: 25,
     tarefas: [{ id: 't1' }]
   };
-  const resultado = serializar(origem);
+  const resultado = serializarPerfis(origem);
   assert.equal(resultado.c1.nomePet, 'Axolote');
   assert.equal(resultado.c1.moedas, 25);
   assert.equal(resultado.c1.tarefas, undefined);
