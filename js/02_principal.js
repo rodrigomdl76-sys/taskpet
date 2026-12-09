@@ -768,6 +768,14 @@ function estadoCompartilhadoParaSincronizar(origem=estado){
   delete compartilhado.personalizacao;
   return compartilhado;
 }
+function estadoFamiliarPublico(origem){
+  const publico=removerCamposPrivadosPais(origem||{});
+  CAMPOS_CRIANCA.forEach(campo=>{delete publico[campo]});
+  delete publico.criancasDados;
+  delete publico.tarefas;
+  delete publico.personalizacao;
+  return publico;
+}
 function caminhoDadosCriancaV3(criancaId=acessoFamiliar?.childId||estado.criancaAtivaId){
   const id=String(criancaId||'');
   if(!/^[A-Za-z0-9_-]{1,64}$/.test(id))throw new Error('Perfil infantil inválido para sincronização.');
@@ -1321,7 +1329,7 @@ async function carregarEstadoNuvem(){
     }
     const remoto=snap.val();
     if(!remoto||typeof remoto!=='object'){ultimoEstadoSincronizado=null;return false}
-    const compartilhado=estadoCompartilhadoParaSincronizar(remoto);
+    const compartilhado=estadoFamiliarPublico(remoto);
     ultimoEstadoSincronizado=JSON.parse(JSON.stringify(compartilhado));
     aplicarEstadoRemotoComMerge(compartilhado);
     if(acessoFamiliar?.role==='child'){
@@ -1465,7 +1473,7 @@ async function iniciarSincronizacaoNuvem(){
     if(d&&typeof d==='object'){
       const moedasAntes=Number(estado.moedas)||0;
       const nivelAntes=Number(estado.pets?.[estado.petAtual]?.nivel)||1;
-      const compartilhado=estadoCompartilhadoParaSincronizar(d);
+      const compartilhado=estadoFamiliarPublico(d);
       ultimoEstadoSincronizado=JSON.parse(JSON.stringify(compartilhado));
       ultimaSyncOkEm=Date.now();
       statusSyncAtual='online';
