@@ -2659,6 +2659,38 @@ function enfileirarPushFamilia(title,body,opts={}){
 function caminhoTarefasV2(criancaId=estado.criancaAtivaId){
   return `rotinapet/familias/${codigoFamilia}/filhos/${criancaId}/tarefas`;
 }
+function caminhoConfigTarefasV3(criancaId=estado.criancaAtivaId){
+  return `rotinapet/familias/${codigoFamilia}/filhos/${criancaId}/tarefasConfig`;
+}
+async function publicarDefinicaoTarefaV3(t,criancaId=estado.criancaAtivaId){
+  if(!t||acessoFamiliar?.role!=='parent'||!window.firebase?.functions||!navigator.onLine)return false;
+  const callable=window.firebase.app().functions('us-central1').httpsCallable('salvarDefinicaoTarefa');
+  const resposta=await callable({
+    childId:String(criancaId),
+    taskId:String(idTarefaSeguro(t.id)),
+    definition:{
+      texto:String(t.texto||'').slice(0,100),
+      recompensa:Math.max(0,Math.min(1000,Math.floor(Number(t.recompensa)||0))),
+      xp:Math.max(0,Math.min(1000,Math.floor(Number(t.xp)||20))),
+      tipo:t.tipo==='extra'?'extra':'obrigatoria',
+      habilidade:String(t.habilidade||'').slice(0,40),
+      dias:Array.isArray(t.dias)?t.dias:[],
+      ativo:t.ativo!==false
+    }
+  });
+  return resposta?.data?.saved===true;
+}
+async function enviarConclusaoTarefaV3(t,criancaId=estado.criancaAtivaId){
+  if(!t||acessoFamiliar?.role!=='child'||!window.firebase?.functions||!navigator.onLine)return false;
+  const callable=window.firebase.app().functions('us-central1').httpsCallable('enviarConclusaoTarefa');
+  const resposta=await callable({
+    childId:String(criancaId),
+    taskId:String(idTarefaSeguro(t.id)),
+    date:hojeLocal(),
+    photoPath:typeof t.fotoPath==='string'?t.fotoPath:null
+  });
+  return resposta?.data?.submitted===true;
+}
 function novoIdTarefa(){
   return `t_${Date.now()}_${Math.random().toString(36).slice(2,10)}`;
 }
@@ -3056,9 +3088,13 @@ async function enviarParaAprovacao(id){
     return;
   }
   try{
+    let conclusaoV3=false;
+    try{conclusaoV3=await enviarConclusaoTarefaV3(t,estado.criancaAtivaId);}
+    catch(error){console.warn('Conclusão V3 ainda não disponível; mantendo envio legado:',error);}
     const tarefaV2Gravada=await persistirTarefaIndividualV2(t);
     const estadoGravado=await salvar();
     if(!tarefaV2Gravada&&!estadoGravado)throw new Error('A tarefa não foi gravada na nuvem.');
+    if(!conclusaoV3)console.warn('Conclusão V3 não confirmada; registro legado mantido.');
     registrarLogAtividade(`Pedido de aprovação: ${t.texto}`);
     enfileirarPushFamilia('📋 Tarefa para aprovar',t.texto,{tag:'rotinapet-aprovacao',onlyPerfil:'pais'});
     mostrarToast('⏳ Missão enviada! Os pais vão conferir.');
@@ -4214,6 +4250,7 @@ function alterarTipoTarefa(id,tipo){
   if(!t)return;
   t.tipo=tipo==='extra'?'extra':'obrigatoria';
   salvar();
+  publicarDefinicaoTarefaV3(t,estado.criancaAtivaId).catch(error=>console.warn('Definição V3 (tipo):',error));
   renderizarPainelPais();
   renderizarTarefas();
   atualizarTela();
@@ -4593,10 +4630,15 @@ async function adicionarTarefa(){
   const id=estado.tarefas.length?Math.max(...estado.tarefas.map(t=>Number(t.id)||0))+1:1;
   const tarefa={id,texto:txt,recompensa:moedas,xp:20,tipo,habilidade,status:'pendente',foto:null,dias:[...diasSelecionadosNovaTarefa],atualizadoEm:Date.now()};
   estado.tarefas.push(tarefa);
-  // Grava no estado e no nó individual antes de avisar o aparelho da criança.
-  let tarefaGravada=false,estadoGravado=false;
-  try{[tarefaGravada,estadoGravado]=await Promise.all([persistirTarefaIndividualV2(tarefa),salvar()]);}
-  catch(error){console.warn('Falha ao publicar tarefa individual:',error);}
+  // Mantém o registro legado durante a transição e publica a definição oficial no nó protegido.
+  let tarefaGravada=false,estadoGravado=false,definicaoV3=false;
+  try{
+    [tarefaGravada,estadoGravado]=await Promise.all([persistirTarefaIndividualV2(tarefa),salvar()]);
+    definicaoV3=await publicarDefinicaoTarefaV3(tarefa,estado.criancaAtivaId);
+  }catch(error){console.warn('Falha ao publicar tarefa individual:',error);}
+  if(!definicaoV3&&acessoFamiliar?.role==='parent'&&navigator.onLine){
+    console.warn('Definição V3 não confirmada; o caminho legado foi preservado.');
+  }
   document.getElementById('nova-tarefa-texto').value='';
   diasSelecionadosNovaTarefa=[];
   document.querySelectorAll('#dias-nova-tarefa .dia-chip').forEach(c=>c.classList.remove('on'));
@@ -4621,6 +4663,7 @@ function editarDiasTarefa(id){
   });
   t.dias=novosDias;
   salvar();
+  publicarDefinicaoTarefaV3(t,estado.criancaAtivaId).catch(error=>console.warn('Definição V3 (dias):',error));
   renderizarPainelPais();
   atualizarTela();
   mostrarToast('📅 Recorrência atualizada.');
