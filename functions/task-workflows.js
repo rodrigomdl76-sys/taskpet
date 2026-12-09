@@ -97,7 +97,109 @@ function createTaskWorkflowHandlers({ database, HttpsError, now = () => Date.now
     return { submitted: true, status: 'pending', submittedAt: result.snapshot.val().submittedAt };
   }
 
-  return { salvarDefinicaoTarefa, enviarConclusaoTarefa };
+  async function aprovarConclusaoTarefa(data, context) {
+    const sessao = exigirSessao(context);
+    if (sessao.role !== 'parent') throw new HttpsError('permission-denied', 'Somente responsáveis podem aprovar tarefas.');
+    const childId = data?.childId;
+    const taskId = data?.taskId;
+    const date = data?.date;
+    validarTaskId(taskId);
+    await validarCrianca(sessao.familyId, childId);
+    if (typeof date !== 'string' || !DAY_PATTERN.test(date)) throw new HttpsError('invalid-argument', 'Data da conclusão inválida.');
+
+    const base = `rotinapet/familias/${sessao.familyId}/filhos/${childId}`;
+    const configSnap = await database.ref(`${base}/tarefasConfig/${taskId}`).once('value');
+    const definition = configSnap.val();
+    if (!definition || definition.ativo === false) throw new HttpsError('not-found', 'Definição oficial da tarefa não encontrada ou inativa.');
+    const completionRef = database.ref(`${base}/conclusoes/${taskId}/${date}`);
+    const completionSnap = await completionRef.once('value');
+    const completion = completionSnap.val();
+    if (!completion) throw new HttpsError('not-found', 'Conclusão não encontrada.');
+    if (completion.status === 'approved') {
+      return { approved: true, alreadyProcessed: true, paymentId: completion.paymentId || `task:${taskId}:${date}` };
+    }
+    if (completion.status !== 'pending') throw new HttpsError('failed-precondition', 'Esta conclusão não está aguardando aprovação.');
+
+    const reward = Number(definition.recompensa);
+    const xp = Number(definition.xp);
+    if (!Number.isInteger(reward) || reward < 0 || reward > 1000 ||
+        !Number.isInteger(xp) || xp < 0 || xp > 1000) {
+      throw new HttpsError('failed-precondition', 'A definição oficial contém recompensa ou XP inválidos.');
+    }
+    const paymentId = `task:${taskId}:${date}`;
+    const profileRef = database.ref(`${base}/dados`);
+    const transaction = await profileRef.transaction(current => {
+      if (!current || typeof current !== 'object') return;
+      const profile = { ...current };
+      const payments = { ...(profile.pagamentosTarefas || {}) };
+      if (payments[paymentId]) return;
+      profile.moedas = Math.max(0, Number(profile.moedas) || 0) + reward;
+      if (profile.mesadaAtiva !== false) {
+        const rate = Number.isFinite(Number(profile.taxaCambio)) ? Number(profile.taxaCambio) : 0.01;
+        profile.dinheiroAcumulado = Math.max(0, Number(profile.dinheiroAcumulado) || 0) + reward * rate;
+      }
+      const pets = { ...(profile.pets || {}) };
+      const petId = typeof profile.petAtual === 'string' && /^[a-z0-9_-]{1,40}$/i.test(profile.petAtual) ? profile.petAtual : 'gato';
+      const pet = { ...(pets[petId] || { nivel: 1, xp: 0 }) };
+      let nivel = Math.max(1, Math.floor(Number(pet.nivel) || 1));
+      let xpAtual = Math.max(0, Number(pet.xp) || 0) + xp;
+      while (xpAtual >= 100) { xpAtual -= 100; nivel += 1; }
+      pet.nivel = nivel;
+      pet.xp = xpAtual;
+      pets[petId] = pet;
+      profile.pets = pets;
+      payments[paymentId] = { taskId, date, reward, xp, petId, approvedAt: now(), approvedBy: sessao.uid };
+      profile.pagamentosTarefas = payments;
+      return profile;
+    });
+    if (!transaction.committed) {
+      const latest = transaction.snapshot.val() || {};
+      const paid = latest.pagamentosTarefas?.[paymentId];
+      if (!paid) throw new HttpsError('failed-precondition', 'Não foi possível registrar o crédito. Verifique se os dados do perfil já foram migrados.');
+    }
+
+    const paidProfile = transaction.snapshot.val() || {};
+    const paid = paidProfile.pagamentosTarefas?.[paymentId];
+    if (!paid) throw new HttpsError('internal', 'Crédito não confirmado no perfil.');
+    const approval = await completionRef.transaction(current => {
+      if (!current || current.status === 'rejected') return;
+      if (current.status === 'approved') return;
+      return { ...current, status: 'approved', approvedAt: paid.approvedAt, approvedBy: sessao.uid, paymentId };
+    });
+    if (!approval.committed && approval.snapshot.val()?.status !== 'approved') {
+      throw new HttpsError('failed-precondition', 'O crédito foi registrado, mas a conclusão não pôde ser finalizada. Repita a aprovação para reconciliar.');
+    }
+    return {
+      approved: true,
+      alreadyProcessed: !transaction.committed,
+      paymentId,
+      reward: paid.reward,
+      xp: paid.xp,
+      moedas: Number(paidProfile.moedas) || 0,
+      dinheiroAcumulado: Number(paidProfile.dinheiroAcumulado) || 0,
+      pets: paidProfile.pets || {}
+    };
+  }
+
+  async function recusarConclusaoTarefa(data, context) {
+    const sessao = exigirSessao(context);
+    if (sessao.role !== 'parent') throw new HttpsError('permission-denied', 'Somente responsáveis podem recusar tarefas.');
+    const childId = data?.childId;
+    const taskId = data?.taskId;
+    const date = data?.date;
+    validarTaskId(taskId);
+    await validarCrianca(sessao.familyId, childId);
+    if (typeof date !== 'string' || !DAY_PATTERN.test(date)) throw new HttpsError('invalid-argument', 'Data da conclusão inválida.');
+    const ref = database.ref(`rotinapet/familias/${sessao.familyId}/filhos/${childId}/conclusoes/${taskId}/${date}`);
+    const result = await ref.transaction(current => {
+      if (!current || current.status !== 'pending') return;
+      return { ...current, status: 'rejected', rejectedAt: now(), rejectedBy: sessao.uid };
+    });
+    if (!result.committed) throw new HttpsError('failed-precondition', 'A conclusão não está pendente ou já foi processada.');
+    return { rejected: true };
+  }
+
+  return { salvarDefinicaoTarefa, enviarConclusaoTarefa, aprovarConclusaoTarefa, recusarConclusaoTarefa };
 }
 
 module.exports = { createTaskWorkflowHandlers };
