@@ -51,7 +51,7 @@ test('recusa família inválida e UID já associado a outra família', async () 
   const { handlers, context, claims } = setup();
   await assert.rejects(handlers.solicitarAcesso({ familyId: '../unsafe' }, context), { code: 'invalid-argument' });
   claims.set('childUid', { familyId: 'outra_familia', familyRole: 'child' });
-  await assert.rejects(handlers.aprovarAcesso({ uid: 'childUid' }, context), { code: 'failed-precondition' });
+  await assert.rejects(handlers.aprovarAcesso({ uid: 'childUid', role: 'child', childId: 'c1' }, context), { code: 'failed-precondition' });
 });
 
 test('cria a primeira família aleatória com claim de responsável', async () => {
