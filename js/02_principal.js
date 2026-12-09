@@ -758,10 +758,27 @@ const CAMPOS_PRIVADOS_PAIS=['pinHash','pinBloqueadoAte','pinTentativasFalhas','p
 function extrairCamposPrivadosPais(origem){const dados={};CAMPOS_PRIVADOS_PAIS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(origem||{},k))dados[k]=origem[k]});return dados}
 function removerCamposPrivadosPais(origem){const dados={...(origem||{})};CAMPOS_PRIVADOS_PAIS.forEach(k=>{delete dados[k]});return dados}
 function estadoCompartilhadoParaSincronizar(origem=estado){
-  const base=removerCamposPrivadosPais(origem);
-  if(acessoFamiliar?.role!=='child')return base;
-  const permitidos=new Set([...(typeof CAMPOS_CRIANCA!=='undefined'?CAMPOS_CRIANCA:[]),'tarefas','pets','criancas','criancasDados','schemaTarefas']);
-  return Object.fromEntries(Object.entries(base).filter(([k])=>permitidos.has(k)));
+  // Aparelhos infantis não gravam mais dados no estado compartilhado.
+  // O estado da família passa a ser gravado exclusivamente pelo responsável.
+  if(acessoFamiliar?.role==='child')return {};
+  return removerCamposPrivadosPais(origem);
+}
+function caminhoDadosCriancaV3(criancaId=acessoFamiliar?.childId||estado.criancaAtivaId){
+  const id=String(criancaId||'');
+  if(!/^[A-Za-z0-9_-]{1,64}$/.test(id))throw new Error('Perfil infantil inválido para sincronização.');
+  return `rotinapet/familias/${codigoFamilia}/filhos/${id}/dados`;
+}
+function prepararDadosCriancaParaNuvem(){
+  const dados=capturarDadosCrianca();
+  dados.tarefas=Array.isArray(estado.tarefas)?JSON.parse(JSON.stringify(estado.tarefas)):[];
+  return dados;
+}
+function limparDadosDeIrmaosDoAparelhoInfantil(){
+  if(acessoFamiliar?.role!=='child'||!acessoFamiliar.childId)return;
+  const id=acessoFamiliar.childId;
+  estado.criancaAtivaId=id;
+  const dados=estado.criancasDados?.[id]||prepararDadosCriancaParaNuvem();
+  estado.criancasDados={[id]:dados};
 }
 function restaurarPetEscolhidoDuranteSync(){
   if(!petAtualPendenteSync)return;
@@ -803,7 +820,7 @@ async function verificarMembroFamilia(user){
   const token=await user.getIdTokenResult(true);
   const claims=token?.claims||{};
   if(claims.familyId===codigoFamilia&&['parent','child'].includes(claims.familyRole)){
-    acessoFamiliar={familyId:claims.familyId,role:claims.familyRole};
+    acessoFamiliar={familyId:claims.familyId,role:claims.familyRole,...(claims.familyRole==='child'&&typeof claims.childId==='string'?{childId:claims.childId}:{})};
     // Um vínculo infantil nunca pode abrir o painel dos pais. Já um responsável
     // pode manter a última escolha feita neste aparelho (pais ou criança).
     if(claims.familyRole==='child'){
@@ -1168,7 +1185,11 @@ if(verificarResetDiario()){
 }
 function salvarLocalmente(){
   try{
-    const estadoLocal=acessoFamiliar?.role==='child'?removerCamposPrivadosPais(estado):estado;
+    let estadoLocal=estado;
+    if(acessoFamiliar?.role==='child'){
+      limparDadosDeIrmaosDoAparelhoInfantil();
+      estadoLocal=removerCamposPrivadosPais(estado);
+    }
     localStorage.setItem(`ROTINAPET_SAVE_${codigoFamilia}`,JSON.stringify(estadoLocal));
   }catch(e){
     mostrarToast('⚠️ Memória cheia; foto não armazenada.');
@@ -1183,24 +1204,31 @@ async function persistirNuvemAgora(){
     marcarFilaSync(true);
     return;
   }
-  const compartilhado=estadoCompartilhadoParaSincronizar();
-  const baseSincronizada=acessoFamiliar?.role==='child'?estadoCompartilhadoParaSincronizar(ultimoEstadoSincronizado||{}):ultimoEstadoSincronizado;
-  const mudancas=calcularDiffParaNuvem(baseSincronizada,compartilhado);
-  const privados=acessoFamiliar?.role==='parent'?extrairCamposPrivadosPais(estado):null;
-  const mudancasPrivadas=privados?calcularDiffParaNuvem(ultimoEstadoPrivadoPais,privados):{};
-  if(!Object.keys(mudancas).length&&!Object.keys(mudancasPrivadas).length){marcarFilaSync(false);return}
   statusSyncAtual='syncing';marcarFilaSync(true);atualizarStatusSyncUI();
+  if(acessoFamiliar?.role==='child'){
+    // O childId vem do custom claim validado na autenticação, nunca do seletor local.
+    if(!acessoFamiliar.childId||String(estado.criancaAtivaId)!==String(acessoFamiliar.childId)){
+      throw new Error('O perfil deste aparelho não corresponde ao vínculo aprovado.');
+    }
+    const dados=prepararDadosCriancaParaNuvem();
+    await dbFirebase.ref(caminhoDadosCriancaV3()).update(dados);
+    estado.criancasDados={[acessoFamiliar.childId]:JSON.parse(JSON.stringify(dados))};
+    ultimaSyncOkEm=Date.now();statusSyncAtual='online';marcarFilaSync(false);atualizarStatusSyncUI();
+    return;
+  }
+  const compartilhado=estadoCompartilhadoParaSincronizar();
+  const mudancas=calcularDiffParaNuvem(ultimoEstadoSincronizado,compartilhado);
+  const privados=extrairCamposPrivadosPais(estado);
+  const mudancasPrivadas=calcularDiffParaNuvem(ultimoEstadoPrivadoPais,privados);
+  if(!Object.keys(mudancas).length&&!Object.keys(mudancasPrivadas).length){marcarFilaSync(false);return}
   const snapshot=JSON.parse(JSON.stringify(compartilhado));
   const gravacoes=[];
   if(Object.keys(mudancas).length)gravacoes.push(dbFirebase.ref(getCaminhoFirebase()).update(mudancas));
   if(Object.keys(mudancasPrivadas).length)gravacoes.push(dbFirebase.ref(`rotinapet/familias/${codigoFamilia}/pais/segredos`).update(mudancasPrivadas));
   await Promise.all(gravacoes);
   ultimoEstadoSincronizado=snapshot;
-  if(privados)ultimoEstadoPrivadoPais=JSON.parse(JSON.stringify(privados));
-  ultimaSyncOkEm=Date.now();
-  statusSyncAtual='online';
-  marcarFilaSync(false);
-  atualizarStatusSyncUI();
+  ultimoEstadoPrivadoPais=JSON.parse(JSON.stringify(privados));
+  ultimaSyncOkEm=Date.now();statusSyncAtual='online';marcarFilaSync(false);atualizarStatusSyncUI();
 }
 function salvar(){
   salvarLocalmente();
@@ -1259,6 +1287,24 @@ async function carregarEstadoNuvem(){
     const compartilhado=removerCamposPrivadosPais(remoto);
     ultimoEstadoSincronizado=JSON.parse(JSON.stringify(compartilhado));
     aplicarEstadoRemotoComMerge(compartilhado);
+    if(acessoFamiliar?.role==='child'){
+      const childId=acessoFamiliar.childId;
+      if(!childId)throw new Error('Aparelho infantil sem perfil aprovado no token.');
+      const perfilSnap=await dbFirebase.ref(caminhoDadosCriancaV3(childId)).once('value');
+      const dadosPerfil=perfilSnap.val();
+      if(dadosPerfil&&typeof dadosPerfil==='object'){
+        aplicarDadosCrianca(dadosPerfil);
+        estado.criancaAtivaId=childId;
+        estado.criancasDados={[childId]:JSON.parse(JSON.stringify(dadosPerfil))};
+      }else{
+        // Compatibilidade temporária: primeiro acesso usa o perfil legado em memória.
+        estado.criancaAtivaId=childId;
+        const legado=estado.criancasDados?.[childId];
+        if(legado&&typeof legado==='object')aplicarDadosCrianca(legado);
+        limparDadosDeIrmaosDoAparelhoInfantil();
+      }
+      limparDadosDeIrmaosDoAparelhoInfantil();
+    }
     if(acessoFamiliar?.role==='parent'){
       const timeoutSegredos=new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout ao carregar configurações dos responsáveis')),8000));
       const privSnap=await Promise.race([dbFirebase.ref(`rotinapet/familias/${codigoFamilia}/pais/segredos`).once('value'),timeoutSegredos]);
@@ -1267,6 +1313,7 @@ async function carregarEstadoNuvem(){
     }else{const padrao=extrairCamposPrivadosPais(estadoInicial);CAMPOS_PRIVADOS_PAIS.forEach(k=>{estado[k]=padrao[k]})}
     normalizarEmailsRecuperacao();
     garantirCriancaAtiva();
+    if(acessoFamiliar?.role==='child')limparDadosDeIrmaosDoAparelhoInfantil();
     localStorage.setItem(`ROTINAPET_SAVE_${codigoFamilia}`,JSON.stringify(estado));
     atualizarTela();
     return true;
