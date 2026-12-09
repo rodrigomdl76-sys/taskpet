@@ -5410,6 +5410,7 @@ function renderizarPalcosPet(){
   });
 }
 async function comprarItemLojaV3(tipo,itemId){
+  if(typeof window!=='undefined')window.comprarItemLojaV3=comprarItemLojaV3;
   if(perfilAtivo!=='crianca'||acessoFamiliar?.role!=='child'){
     mostrarToast('⚠️ A compra deve ser feita no perfil da criança vinculado.');
     return null;
