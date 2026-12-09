@@ -4176,6 +4176,16 @@ function reprovarTarefaPais(id,chaveAprovacao){
     const chave=chaveAprovacao||`${criancaId}:${String(id)}`;
     if(aprovacoesEmProcessamento.has(chave))return;
     aprovacoesEmProcessamento.add(chave);
+    try{
+      const recusar=window.firebase.app().functions('us-central1').httpsCallable('recusarConclusaoTarefa');
+      const resposta=await recusar({childId:criancaId,taskId:String(idTarefaSeguro(t.id)),date:hojeLocal()});
+      if(!resposta?.data?.rejected)throw new Error('O servidor não confirmou a recusa.');
+    }catch(error){
+      console.warn('Recusa V3 não confirmada:',error);
+      mostrarToast('⚠️ Não foi possível devolver esta conclusão com segurança. Confira se ela foi enviada pelo fluxo atualizado.');
+      aprovacoesEmProcessamento.delete(chave);
+      return;
+    }
     const r=registroTarefaHoje(t);
     const agora=Math.max(Date.now(),Number(r.enviadaEm)||0)+1;
     recusasConfirmadasNaSessao.set(chave,agora);
@@ -4331,6 +4341,17 @@ async function aprovarTarefaPais(id){
   if(Number.isFinite(Number(creditoServidor.moedas)))estado.moedas=Number(creditoServidor.moedas);
   if(Number.isFinite(Number(creditoServidor.dinheiroAcumulado)))estado.dinheiroAcumulado=Number(creditoServidor.dinheiroAcumulado);
   if(creditoServidor.pets&&typeof creditoServidor.pets==='object')estado.pets=creditoServidor.pets;
+  if(creditoServidor.alreadyProcessed){
+    t.status='aprovada';
+    registroAprovacao.status='aprovada';
+    registroAprovacao.recompensaPagaEm=registroAprovacao.recompensaPagaEm||agora;
+    registroAprovacao.pagamentoId=creditoServidor.paymentId;
+    salvarLocalmente();
+    await salvar();
+    renderizarPainelPais();atualizarTela();
+    mostrarToast('ℹ️ Esta tarefa já havia sido processada pelo servidor.');
+    return true;
+  }
   t.status='aprovada';
   registroAprovacao.status='aprovada';
   registroAprovacao.aprovadaEm=agora;
