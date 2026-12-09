@@ -33,16 +33,18 @@ test('a solicitação usa o UID autenticado e não aceita papel escolhido pelo c
 test('aprovação exige responsável, associa claims e remove o pedido', async () => {
   const { handlers, context, paths, claims } = setup();
   paths.set('rotinapet/familias/casa_principal/security/accessRequests/childUid', { status: 'pending' });
-  const result = await handlers.aprovarAcesso({ uid: 'childUid', role: 'child' }, context);
+  paths.set('rotinapet/familias/casa_principal/estado/criancas/c1', { nome: 'Criança 1' });
+  const result = await handlers.aprovarAcesso({ uid: 'childUid', role: 'child', childId: 'c1' }, context);
   assert.deepEqual(result, { uid: 'childUid', role: 'child' });
-  assert.deepEqual(claims.get('childUid'), { familyId: 'casa_principal', familyRole: 'child' });
+  assert.deepEqual(claims.get('childUid'), { familyId: 'casa_principal', familyRole: 'child', childId: 'c1' });
   assert.equal(paths.get('rotinapet/familias/casa_principal/security/members/childUid').role, 'child');
+  assert.equal(paths.get('rotinapet/familias/casa_principal/security/members/childUid').childId, 'c1');
   assert.equal(paths.has('rotinapet/familias/casa_principal/security/accessRequests/childUid'), false);
 });
 
 test('criança não pode aprovar outros aparelhos', async () => {
   const { handlers } = setup({ role: 'child' });
-  await assert.rejects(handlers.aprovarAcesso({ uid: 'childUid' }, { auth: { uid: 'kid', token: { familyId: 'casa_principal', familyRole: 'child' } } }), { code: 'permission-denied' });
+  await assert.rejects(handlers.aprovarAcesso({ uid: 'childUid', childId: 'c1' }, { auth: { uid: 'kid', token: { familyId: 'casa_principal', familyRole: 'child' } } }), { code: 'permission-denied' });
 });
 
 test('recusa família inválida e UID já associado a outra família', async () => {
@@ -59,4 +61,10 @@ test('cria a primeira família aleatória com claim de responsável', async () =
   assert.equal(result.role, 'parent');
   assert.equal(claims.get('firstParent').familyRole, 'parent');
   assert.equal(paths.get('rotinapet/familias/fam_0123456789abcdef0123456789abcdef/security/members/firstParent').role, 'parent');
+});
+
+test('aprovação infantil exige childId existente na família', async () => {
+  const { handlers, context } = setup();
+  await assert.rejects(handlers.aprovarAcesso({ uid: 'childUid', role: 'child' }, context), { code: 'invalid-argument' });
+  await assert.rejects(handlers.aprovarAcesso({ uid: 'childUid', role: 'child', childId: 'naoExiste' }, context), { code: 'not-found' });
 });
