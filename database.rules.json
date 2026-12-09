@@ -51,6 +51,14 @@
                   ".write": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))"
                 }
               },
+              "tarefasConfig": {
+                ".read": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
+                ".write": "auth != null && auth.token.familyId === $familyId && auth.token.familyRole === 'parent'"
+              },
+              "conclusoes": {
+                ".read": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
+                ".write": false
+              },
               "dados": {
                 ".read": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
                 ".write": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))"
