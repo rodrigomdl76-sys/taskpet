@@ -107,3 +107,18 @@ Limitações conhecidas desta etapa:
 - As novas regras são propostas e não foram publicadas. Não as publique até concluir a migração de todas as tarefas e aprovações.
 
 Próxima etapa técnica: adaptar a tela dos responsáveis para ler as conclusões V3, implementar aprovação/recusa no servidor e creditar recompensa e XP em operação idempotente, usando exclusivamente a definição oficial da tarefa.
+
+
+## Aprovação V3 no servidor
+
+Foram adicionadas as callables `aprovarConclusaoTarefa` e `recusarConclusaoTarefa`. A aprovação:
+1. Exige claim de responsável e valida o perfil infantil dentro da família.
+2. Lê recompensa e XP exclusivamente de `tarefasConfig`.
+3. Faz uma transição recuperável da conclusão para `approving`, impedindo recusa concorrente.
+4. Credita moedas, mesada (quando ativa) e XP do pet atual em transação no perfil individual.
+5. Registra um recibo idempotente em `pagamentosTarefas/<taskId>:<date>` dentro do perfil, impedindo crédito duplicado mesmo se a chamada for repetida.
+6. Finaliza a conclusão como `approved`. Se a função falhar entre o crédito e a finalização, uma nova tentativa reconcilia o recibo sem pagar novamente.
+
+O cliente chama o servidor antes de marcar a tarefa como aprovada. Se não houver conclusão V3, a aprovação é recusada; não existe fallback para creditar usando os valores enviados pelo cliente. A recusa também chama o servidor e só aceita conclusões pendentes.
+
+**Limites ainda existentes:** os fluxos antigos de moedas, PetCoins, sonhos, compras, mesada e outros bônus ainda têm gravações no cliente. As regras de `filhos/<childId>/dados` continuam permissivas para escrita infantil até esses fluxos serem migrados e separados por campo. Portanto, esta etapa protege o crédito de aprovação de tarefas, mas ainda não fecha toda a carteira contra gravações diretas do cliente. Não publicar regras nem considerar a segurança financeira concluída.
