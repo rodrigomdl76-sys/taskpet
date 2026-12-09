@@ -34,6 +34,7 @@ test('deletes family data and photos, then unlinks family members without deleti
   assert.equal(h.users.get('parent1').customClaims.keep, true);
   assert.equal(h.users.get('parent1').customClaims.familyId, undefined);
   assert.equal(h.users.get('child1').customClaims.familyRole, undefined);
+  assert.equal(h.users.get('child1').customClaims.childId, undefined);
   assert.deepEqual(h.users.get('pending1').customClaims, { keep: true });
 });
 
