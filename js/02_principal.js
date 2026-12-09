@@ -5675,9 +5675,18 @@ async function aprovarSolicitacaoPremio(id){
   if((s.tipo==='timer'||r?.tipo==='timer')&&s.minutos){iniciarTimerTela(s.minutos);}
   else{dispararConfetes();somConquista();mostrarAviso(sonho?'💭':'🎁',sonho?'Sonho realizado!':'Prêmio aprovado!',sonho?`Combinado realizado: ${s.texto}`:`Liberado: ${s.texto}`);}
 }
-function recusarSolicitacaoPremio(id){
-  const s=(estado.solicitacoesPremios||[]).find(x=>x.id===id);
+async function recusarSolicitacaoPremio(id){
+  const s=(estado.solicitacoesPremios||[]).find(x=>String(x.id)===String(id));
   if(!s||s.status!=='pendente')return;
+  if(s.sonhoId){
+    try{
+      const resposta=await firebase.app().functions('us-central1').httpsCallable('recusarSolicitacaoSonho')({childId:String(estado.criancaAtivaId),requestId:String(s.id)});
+      Object.assign(s,resposta.data?.solicitacao||{});
+      salvar();renderizarPainelPais();renderizarLojaRecompensas();
+      mostrarToast('💬 Solicitação recusada. Converse com a criança.');
+    }catch(error){console.error('Falha ao recusar pedido de sonho:',error);mostrarToast('⚠️ Não foi possível recusar o pedido.');}
+    return;
+  }
   s.status='recusado';
   s.recusadoEm=Date.now();
   s.mensagem='Converse com os pais para combinar outra recompensa.';
@@ -5751,12 +5760,16 @@ async function definirPrecoSonho(id,valor){
     mostrarToast('✅ Valor definido. O sonho já está disponível para a criança.');
   }catch(error){console.error('Falha ao definir preço do sonho:',error);mostrarToast('⚠️ Não foi possível definir o preço. Atualize os dados e tente novamente.');}
 }
-function recusarSonhoCrianca(id){
+async function recusarSonhoCrianca(id){
   if(perfilAtivo!=='pais')return;
   const s=(estado.sonhos||[]).find(x=>String(x.id)===String(id));
   if(!s||s.status!=='aguardando_preco')return;
-  s.status='recusado';s.respondidoEm=Date.now();salvar();renderizarPainelPais();renderizarLojaRecompensas();
-  mostrarToast('Sonho recusado. A criança pode enviar outra ideia.');
+  try{
+    const resposta=await firebase.app().functions('us-central1').httpsCallable('recusarSonho')({childId:String(estado.criancaAtivaId),dreamId:String(s.id)});
+    Object.assign(s,resposta.data?.sonho||{});
+    salvar();renderizarPainelPais();renderizarLojaRecompensas();
+    mostrarToast('Sonho recusado. Converse com a criança.');
+  }catch(error){console.error('Falha ao recusar sonho:',error);mostrarToast('⚠️ Não foi possível recusar o sonho.');}
 }
 function removerSonhoPais(id){
   if(perfilAtivo!=='pais')return;
