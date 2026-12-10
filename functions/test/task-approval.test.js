@@ -6,7 +6,7 @@ const { createTaskApprovalHandler } = require('../task-approval');
 
 function harness(initial, familyState = { taxaCambio: 0.01 }) {
   let value = structuredClone(initial);
-  const database = { ref(path) { return { async once() { return { val: () => structuredClone(familyState) }; }, async transaction(update) {
+  const database = { ref(path) { return { async once() { return { val: () => structuredClone(familyState) }; }, async push() { return { key: 'queued' }; }, async transaction(update) {
     const next = update(structuredClone(value));
     if (next === undefined) return { committed: false, snapshot: { val: () => structuredClone(value) } };
     value = structuredClone(next);
