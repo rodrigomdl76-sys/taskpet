@@ -154,11 +154,14 @@ function createTaskApprovalHandler({database,HttpsError,now=()=>Date.now(),rando
       throw new HttpsError(code,message);
     }
     const result = {...outcome.result,childId};
-    await database.ref('rotinapet/familias/'+token.familyId+'/pushQueue').push({
-      title:'Missão aprovada',
-      body:'Sua tarefa foi aprovada! Você ganhou '+result.reward+' moedas e '+result.xp+' XP.',
-      tag:'rotinapet-aprovacao-'+safeKey(taskId),onlyPerfil:'crianca',targetChildId:childId,url:'/',createdAt:timestamp
-    }).catch(()=>null);
+    try {
+      const queueRef = database.ref('rotinapet/familias/'+token.familyId+'/pushQueue');
+      if (typeof queueRef.push === 'function') await queueRef.push({
+        title:'Missão aprovada',
+        body:'Sua tarefa foi aprovada! Você ganhou '+result.reward+' moedas e '+result.xp+' XP.',
+        tag:'rotinapet-aprovacao-'+safeKey(taskId),onlyPerfil:'crianca',targetChildId:childId,url:'/',createdAt:timestamp
+      }).catch(()=>null);
+    } catch (_) { /* A falha de push não desfaz uma aprovação já confirmada. */ }
     return {...result,photoPath:outcome.photoPath||null};
   };
 }
