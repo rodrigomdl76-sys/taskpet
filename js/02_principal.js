@@ -1188,8 +1188,23 @@ async function persistirNuvemAgora(){
     marcarFilaSync(true);
     return;
   }
+  if(acessoFamiliar?.role==='child'){
+    const envelope=montarEnvelopeDadosCrianca();
+    const refDados=dbFirebase.ref(caminhoDadosCriancaVinculada());
+    const resultado=await refDados.transaction(atual=>{
+      const dadosAtuais=atual&&typeof atual==='object'&&atual.dados&&typeof atual.dados==='object'?atual.dados:{};
+      return {...envelope,dados:{...dadosAtuais,...envelope.dados},migradoEm:atual?.migradoEm||null};
+    });
+    if(!resultado.committed)throw new Error('Não foi possível salvar os dados individuais.');
+    ultimoEstadoSincronizado=JSON.parse(JSON.stringify(envelope.dados));
+    ultimaSyncOkEm=Date.now();
+    statusSyncAtual='online';
+    marcarFilaSync(false);
+    atualizarStatusSyncUI();
+    return;
+  }
   const compartilhado=estadoCompartilhadoParaSincronizar();
-  const baseSincronizada=acessoFamiliar?.role==='child'?estadoCompartilhadoParaSincronizar(ultimoEstadoSincronizado||{}):ultimoEstadoSincronizado;
+  const baseSincronizada=ultimoEstadoSincronizado;
   const mudancas=calcularDiffParaNuvem(baseSincronizada,compartilhado);
   const privados=acessoFamiliar?.role==='parent'?extrairCamposPrivadosPais(estado):null;
   const mudancasPrivadas=privados?calcularDiffParaNuvem(ultimoEstadoPrivadoPais,privados):{};
@@ -1238,9 +1253,51 @@ function normalizarEmailsRecuperacao(){
   if(!Array.isArray(estado.emailsRecuperacao))estado.emailsRecuperacao=[];
   delete estado.emailRecuperacao;
 }
+function caminhoDadosCriancaVinculada(){
+  const childId=acessoFamiliar?.role==='child'?acessoFamiliar.childId:null;
+  if(!childId||!/^[A-Za-z0-9_-]{1,64}$/.test(childId))throw new Error('Aparelho infantil sem vínculo individual válido.');
+  return `rotinapet/familias/${codigoFamilia}/filhos/${childId}/dados`;
+}
+function aplicarEnvelopeDadosCrianca(envelope){
+  const childId=acessoFamiliar?.childId;
+  const dados=envelope?.dados;
+  if(!childId||!dados||typeof dados!=='object')return false;
+  estado.criancaAtivaId=childId;
+  estado.criancas={[childId]:dados.perfil&&typeof dados.perfil==='object'?dados.perfil:{nome:'Meu perfil',emoji:'🐾'}};
+  const campos={...dados};
+  delete campos.perfil;
+  aplicarDadosCrianca(campos);
+  estado.criancasDados={[childId]:JSON.parse(JSON.stringify(campos))};
+  ultimoEstadoSincronizado=JSON.parse(JSON.stringify(campos));
+  return true;
+}
+function montarEnvelopeDadosCrianca(){
+  const childId=acessoFamiliar?.childId;
+  if(!childId||childId!==estado.criancaAtivaId)throw new Error('O perfil ativo não corresponde ao vínculo deste aparelho.');
+  const dados=capturarDadosCrianca();
+  dados.perfil=estado.criancas?.[childId]||{nome:'Meu perfil',emoji:'🐾'};
+  return {schemaVersion:1,dados,atualizadoEm:Date.now()};
+}
+async function carregarDadosCriancaVinculada(){
+  const refDados=dbFirebase.ref(caminhoDadosCriancaVinculada());
+  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout ao carregar dados individuais')),10000));
+  const snap=await Promise.race([refDados.once('value'),timeout]);
+  const envelope=snap.val();
+  if(!envelope||typeof envelope!=='object')return false;
+  return aplicarEnvelopeDadosCrianca(envelope);
+}
 async function carregarEstadoNuvem(){
   if(!sincronizacaoNuvemAtiva||!dbFirebase)return false;
   try{
+    if(acessoFamiliar?.role==='child'){
+      const carregou=await carregarDadosCriancaVinculada();
+      if(!carregou){ultimoEstadoSincronizado={};}
+      const padrao=extrairCamposPrivadosPais(estadoInicial);
+      CAMPOS_PRIVADOS_PAIS.forEach(k=>{estado[k]=padrao[k]});
+      garantirCriancaAtiva();
+      atualizarTela();
+      return carregou;
+    }
     // Timeout de segurança: se a rede travar, não deixamos cargaNuvemPendente
     // preso para sempre (o que bloquearia salvar() indefinidamente).
     const refEstado=dbFirebase.ref(getCaminhoFirebase());
@@ -1333,8 +1390,9 @@ async function iniciarSincronizacaoNuvem(){
   cargaNuvemPendente=true;
   statusSyncAtual='syncing';
   atualizarStatusSyncUI();
-  const ref=dbFirebase.ref(getCaminhoFirebase());
-  ref.off();
+  const ehCrianca=acessoFamiliar?.role==='child';
+  const ref=ehCrianca?null:dbFirebase.ref(getCaminhoFirebase());
+  if(ref)ref.off();
   const cargaInicial=await carregarEstadoNuvem();
   if(cargaInicial===null||(!cargaInicial&&familiaDaConta(obterAuth()?.currentUser)===codigoFamilia)){
     cargaNuvemPendente=false;
@@ -1371,6 +1429,7 @@ async function iniciarSincronizacaoNuvem(){
   salvar();
   sincronizarListenerTarefasV2();
   atualizarStatusSyncUI();
+  if(ehCrianca)return true;
   ref.on('value',s=>{
     if(ignorarProximoSyncNuvem){ignorarProximoSyncNuvem=false;return}
     const d=s.val();
