@@ -46,7 +46,7 @@ test('copies each child profile and active top-level fields without overwriting 
     criancas: { c1: { nome: 'Ana' }, c2: { nome: 'Bia' } },
     criancaAtivaId: 'c1',
     criancasDados: {
-      c1: { moedas: 5, tarefas: [{ id: 't1' }], personalizacao: { adquiridos: ['a'] } },
+      c1: { moedas: 5, tarefas: [{ id: 't1' }], personalizacao: { adquiridos: ['a'] }, eventoBonusData: '2026-12-10', eventoBonusId: 'natal', metaFamiliarResgatadaEm: 123, metaFamiliarResgatadaStreak: 7, metaFamiliarUltimoResgate: 5 },
       c2: { moedas: 8, tarefas: [{ id: 't2' }] }
     },
     moedas: 9,
@@ -70,6 +70,11 @@ test('copies each child profile and active top-level fields without overwriting 
   assert.equal(c1.pinHash, undefined);
   assert.equal(c2.moedas, 8);
   assert.deepEqual(c2.tarefas, [{ id: 't2' }]);
+  assert.equal(c2.eventoBonusData, '2026-12-10');
+  assert.equal(c2.eventoBonusId, 'natal');
+  assert.equal(c2.metaFamiliarResgatadaEm, 123);
+  assert.equal(c2.metaFamiliarResgatadaStreak, 7);
+  assert.equal(c2.metaFamiliarUltimoResgate, 5);
   assert.equal(writes['rotinapet/familias/f1/filhos/c1/tarefas'].t1.texto, 'Versão já migrada');
   assert.equal(writes['rotinapet/familias/f1/filhos/c2/tarefas'].t2.texto, undefined);
   assert.deepEqual(writes['rotinapet/familias/f1/filhos/c2/tarefas'].t2, { id: 't2' });
