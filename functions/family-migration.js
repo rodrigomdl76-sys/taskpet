@@ -28,6 +28,9 @@ function createFamilyMigrationHandler({ database, HttpsError, now = () => Date.n
     const snap = await stateRef.once('value');
     const state = snap.val();
     if (!state || typeof state !== 'object') throw new HttpsError('not-found', 'Estado familiar não encontrado.');
+    if (state.migracaoDadosInfantisV1Em) {
+      return { status: 'already-migrated', migrated: [], skipped: [], legacyStatePreserved: true };
+    }
 
     const profiles = state.criancas && typeof state.criancas === 'object' ? state.criancas : {};
     const profilesData = state.criancasDados && typeof state.criancasDados === 'object' ? state.criancasDados : {};
@@ -72,6 +75,8 @@ function createFamilyMigrationHandler({ database, HttpsError, now = () => Date.n
       if (!result.committed) throw new HttpsError('aborted', `Não foi possível migrar o perfil ${childId}.`);
       migrated.push({ childId, fields: Object.keys(result.snapshot.val()?.dados || {}).length });
     }
+
+    await stateRef.update({ migracaoDadosInfantisV1Em: now() });
 
     return {
       status: 'copied_without_overwrite',
