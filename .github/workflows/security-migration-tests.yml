@@ -28,4 +28,4 @@ jobs:
       - name: Run migration unit tests
         run: npm test
       - name: Verify Realtime Database rules in Emulator
-        run: npx firebase emulators:exec --only database,storage --project demo-rotinapet-security "npm run test:rules"
+        run: npx firebase emulators:exec --config ../firebase.json --only database,storage --project demo-rotinapet-security "npm run test:rules"
