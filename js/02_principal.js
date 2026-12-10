@@ -2681,6 +2681,32 @@ function registroTarefaHoje(t){
 function statusTarefaAtual(t){
   return t.registros?.[hojeLocal()]?.status||t.status||'pendente';
 }
+function escolherTarefaNaTransacao(atual,candidata,dia){
+  if(!atual||typeof atual!=='object')return candidata;
+  if(!candidata||typeof candidata!=='object')return atual;
+  const registroA=atual.registros?.[dia]||{};
+  const registroC=candidata.registros?.[dia]||{};
+  const statusA=registroA.status||atual.status||'pendente';
+  const statusC=registroC.status||candidata.status||'pendente';
+  const pagoA=statusA==='aprovada'&&Boolean(registroA.recompensaPagaEm);
+  const pagoC=statusC==='aprovada'&&Boolean(registroC.recompensaPagaEm);
+  // Um pagamento já confirmado é terminal: cópias atrasadas não podem
+  // reabrir a tarefa nem remover o marcador que impede crédito duplicado.
+  if(pagoA!==pagoC)return pagoA?atual:candidata;
+  if(statusA!==statusC){
+    if(statusA==='aguardando_aprovacao'&&statusC==='pendente'){
+      const enviada=Number(registroA.enviadaEm)||0;
+      const recusada=Number(registroC.recusadaEm)||0;
+      return recusada>enviada?candidata:atual;
+    }
+    if(statusC==='aguardando_aprovacao'&&statusA==='pendente'){
+      const enviada=Number(registroC.enviadaEm)||0;
+      const recusada=Number(registroA.recusadaEm)||0;
+      return recusada>enviada?atual:candidata;
+    }
+  }
+  return Number(candidata.atualizadoEm||0)>=Number(atual.atualizadoEm||0)?candidata:atual;
+}
 async function persistirTarefaIndividualV2(t,criancaId=estado.criancaAtivaId){
   if(!t)return false;
   const agora=Date.now();
@@ -2692,9 +2718,11 @@ async function persistirTarefaIndividualV2(t,criancaId=estado.criancaAtivaId){
   const candidata={...t,id,atualizadoEm:t.atualizadoEm};
   // Uma gravação atrasada não pode substituir uma versão mais recente já salva
   // por outro aparelho. A transação compara a versão no servidor atomicamente.
+  const dia=hojeLocal();
   const resultado=await ref.transaction(atual=>{
-    if(atual&&Number(atual.atualizadoEm)>Number(candidata.atualizadoEm))return;
-    return candidata;
+    const escolhida=escolherTarefaNaTransacao(atual,candidata,dia);
+    if(escolhida===atual)return;
+    return escolhida;
   });
   if(!resultado.committed){
     const atual=resultado.snapshot?.val();
