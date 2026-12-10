@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { ref, get, set } = require('firebase/database');
+const { ref, get, set, update, remove } = require('firebase/database');
 
 const projectId = 'demo-rotinapet-security';
 const family = 'casa_principal';
@@ -22,7 +22,7 @@ test.before(async () => {
     await set(ref(context.database(), root), {
       estado: { criancas: { c1: { nome: 'Ana' }, c2: { nome: 'Bia' } }, moedas: 10 },
       filhos: {
-        c1: { dados: { schemaVersion: 1, dados: { moedas: 10 }, atualizadoEm: 1 }, tarefas: {} },
+        c1: { dados: { schemaVersion: 1, dados: { moedas: 10 }, atualizadoEm: 1 }, tarefas: { t1: { id: 't1', texto: 'Arrumar cama', recompensa: 5, xp: 20, tipo: 'obrigatoria', dias: [], ativo: true, status: 'pendente' } } },
         c2: { dados: { schemaVersion: 1, dados: { moedas: 20 }, atualizadoEm: 1 }, tarefas: {} }
       }
     });
@@ -57,6 +57,23 @@ test('criança grava apenas no próprio nó individual', async () => {
   }));
   await assertFails(set(ref(child, `${root}/filhos/c2/dados`), {
     schemaVersion: 1, dados: { moedas: 999 }, atualizadoEm: 3
+  }));
+});
+
+
+test('criança atualiza envio da própria tarefa, mas não altera recompensa, XP ou cadastro', async () => {
+  const child = env.authenticatedContext('device-c1', {
+    familyId: family, familyRole: 'child', childId: 'c1'
+  }).database();
+  const taskRef = ref(child, `${root}/filhos/c1/tarefas/t1`);
+
+  await assertSucceeds(update(taskRef, { status: 'aguardando_aprovacao' }));
+  await assertFails(update(taskRef, { recompensa: 999 }));
+  await assertFails(update(taskRef, { xp: 999 }));
+  await assertFails(update(taskRef, { texto: 'Tarefa adulterada' }));
+  await assertFails(remove(taskRef));
+  await assertFails(set(ref(child, `${root}/filhos/c1/tarefas/t2`), {
+    id: 't2', texto: 'Nova tarefa', recompensa: 999, xp: 999, tipo: 'obrigatoria', status: 'pendente'
   }));
 });
 
