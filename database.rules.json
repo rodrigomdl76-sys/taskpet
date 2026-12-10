@@ -58,7 +58,8 @@
                       ".validate": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (newData.child('pagamentoId').val() === data.child('pagamentoId').val() && newData.child('recompensaPagaEm').val() === data.child('recompensaPagaEm').val() && newData.child('aprovadaEm').val() === data.child('aprovadaEm').val() && newData.child('status').val() !== 'aprovada' && newData.child('status').val() !== 'approved'))"
                     }
                   }
-                }
+                },
+                ".write": "auth != null && auth.token.familyId === $familyId && auth.token.familyRole === 'parent'"
               },
               "dados": {
                 ".read": "auth != null && auth.token.familyId === $familyId && ((auth.token.familyRole === 'parent') || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
