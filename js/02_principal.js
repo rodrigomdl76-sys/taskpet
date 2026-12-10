@@ -2039,13 +2039,13 @@ function animarMoedasBump(){
     setTimeout(()=>txt.classList.remove('bump'),500);
   }
 }
-async function executarResgateEconomia(operation){
+async function executarResgateEconomia(operation,extra={}){
   if(acessoFamiliar?.role!=='child'||!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente){
     mostrarToast('📶 Conecte o perfil infantil à internet para resgatar com segurança.');return null;
   }
   try{
     const callable=firebase.app().functions('us-central1').httpsCallable('registrarResgateEconomia');
-    const resposta=await callable({childId:acessoFamiliar.childId,operation});
+    const resposta=await callable({childId:acessoFamiliar.childId,operation,...extra});
     const snap=await dbFirebase.ref(caminhoDadosCriancaVinculada()).once('value');
     const envelope=snap.val();
     if(!envelope?.dados)throw new Error('Resgate registrado, mas os dados não puderam ser atualizados. Reabra o app.');
@@ -5311,20 +5311,17 @@ function renderizarPalcosPet(){
     grid.appendChild(botao);
   });
 }
-function selecionarOuComprarPalco(p){
+async function selecionarOuComprarPalco(p){
   const comprados=Array.isArray(estado.palcosComprados)?estado.palcosComprados:['cristal'];
   if(p.preco===0||comprados.includes(p.id)){
-    estado.palcoAtual=p.id;
-    salvar();aplicarPalcoPet();renderizarPalcosPet();
+    estado.palcoAtual=p.id;salvar();aplicarPalcoPet();renderizarPalcosPet();
     return mostrarToast(`✨ Palco ${p.nome} aplicado!`);
   }
   if(estado.moedas<p.preco)return mostrarToast(`🪙 Faltam ${p.preco-estado.moedas} moedas.`);
-  mostrarConfirmacao(`Comprar o palco ${p.nome} por ${p.preco} moedas?`,()=>{
-    if((estado.palcosComprados||[]).includes(p.id)||estado.moedas<p.preco)return;
-    estado.moedas-=p.preco;
-    estado.palcosComprados=[...comprados,p.id];
-    estado.palcoAtual=p.id;
-    salvar();atualizarTela();renderizarPalcosPet();
+  mostrarConfirmacao(`Comprar o palco ${p.nome} por ${p.preco} moedas?`,async()=>{
+    const result=await executarResgateEconomia('comprar',{itemType:'palco',itemId:p.id});
+    if(!result||result.status==='already-claimed')return;
+    aplicarPalcoPet();renderizarPalcosPet();atualizarTela();
     mostrarToast(`✨ Palco ${p.nome} desbloqueado!`);
   });
 }
@@ -5364,24 +5361,17 @@ function renderizarTemasInterface(){
     grid.appendChild(botao);
   });
 }
-function selecionarOuComprarFundo(f){
-  if(f.preco===0 && !estado.fundosComprados.includes(f.id))estado.fundosComprados.push(f.id);
+async function selecionarOuComprarFundo(f){
+  if(f.preco===0&&!estado.fundosComprados.includes(f.id))estado.fundosComprados.push(f.id);
   if(estado.fundosComprados.includes(f.id)){
-    estado.fundoAtual=f.id;
-    salvar();
-    aplicarFundoTela(f.id);
-    renderizarGridFundos();
+    estado.fundoAtual=f.id;salvar();aplicarFundoTela(f.id);renderizarGridFundos();
     return mostrarToast(`🎨 ${f.nome} aplicado!`);
   }
   if(estado.moedas<f.preco)return mostrarToast(`🪙 Faltam ${f.preco-estado.moedas} moedas.`);
-  mostrarConfirmacao(`Comprar "${f.nome}" por ${f.preco} moedas?`,()=>{
-    estado.moedas-=f.preco;
-    estado.fundosComprados.push(f.id);
-    estado.fundoAtual=f.id;
-    salvar();
-    atualizarTela();
-    renderizarGridFundos();
-    dispararConfetes();
+  mostrarConfirmacao(`Comprar "${f.nome}" por ${f.preco} moedas?`,async()=>{
+    const result=await executarResgateEconomia('comprar',{itemType:'fundo',itemId:f.id});
+    if(!result||result.status==='already-claimed')return;
+    aplicarFundoTela(f.id);atualizarTela();renderizarGridFundos();dispararConfetes();
     mostrarToast('🎉 Fundo desbloqueado!');
   });
 }
