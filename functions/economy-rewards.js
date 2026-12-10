@@ -13,6 +13,19 @@ const ACCESSORY_PRICES={chapeu:15,oculos:18,laco:15,cachecol:20,gravata:16,coroa
 const PETS={gato:true,axolote:true};
 const DAY_REWARDS={surpresa:{minCoins:1,maxCoins:4,xpChance:.4,xp:3,happiness:8}};
 function brazilDay(date){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);}
+const ACHIEVEMENTS=[['primeira',10],['diaCheio',25],['mestreMath',30],['cem',30],['streak7',50],['nivel10',60],['pet5',80],['tarefas10',45],['acessorio',20],['objeto',35],['streak30',100]];
+const OBJECT_IDS=new Set(['obj_bola','obj_caixas','obj_planta','obj_livro','obj_varinha','obj_balao','obj_cama','obj_bebedouro','obj_osso','obj_peixe','obj_pipa','obj_brinquedos','obj_microfone','obj_medalha']);
+function awardAchievements(data){
+ const tasks=Array.isArray(data.tarefas)?data.tarefas:[];
+ const approved=tasks.filter(t=>Object.values(t?.registros||{}).some(r=>r?.status==='aprovada')||t?.status==='aprovada').length;
+ const level=Math.max(1,...Object.values(data.pets||{}).map(p=>Number(p?.nivel)||1));
+ const bought=data.acessorios?.comprados||[];
+ const conditions={primeira:approved>=1,diaCheio:Number(data.tarefasHojeCount)>=5,mestreMath:Number(data.desafiosMathAcertos)>=10,cem:Number(data.moedas)>=100,streak7:Number(data.streak)>=7,nivel10:level>=10,pet5:level>=15,tarefas10:approved>=10,acessorio:bought.length>=1,objeto:bought.some(id=>OBJECT_IDS.has(id)),streak30:Number(data.streak)>=30};
+ data.conquistas={...(data.conquistas||{})};let coins=0,xp=0;
+ for(const [id,reward] of ACHIEVEMENTS)if(!data.conquistas[id]&&conditions[id]){data.conquistas[id]=true;coins+=reward;xp+=30;}
+ if(coins)data.moedas=(Number(data.moedas)||0)+coins;if(xp)addXp(data,xp);
+ return {coins,xp};
+}
 function addXp(data,amount){
  const id=PETS[data.petAtual]?data.petAtual:'gato';data.pets={...(data.pets||{})};
  const pet={...(data.pets[id]||{nivel:1,xp:0})};pet.nivel=Math.max(1,Number(pet.nivel)||1);pet.xp=Math.max(0,Number(pet.xp)||0)+amount;
@@ -73,7 +86,8 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
   }
  }else return {reason:'invalid-operation'};
  if(already)return {alreadyClaimed:true,operation};
- return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},coins,xp,operation,day};
+ const achievement=awardAchievements(data);
+ return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},coins:coins+achievement.coins,xp:xp+achievement.xp,baseCoins:coins,baseXp:xp,achievementCoins:achievement.coins,achievementXp:achievement.xp,operation,day};
 }
 function createEconomyRewardHandler({database,HttpsError,now=()=>Date.now(),random=Math.random}){
  return async(payload,context)=>{
