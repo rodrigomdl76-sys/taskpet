@@ -50,25 +50,68 @@ function applyMiniGameReward(current,{gameType,day,timestamp}){
   const achievement=awardAchievements(data);
   return {root:{...current,recompensasMinijogos:claims,dados:{...envelope,schemaVersion:1,dados:data,atualizadoEm:timestamp,migradoEm:envelope.migradoEm||null}},reward:{...reward,achievementCoins:achievement.coins,achievementXp:achievement.xp}};
 }
+function createMiniGameChallengeHandler({database,HttpsError,now=()=>Date.now(),random=Math.random}){
+  return async function startChallenge(payload,context){
+    if(!context.auth?.uid)throw new HttpsError('unauthenticated','Faça login antes de iniciar o minijogo.');
+    const token=context.auth.token||{};
+    if(token.familyRole!=='child'||typeof token.familyId!=='string'||!token.familyId)throw new HttpsError('permission-denied','Somente o perfil infantil vinculado pode jogar.');
+    const {childId,gameType}=payload||{};
+    if(typeof childId!=='string'||!CHILD_ID.test(childId)||childId!==token.childId)throw new HttpsError('permission-denied','O perfil solicitado não corresponde ao vínculo deste aparelho.');
+    if(!Object.prototype.hasOwnProperty.call(GAMES,gameType))throw new HttpsError('invalid-argument','Minijogo inválido.');
+    const timestamp=now(),sessionId=require('crypto').randomUUID();
+    const pick=max=>Math.floor(random()*max);
+    let challenge,expected,minDurationMs;
+    if(gameType==='matematica'){
+      const a=2+pick(18),b=2+pick(12);challenge={a,b,op:'+'};expected=a+b;minDurationMs=1200;
+    }else if(gameType==='memoria'){
+      const length=3+pick(3),sequence=Array.from({length},()=>pick(4));challenge={sequence};expected=sequence;minDurationMs=2500;
+    }else if(gameType==='reacao'){
+      const choices=['🍎','🍌','🍇','🍊','🍉','🍓','🥕','🍒'].sort(()=>random()-.5).slice(0,6);
+      const targetIndex=pick(choices.length);challenge={choices,target:choices[targetIndex]};expected=targetIndex;minDurationMs=800;
+    }else{
+      const sequence=[];while(sequence.length<5){const n=pick(9);if(!sequence.includes(n))sequence.push(n);}
+      challenge={sequence};expected=sequence;minDurationMs=3000;
+    }
+    const ref=database.ref('rotinapet/familias/'+token.familyId+'/filhos/'+childId);
+    const session={gameType,expected,createdAt:timestamp,expiresAt:timestamp+5*60*1000,minDurationMs};
+    const tx=await ref.child('_minigameSessions/'+sessionId).set(session).then(()=>true);
+    if(!tx)throw new HttpsError('internal','Não foi possível iniciar o minijogo.');
+    return {status:'started',sessionId,gameType,challenge,expiresAt:session.expiresAt};
+  };
+}
 function createMiniGameRewardHandler({database,HttpsError,now=()=>Date.now(),today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}){
   return async function registerReward(payload,context){
     if(!context.auth?.uid)throw new HttpsError('unauthenticated','Faça login antes de resgatar a recompensa.');
     const token=context.auth.token||{};
     if(token.familyRole!=='child'||typeof token.familyId!=='string'||!token.familyId)throw new HttpsError('permission-denied','Somente o perfil infantil vinculado pode resgatar esta recompensa.');
-    const {childId,gameType}=payload||{};
+    const {childId,gameType,sessionId,answer}=payload||{};
     if(typeof childId!=='string'||!CHILD_ID.test(childId)||childId!==token.childId)throw new HttpsError('permission-denied','O perfil solicitado não corresponde ao vínculo deste aparelho.');
     if(!Object.prototype.hasOwnProperty.call(GAMES,gameType))throw new HttpsError('invalid-argument','Minijogo inválido.');
-    const day=today(),timestamp=now();
-    const ref=database.ref('rotinapet/familias/'+token.familyId+'/filhos/'+childId);
+    if(typeof sessionId!=='string'||!/^[0-9a-f-]{36}$/i.test(sessionId))throw new HttpsError('failed-precondition','Inicie uma nova partida antes de resgatar.');
+    const day=today(),timestamp=now(),ref=database.ref('rotinapet/familias/'+token.familyId+'/filhos/'+childId);
     let outcome=null;
-    const tx=await ref.transaction(current=>{outcome=applyMiniGameReward(current,{gameType,day,timestamp});return outcome.root;},undefined,false);
+    const tx=await ref.transaction(current=>{
+      if(!current||typeof current!=='object'){outcome={reason:'missing-child'};return;}
+      const sessions={...(current._minigameSessions||{})},session=sessions[sessionId];
+      if(!session||session.gameType!==gameType){outcome={reason:'invalid-session'};return;}
+      if(timestamp>session.expiresAt){delete sessions[sessionId];outcome={reason:'expired'};return {...current,_minigameSessions:sessions};}
+      if(timestamp-session.createdAt<session.minDurationMs){outcome={reason:'too-fast'};return;}
+      const submitted=Array.isArray(answer)?answer:answer;
+      if(JSON.stringify(submitted)!==JSON.stringify(session.expected)){outcome={reason:'wrong-answer'};return;}
+      const applied=applyMiniGameReward(current,{gameType,day,timestamp});
+      if(applied.alreadyClaimed){outcome={alreadyClaimed:true};return;}
+      if(!applied.root){outcome={reason:applied.reason};return;}
+      delete sessions[sessionId];
+      outcome={reward:applied.reward};
+      return {...applied.root,_minigameSessions:sessions};
+    },undefined,false);
     if(!tx.committed){
       if(outcome?.alreadyClaimed)return {status:'already-claimed',gameType,day};
-      const errors={'missing-child':['not-found','Perfil infantil não encontrado.'],'invalid-game':['invalid-argument','Minijogo inválido.']};
+      const errors={'missing-child':['not-found','Perfil infantil não encontrado.'],'invalid-session':['failed-precondition','Partida inválida ou já utilizada.'],'expired':['deadline-exceeded','A partida expirou. Inicie outra.'],'too-fast':['failed-precondition','Partida enviada rápido demais.'],'wrong-answer':['permission-denied','Resultado da partida não confere.']};
       const [code,message]=errors[outcome?.reason]||['aborted','Não foi possível registrar a recompensa.'];
       throw new HttpsError(code,message);
     }
     return {status:'rewarded',gameType,day,...outcome.reward};
   };
 }
-module.exports={GAMES,applyMiniGameReward,createMiniGameRewardHandler};
+module.exports={GAMES,applyMiniGameReward,createMiniGameChallengeHandler,createMiniGameRewardHandler};
