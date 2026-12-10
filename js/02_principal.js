@@ -4940,8 +4940,10 @@ function renderizarHabilidades(){
 }
 function contarFeitas(){return estado.tarefas.filter(t=>statusTarefaAtual(t)==='aprovada').length}
 function marcarConquistas(){
-  // Recompensas e desbloqueios são calculados nas Cloud Functions.
-  // O cliente apenas redesenha a coleção; nunca credita moedas ou XP.
+  // As conquistas e seus prêmios são calculados no servidor junto com
+  // aprovação de tarefas, minijogos e operações da economia.
+  // O cliente apenas apresenta o estado confirmado recebido da nuvem.
+  estado.conquistas=estado.conquistas||{};
   renderizarConquistas();
 }
 function renderizarHeatmap(){
