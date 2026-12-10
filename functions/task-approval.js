@@ -53,7 +53,7 @@ function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanc
   const task = {...source};
   const records = {...(task.registros || {})};
   const record = {...(records[day] || {status:Object.keys(records).length ? 'pendente' : (task.status || 'pendente')})};
-  if (record.pagamentoId || record.recompensaPagaEm || record.status === 'aprovada') return {alreadyPaid:true};
+  if (record.pagamentoId || record.recompensaPagaEm) return {alreadyPaid:true};
   if ((record.status || task.status || 'pendente') !== 'aguardando_aprovacao') return {reason:'not-awaiting'};
   const reward = Math.max(0, Number(task.recompensa) || 0);
   const xp = Math.max(0, Number(task.xp) || 20);
