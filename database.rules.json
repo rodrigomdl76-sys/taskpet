@@ -62,7 +62,7 @@
               },
               "dados": {
                 ".read": "auth != null && auth.token.familyId === $familyId && ((auth.token.familyRole === 'parent') || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
-                ".write": "auth != null && auth.token.familyId === $familyId && ((auth.token.familyRole === 'parent') || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
+                ".write": "auth != null && auth.token.familyId === $familyId && auth.token.familyRole === 'parent'",
                 ".validate": "newData.hasChildren(['schemaVersion','dados','atualizadoEm']) && newData.child('schemaVersion').isNumber() && newData.child('dados').hasChildren() && newData.child('atualizadoEm').isNumber()"
               }
             }
