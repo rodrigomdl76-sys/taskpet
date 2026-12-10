@@ -138,8 +138,11 @@ function createTaskApprovalHandler({database,HttpsError,now=()=>Date.now(),rando
 
     const timestamp = now();
     const weeklyCoins = 15 + Math.floor(random()*16);
-    const requestedRate = Number(data?.allowanceRate);
-    const allowanceRate = Number.isFinite(requestedRate) && requestedRate >= 0 && requestedRate <= 1 ? requestedRate : 0.01;
+    // A taxa pertence ao estado compartilhado da família; nunca aceite esse valor do cliente.
+    const familyStateSnap = await database.ref('rotinapet/familias/'+token.familyId+'/estado').once('value');
+    const familyState = familyStateSnap.val() || {};
+    const configuredRate = Number(familyState.taxaCambio);
+    const allowanceRate = Number.isFinite(configuredRate) && configuredRate >= 0 ? configuredRate : 0.01;
     const ref = database.ref('rotinapet/familias/'+token.familyId+'/filhos/'+childId);
     let outcome = null;
     const transaction = await ref.transaction(current => {
