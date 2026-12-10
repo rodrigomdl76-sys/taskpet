@@ -42,7 +42,8 @@ exports.protegerFotosFamilia = functions.region('us-central1').runWith({ memory:
 exports.migrarDadosInfantis = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 120 }).https.onCall(migrarDadosInfantis);
 exports.aprovarTarefaAtomica = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(aprovarTarefaAtomica);
 exports.sincronizarDadosCrianca = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(sincronizarDadosCrianca);
-exports.iniciarMinijogo = functions.region('us-central1').runWith({ memory: '256MB', timeoutSeconds: 15, enforceAppCheck: true }).https.onCall(iniciarMinijogo);\nexports.registrarRecompensaMinijogo = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30, enforceAppCheck: true }).https.onCall(registrarRecompensaMinijogo);
+exports.iniciarMinijogo = functions.region('us-central1').runWith({ memory: '256MB', timeoutSeconds: 15, enforceAppCheck: true }).https.onCall(iniciarMinijogo);
+exports.registrarRecompensaMinijogo = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30, enforceAppCheck: true }).https.onCall(registrarRecompensaMinijogo);
 exports.registrarResgateEconomia = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(registrarResgateEconomia);
 exports.executarEconomiaPais = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(executarEconomiaPais);
 
