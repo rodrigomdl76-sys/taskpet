@@ -2,7 +2,7 @@
 const test=require('node:test');const assert=require('node:assert/strict');
 const {applyOperation,createEconomyRewardHandler}=require('../economy-rewards');
 class HttpsError extends Error{constructor(code,message){super(message);this.code=code;}}
-function family(extra={}){return {estado:{metaFamiliarDias:5},filhos:{c1:{dados:{dados:{moedas:10,streak:8,pets:{gato:{nivel:1,xp:0,felicidade:90}},petAtual:'gato'},schemaVersion:1}}},...extra};}
+function family(extra={}){return {estado:{metaFamiliarDias:5},filhos:{c1:{dados:{dados:{moedas:10,streak:8,pets:{gato:{nivel:1,xp:0,felicidade:90}},petAtual:'gato',conquistas:{streak7:true}},schemaVersion:1}}},...extra};}
 test('surpresa diária é fixa por dia e idempotente',()=>{
  const f=family();const a=applyOperation(f,{childId:'c1',operation:'surpresa',now:Date.parse('2026-12-10T15:00:00Z'),random:()=>0});
  assert.equal(a.coins,1);assert.equal(a.family.filhos.c1.dados.dados.moedas,11);
