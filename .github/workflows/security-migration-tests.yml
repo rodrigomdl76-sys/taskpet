@@ -6,7 +6,7 @@ on:
       - auditoria/seguranca-perfis
   pull_request:
     branches:
-      - auditoria/seguranca-perfis
+      - main
 
 jobs:
   migration-tests:
