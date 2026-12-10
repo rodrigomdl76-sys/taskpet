@@ -3834,10 +3834,17 @@ async function renderizarSolicitacoesAcesso(){
     box.replaceChildren();const titulo=document.createElement('strong');titulo.textContent='📱 Aparelhos aguardando aprovação';box.appendChild(titulo);
     if(!pendentes.length){const vazio=document.createElement('div');vazio.textContent='Nenhuma solicitação pendente.';vazio.style.marginTop='6px';box.appendChild(vazio);return}
     pendentes.forEach(([uid])=>{
-      const linha=document.createElement('div');linha.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px';
-      const texto=document.createElement('span');texto.textContent='Aparelho · '+uid.slice(0,8);
-      const botao=document.createElement('button');botao.type='button';botao.className='primary-btn green-btn';botao.textContent='Aprovar como criança';botao.addEventListener('click',()=>aprovarAparelhoFamilia(uid,botao));
-      linha.append(texto,botao);box.appendChild(linha);
+      const linha=document.createElement('div');linha.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:10px;border:1px solid #e9d5ff;border-radius:10px';
+      const texto=document.createElement('strong');texto.textContent='Aparelho · '+uid.slice(0,8);
+      const seletor=document.createElement('select');seletor.className='field';seletor.setAttribute('aria-label','Criança vinculada a este aparelho');
+      const inicial=document.createElement('option');inicial.value='';inicial.textContent='Selecione a criança deste aparelho';seletor.appendChild(inicial);
+      Object.entries(estado.criancas||{}).forEach(([childId,info])=>{
+        const opcao=document.createElement('option');opcao.value=childId;opcao.textContent=(info?.emoji||'🐾')+' '+(info?.nome||'Criança');seletor.appendChild(opcao);
+      });
+      const botao=document.createElement('button');botao.type='button';botao.className='primary-btn green-btn';botao.textContent='Vincular e aprovar';botao.disabled=true;
+      seletor.addEventListener('change',()=>{botao.disabled=!seletor.value});
+      botao.addEventListener('click',()=>aprovarAparelhoFamilia(uid,seletor.value,botao));
+      linha.append(texto,seletor,botao);box.appendChild(linha);
     });
   }catch(error){
     console.warn('Solicitações de acesso indisponíveis:',error);
@@ -3846,11 +3853,18 @@ async function renderizarSolicitacoesAcesso(){
     const aviso=document.createElement('div');aviso.textContent=`Confira a conexão e o login de responsável. Código: ${String(error?.code||'erro-desconhecido')}.`;aviso.style.marginTop='6px';box.appendChild(aviso);
   }
 }
-async function aprovarAparelhoFamilia(uid,botao){
-  if(acessoFamiliar?.role!=='parent')return;
+async function aprovarAparelhoFamilia(uid,childId,botao){
+  if(acessoFamiliar?.role!=='parent'||!childId)return;
   botao.disabled=true;botao.textContent='Aprovando…';
-  try{await firebase.app().functions('us-central1').httpsCallable('aprovarAcessoFamilia')({uid,role:'child'});mostrarToast('✅ Aparelho aprovado. No outro aparelho, atualize o app.');await renderizarSolicitacoesAcesso()}
-  catch(error){console.error('Falha ao aprovar aparelho:',error);mostrarToast('⚠️ Não foi possível aprovar este aparelho.');botao.disabled=false;botao.textContent='Aprovar como criança'}
+  try{
+    await firebase.app().functions('us-central1').httpsCallable('aprovarAcessoFamilia')({uid,role:'child',childId});
+    mostrarToast('✅ Aparelho vinculado à criança. No outro aparelho, atualize o app.');
+    await renderizarSolicitacoesAcesso();
+  }catch(error){
+    console.error('Falha ao aprovar aparelho:',error);
+    mostrarToast('⚠️ Não foi possível vincular este aparelho.');
+    botao.disabled=false;botao.textContent='Vincular e aprovar';
+  }
 }
 function renderizarPainelPais(){
   document.getElementById('input-taxa-cambio').value=estado.taxaCambio;
