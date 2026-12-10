@@ -87,10 +87,13 @@ test('copies each child profile and active top-level fields without overwriting 
   assert.equal(again.migrated.length, 0);
 });
 
-test('skips malformed child ids and fails when family state is missing', async () => {
-  const { handler } = makeHarness({ state: { criancas: { 'bad/id': { nome: 'Inválida' } } } });
-  const result = await handler({}, { auth: { uid: 'parent1', token: { familyId: 'f1', familyRole: 'parent' } } });
-  assert.deepEqual(result.skipped, ['bad/id']);
+test('does not mark an incomplete migration as complete when child ids are malformed', async () => {
+  const { handler, writes } = makeHarness({ state: { criancas: { 'bad/id': { nome: 'Inválida' } } } });
+  await assert.rejects(
+    handler({}, { auth: { uid: 'parent1', token: { familyId: 'f1', familyRole: 'parent' } } }),
+    e => e.code === 'failed-precondition' && e.message.includes('bad/id')
+  );
+  assert.equal(writes['rotinapet/familias/f1/estado']?.migracaoDadosInfantisV1Em, undefined);
   const missing = makeHarness({ state: null });
   await assert.rejects(missing.handler({}, { auth: { uid: 'parent1', token: { familyId: 'f1', familyRole: 'parent' } } }), e => e.code === 'not-found');
 });
