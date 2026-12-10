@@ -73,7 +73,28 @@ function createFamilyMigrationHandler({ database, HttpsError, now = () => Date.n
         };
       });
       if (!result.committed) throw new HttpsError('aborted', `Não foi possível migrar o perfil ${childId}.`);
-      migrated.push({ childId, fields: Object.keys(result.snapshot.val()?.dados || {}).length });
+
+      // A aprovação atômica lê as tarefas no nó /tarefas, separado do envelope
+      // de dados do perfil. Copia apenas IDs ainda ausentes e nunca substitui
+      // uma tarefa que já tenha sido migrada ou editada em outro aparelho.
+      const legacyTasks = Array.isArray(childData.tarefas) ? childData.tarefas : [];
+      let tasksMigrated = 0;
+      if (legacyTasks.length) {
+        const tasksRef = database.ref(`rotinapet/familias/${familyId}/filhos/${childId}/tarefas`);
+        const tasksResult = await tasksRef.transaction(current => {
+          const tasks = current && typeof current === 'object' && !Array.isArray(current) ? { ...current } : {};
+          for (const task of legacyTasks) {
+            if (!task || typeof task !== 'object' || task.id === undefined || task.id === null) continue;
+            const taskId = String(task.id).replace(/[.#$[\\]/]/g, '_').slice(0, 80);
+            if (!taskId || tasks[taskId] !== undefined) continue;
+            tasks[taskId] = { ...task, id: taskId };
+            tasksMigrated++;
+          }
+          return tasks;
+        });
+        if (!tasksResult.committed) throw new HttpsError('aborted', `Não foi possível migrar as tarefas do perfil ${childId}.`);
+      }
+      migrated.push({ childId, fields: Object.keys(result.snapshot.val()?.dados || {}).length, tasks: tasksMigrated });
     }
 
     await stateRef.update({ migracaoDadosInfantisV1Em: now() });
