@@ -6,7 +6,12 @@ const PROTECTED_FIELDS = new Set([
   'historicoConclusoes','desafiosMathAcertos','escudosOfensiva','bauDatasResgatadas',
   'bauDiarioAbertoData','surpresaResgatadaData','eventoSemanalData','missaoFamilia',
   'avisosRecompensas','historicoRecompensas','recompensas','solicitacoesPremios',
-  'metaMoedas','ultimoDiaAcesso'
+  'metaMoedas','ultimoDiaAcesso','eventoBonusData','eventoBonusId','metaFamiliarResgatadaEm',
+  'metaFamiliarResgatadaStreak','metaFamiliarUltimoResgate','sonhos','acessorios','fundosComprados',
+  'palcosComprados','gestosDesbloqueados','miniPetsComprados','miniPetAtivo','bauDiarioAbertoData',
+  'surpresaResgatadaData','historicoEngajamento','historicoConclusoes','ultimoAcaoPet','ultimoDecay',
+  'desafioDiarioData','desafioDiarioFeitoData','eventoSemanalData','avisosMissao','tarefasHojeCount',
+  'petAtual','fundoAtual','temaInterfaceAtual','palcoAtual'
 ]);
 function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
 function validateChanges(changes) {
