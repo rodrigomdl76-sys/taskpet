@@ -4303,95 +4303,40 @@ async function apagarFotoDepoisDaAprovacao(t,registro){
   });
 }
 async function aprovarTarefaPais(id){
-  const t=estado.tarefas.find(x=>String(x.id)===String(id));
-  if(!t)return false;
-  const hoje=hojeLocal();
-  const registroAprovacao=registroTarefaHoje(t);
-  // Idempotência: a mesma tarefa só pode pagar uma vez por dia.
-  // O marcador fica no registro diário e continua após recarregar ou sincronizar.
-  if(t.status==='aprovada'||registroAprovacao.status==='aprovada'||registroAprovacao.recompensaPagaEm){
-    mostrarToast('ℹ️ Esta tarefa já foi processada hoje.');
+  const childId=String(estado.criancaAtivaId||'');
+  const tarefa=estado.tarefas.find(item=>String(item.id)===String(id));
+  if(!tarefa){mostrarToast('⚠️ Tarefa não encontrada. Atualize o painel.');return false;}
+  if(perfilAtivo!=='pais'||acessoFamiliar?.role==='child'){mostrarToast('⚠️ Somente o painel dos responsáveis pode aprovar tarefas.');return false;}
+  if(!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente){mostrarToast('📶 Conecte o app à internet para confirmar a aprovação com segurança. Nenhuma recompensa foi lançada.');return false;}
+  if(typeof window.firebase?.functions!=='function'){mostrarToast('⚠️ O serviço seguro de aprovação não carregou. Atualize o app.');return false;}
+  try{
+    const callable=firebase.app().functions('us-central1').httpsCallable('aprovarTarefaAtomica');
+    const resposta=await callable({childId,taskId:String(id),day:hojeLocal()});
+    const resultado=resposta?.data||{};
+    const dadosSnap=await dbFirebase.ref('rotinapet/familias/'+codigoFamilia+'/filhos/'+childId+'/dados').once('value');
+    const tarefasSnap=await dbFirebase.ref(caminhoTarefasV2(childId)).once('value');
+    const dados=dadosSnap.val()?.dados;
+    if(!dados||typeof dados!=='object')throw new Error('A aprovação foi gravada, mas não foi possível atualizar o painel. Reabra o painel dos responsáveis.');
+    aplicarDadosCrianca(dados);
+    estado.criancasDados=estado.criancasDados||{};
+    estado.criancasDados[childId]=JSON.parse(JSON.stringify(dados));
+    const tarefasRemotas=Object.values(tarefasSnap.val()||{});
+    estado.tarefas=mergeTarefasPorVersao(estado.tarefas,tarefasRemotas);
+    const tarefaAtualizada=estado.tarefas.find(item=>String(item.id)===String(id));
+    if(resultado.status==='already-paid'){mostrarToast('ℹ️ Esta tarefa já havia sido processada. Os dados foram atualizados.');}
+    else{
+      if(tarefaAtualizada)await apagarFotoDepoisDaAprovacao(tarefaAtualizada,registroTarefaHoje(tarefaAtualizada));
+      mostrarToast('✅ Tarefa aprovada! Recompensas registradas uma única vez.');
+      playSound('moedas');
+    }
+    renderizarPainelPais();atualizarTela();
     return true;
+  }catch(error){
+    console.error('Falha na aprovação atômica:',error);
+    const codigo=String(error?.code||'').replace(/^functions\//,'');
+    const mensagem=codigo==='failed-precondition'?'A tarefa não está mais aguardando aprovação. Atualize o painel.':codigo==='not-found'?'A tarefa não foi encontrada no perfil individual. Atualize o painel.':'Não foi possível confirmar a aprovação na nuvem. Nenhuma recompensa foi lançada neste aparelho.';
+    mostrarToast('⚠️ '+mensagem);return false;
   }
-  if(statusTarefaAtual(t)!=='aguardando_aprovacao'){
-    mostrarToast('ℹ️ A missão não está aguardando aprovação.');
-    return false;
-  }
-  const agora=Date.now();
-  const recompensa=Math.max(0,Number(t.recompensa)||0);
-  const xp=Math.max(0,Number(t.xp)||20);
-  t.status='aprovada';
-  registroAprovacao.status='aprovada';
-  registroAprovacao.aprovadaEm=agora;
-  registroAprovacao.recompensaPagaEm=agora;
-  registroAprovacao.pagamentoId=`tarefa:${String(t.id)}:${hoje}`;
-  registroAprovacao.historico=registroAprovacao.historico||[];
-  registroAprovacao.historico.push({status:'aprovada',t:agora,pagamentoId:registroAprovacao.pagamentoId});
-  registroAprovacao.historico=registroAprovacao.historico.slice(-20);
-  t.historicoAprovacoes=t.historicoAprovacoes||[];
-  t.historicoAprovacoes.push({status:'aprovada',t:agora,pagamentoId:registroAprovacao.pagamentoId});
-  t.historicoAprovacoes=t.historicoAprovacoes.slice(-20);
-  // Comprovante só é necessário até a decisão dos pais.
-  await apagarFotoDepoisDaAprovacao(t,registroAprovacao);
-  // O marcador é salvo antes das atualizações visuais. Se o usuário tocar novamente,
-  // a função retorna sem conceder moedas ou XP em duplicidade.
-  estado.moedas=(Number(estado.moedas)||0)+recompensa;
-  creditoMesada(recompensa);
-  estado.tarefasHojeCount=(Number(estado.tarefasHojeCount)||0)+1;
-  registrarNoRelatorioDiario(1,recompensa);
-  registrarHabilidadeAprovada(t);
-  if(typeof garantirEngajamento==='function'){
-    garantirEngajamento();
-    estado.missaoFamilia.progresso=Math.min(Number(estado.missaoFamilia.alvo)||20,(Number(estado.missaoFamilia.progresso)||0)+1);
-    estado.eventoSemanalProgresso=(Number(estado.eventoSemanalProgresso)||0)+1;
-  }
-  idTarefaRecemAprovada=id;
-  if(estado.tarefasHojeCount===1)enfileirarRecompensaCrianca({tipo:'bau',data:hoje});
-  const liberouOfensiva=registrarConclusaoDoDia();
-  if(liberouOfensiva){
-    const s=estado.streak;
-    if(s>0&&s%7===0&&(estado.ultimoStreakPremiado||0)<s){
-      setTimeout(()=>abrirBauSemanal(s),600);
-    }
-  }
-  const nivelAntes=obterDadosPetAtual().nivel;
-  ganharXP(xp);
-  if(obterDadosPetAtual().nivel===nivelAntes)playSound('moedas');
-  estado.avisosMissao=Array.isArray(estado.avisosMissao)?estado.avisosMissao:[];
-  estado.avisosMissao.push(t.texto);
-  estado.avisosMissao=estado.avisosMissao.slice(-10);
-  marcarConquistas();
-  registrarLogAtividade(`Tarefa aprovada: ${t.texto} (+${recompensa}🪙)`);
-
-  // Só confirma no painel depois que a tarefa e as recompensas foram gravadas.
-  const sincronizacaoDisponivel=sincronizacaoNuvemAtiva&&dbFirebase&&navigator.onLine&&!cargaNuvemPendente;
-  let gravouNaNuvem=false;
-  if(sincronizacaoDisponivel){
-    try{
-      const [tarefaGravada,estadoGravado]=await Promise.all([
-        persistirTarefaIndividualV2(t),
-        salvar()
-      ]);
-      gravouNaNuvem=Boolean(tarefaGravada&&estadoGravado);
-    }catch(error){
-      console.warn('Falha ao persistir aprovação e recompensas:',error);
-      marcarFilaSync(true);
-    }
-  }else{
-    await salvar();
-  }
-
-  if(gravouNaNuvem||!sincronizacaoDisponivel){
-    mostrarToast('✅ Aprovada! A criança verá suas recompensas ao entrar.');
-    if(gravouNaNuvem)enfileirarPushFamilia('✅ Missão aprovada',`“${t.texto}” foi aprovada! Você ganhou ${recompensa} moedas e ${xp} XP. 🎉`,{
-      tag:`rotinapet-aprovacao-${id}`,onlyPerfil:'crianca',targetChildId:estado.criancaAtivaId
-    });
-  }else{
-    mostrarToast('⚠️ Aprovada neste aparelho; a sincronização ainda não confirmou.');
-  }
-  renderizarPainelPais();
-  atualizarTela();
-  return gravouNaNuvem||!sincronizacaoDisponivel;
 }
 function ativarPausa(){
   const dias=Math.max(1,Math.min(30,parseInt(document.getElementById('input-dias-pausa').value)||3));
