@@ -2039,23 +2039,31 @@ function animarMoedasBump(){
     setTimeout(()=>txt.classList.remove('bump'),500);
   }
 }
-function abrirSurpresaDia(){
-  const hoje=hojeLocal();
-  if(estado.surpresaResgatadaData===hoje)return;
-  const moedas=1+Math.floor(Math.random()*4);
-  const xpBonus=Math.random()<.4?3:0;
-  estado.surpresaResgatadaData=hoje;
-  estado.moedas+=moedas;
-  registrarNoRelatorioDiario(0,moedas);
-  if(xpBonus)ganharXP(xpBonus);
-  const p=obterDadosPetAtual();
-  if(p)p.felicidade=Math.min(100,p.felicidade+8);
-  salvar();
-  atualizarTela();
-  dispararConfetes();
-  somConquista();
-  const extra=xpBonus?` e +${xpBonus} XP`:'' ;
-  mostrarAviso('🎁','Surpresa do dia!',`Você ganhou +${moedas} moeda(s)${extra}! O pet ficou mais feliz. Volte amanhã!`);
+async function executarResgateEconomia(operation){
+  if(acessoFamiliar?.role!=='child'||!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente){
+    mostrarToast('📶 Conecte o perfil infantil à internet para resgatar com segurança.');return null;
+  }
+  try{
+    const callable=firebase.app().functions('us-central1').httpsCallable('registrarResgateEconomia');
+    const resposta=await callable({childId:acessoFamiliar.childId,operation});
+    const snap=await dbFirebase.ref(caminhoDadosCriancaVinculada()).once('value');
+    const envelope=snap.val();
+    if(!envelope?.dados)throw new Error('Resgate registrado, mas os dados não puderam ser atualizados. Reabra o app.');
+    aplicarEnvelopeDadosCrianca(envelope);salvarLocalmente();atualizarTela();
+    return resposta?.data||{status:'rewarded'};
+  }catch(error){
+    console.error('Falha no resgate seguro:',operation,error);
+    const code=String(error?.code||'').replace(/^functions\//,'');
+    mostrarToast(code==='failed-precondition'?'⚠️ Os requisitos do resgate ainda não foram atendidos.':'⚠️ Não foi possível confirmar o resgate na nuvem. Tente novamente.');
+    return null;
+  }
+}
+async async function abrirSurpresaDia(){
+  const resultado=await executarResgateEconomia('surpresa');if(!resultado)return;
+  if(resultado.status==='already-claimed')return mostrarToast('🎁 Você já resgatou a surpresa de hoje.');
+  dispararConfetes();somConquista();
+  const extra=resultado.xp?` e +${resultado.xp} XP`:'';
+  mostrarAviso('🎁','Surpresa do dia!',`Você ganhou +${resultado.coins} moeda(s)${extra}! O pet ficou mais feliz. Volte amanhã!`);
 }
 
 // ===== Eventos sazonais =====
@@ -2109,28 +2117,13 @@ function abrirModalEventoSazonal(){
   }
   abrirModal('modal-evento');
 }
-function resgatarBonusEvento(){
-  const ev=obterEventoAtivo();
-  if(!ev)return;
-  if(estado.eventoBonusData===hojeLocal()&&estado.eventoBonusId===ev.id){
-    return mostrarToast('Você já resgatou o bônus de hoje.');
-  }
-  estado.eventoBonusData=hojeLocal();
-  estado.eventoBonusId=ev.id;
-  estado.moedas+=ev.bonusMoedas;
-  registrarNoRelatorioDiario(0,ev.bonusMoedas);
-  ganharXP(ev.bonusXp);
-  // Oferece aplicar fundo do evento se já comprado
-  if((estado.fundosComprados||[]).includes(ev.fundoId)){
-    estado.fundoAtual=ev.fundoId;
-    aplicarFundoTela(ev.fundoId);
-  }
-  salvar();
-  atualizarTela();
-  dispararConfetes();
-  somConquista();
-  fecharModal('modal-evento');
-  mostrarAviso(ev.emoji,`${ev.nome}!`,`+${ev.bonusMoedas} 🪙 e +${ev.bonusXp} XP de bônus do evento.`);
+async function resgatarBonusEvento(){
+  const ev=obterEventoAtivo();if(!ev)return;
+  const resultado=await executarResgateEconomia('evento');if(!resultado)return;
+  if(resultado.status==='already-claimed')return mostrarToast('Você já resgatou o bônus de hoje.');
+  if((estado.fundosComprados||[]).includes(ev.fundoId)){estado.fundoAtual=ev.fundoId;aplicarFundoTela(ev.fundoId);salvarLocalmente();}
+  dispararConfetes();somConquista();fecharModal('modal-evento');
+  mostrarAviso(ev.emoji,`${ev.nome}!`,`+${resultado.coins} 🪙 e +${resultado.xp} XP de bônus do evento.`);
   registrarLogAtividade(`Bônus evento ${ev.nome}`);
 }
 // ===== Meta familiar =====
@@ -2171,26 +2164,14 @@ function atualizarMetaFamiliarDias(v){
   renderizarMetaFamiliar();
   mostrarToast(`Meta familiar: ${estado.metaFamiliarDias} dias`);
 }
-function resgatarBauFamiliar(){
+async function resgatarBauFamiliar(){
   const {meta,progresso}=obterProgressoMetaFamiliar();
   if(progresso<meta)return mostrarToast(`Ainda faltam ${meta-progresso} dia(s) de ofensiva conjunta.`);
-  if(estado.metaFamiliarResgatadaStreak===progresso&&estado.metaFamiliarResgatadaEm){
-    return mostrarToast('Baú desta meta já foi resgatado.');
-  }
-  const moedas=20+Math.floor(Math.random()*15);
-  const xp=40;
-  estado.moedas+=moedas;
-  estado.metaFamiliarResgatadaEm=Date.now();
-  estado.metaFamiliarResgatadaStreak=progresso;
-  estado.metaFamiliarUltimoResgate=meta;
-  ganharXP(xp);
-  salvar();
-  atualizarTela();
-  renderizarMetaFamiliar();
-  dispararConfetes(120);
-  somBauLendario();
-  registrarLogAtividade(`Baú familiar resgatado (+${moedas}🪙)`);
-  mostrarAviso('🎁','Baú familiar!',`A família completou a meta de ${meta} dias! +${moedas} 🪙 e +${xp} XP.`);
+  const resultado=await executarResgateEconomia('bau_familiar');if(!resultado)return;
+  if(resultado.status==='already-claimed')return mostrarToast('Baú desta meta já foi resgatado.');
+  renderizarMetaFamiliar();dispararConfetes(120);somBauLendario();
+  registrarLogAtividade(`Baú familiar resgatado (+${resultado.coins}🪙)`);
+  mostrarAviso('🎁','Baú familiar!',`A família completou a meta de ${meta} dias! +${resultado.coins} 🪙 e +${resultado.xp} XP.`);
 }
 // ===== FCM / Push =====
 // Cole aqui a chave pública VAPID gerada em:
@@ -4262,15 +4243,10 @@ function alterarTipoTarefa(id,tipo){
   atualizarTela();
   mostrarToast(t.tipo==='obrigatoria'?'🔥 Tarefa obrigatória.':'⭐ Tarefa extra.');
 }
-function abrirBauSemanal(streakAtual){
-  const moedasGanhas=15+Math.floor(Math.random()*16);
-  const xpGanho=50;
-  estado.moedas+=moedasGanhas;
-  estado.ultimoStreakPremiado=streakAtual;
-  ganharXP(xpGanho);
-  salvar();
-  atualizarTela();
-  enfileirarRecompensaCrianca({tipo:'semanal',streak:streakAtual,moedas:moedasGanhas,xp:xpGanho});
+async function abrirBauSemanal(streakAtual){
+  const resultado=await executarResgateEconomia('bau_semanal');if(!resultado)return;
+  if(resultado.status==='already-claimed')return mostrarToast('Baú semanal já resgatado.');
+  dispararConfetes();mostrarAviso('🎁','Baú semanal!',`+ ${resultado.coins} moedas e +${resultado.xp} XP.`);
 }
 function registrarNoRelatorioDiario(tarefasSomar,moedasSomar){
   const hoje=hojeLocal();
