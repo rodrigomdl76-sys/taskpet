@@ -119,6 +119,12 @@ function createFamilyMigrationHandler({ database, HttpsError, now = () => Date.n
       });
     }
 
+    // Não marque a família como migrada se algum perfil foi ignorado: isso impediria
+    // uma nova tentativa depois de corrigir o ID e poderia deixar dados para trás.
+    if (skipped.length) {
+      throw new HttpsError('failed-precondition', `Migração incompleta. Corrija os IDs dos perfis ignorados e tente novamente: ${skipped.join(', ')}.`);
+    }
+
     await stateRef.update({ migracaoDadosInfantisV1Em: now() });
     return {
       status: 'copied_without_overwrite',
