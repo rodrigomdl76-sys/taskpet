@@ -79,7 +79,6 @@ function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanc
   }
   data.missaoFamilia = {alvo:20,progresso:0,...(data.missaoFamilia || {})};
   data.missaoFamilia.progresso = Math.min(Number(data.missaoFamilia.alvo) || 20, (Number(data.missaoFamilia.progresso) || 0) + 1);
-  data.eventoSemanalProgresso = (Number(data.eventoSemanalProgresso) || 0) + 1;
   data.avisosMissao = append(data.avisosMissao, String(task.texto || ''), 10);
 
   let streakAdvanced = false;
@@ -118,7 +117,6 @@ function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanc
     weeklyReward = {id:'bau-semanal:'+streak,tipo:'semanal',streak,moedas:weeklyCoins,xp:50,criadaEm:timestamp};
     data.avisosRecompensas = append(data.avisosRecompensas, weeklyReward, 90);
   }
-  data.logAtividades = append(data.logAtividades,{texto:'Tarefa aprovada: '+String(task.texto||''),data:day,hora:timestamp},100);
   return {
     root:{...current,tarefas:{...tasks,[key]:task},dados:{...envelope,schemaVersion:1,dados:data,atualizadoEm:timestamp,migradoEm:envelope.migradoEm||null}},
     result:{status:'approved',childId:null,taskId:String(taskId),day,reward,xp,achievementCoins,achievementXp,streak:Number(data.streak)||0,streakAdvanced,weeklyReward,paymentId},
