@@ -74,8 +74,16 @@ function createMiniGameChallengeHandler({database,HttpsError,now=()=>Date.now(),
     }
     const ref=database.ref('rotinapet/familias/'+token.familyId+'/filhos/'+childId);
     const session={gameType,expected,createdAt:timestamp,expiresAt:timestamp+5*60*1000,minDurationMs};
-    const tx=await ref.child('_minigameSessions/'+sessionId).set(session).then(()=>true);
-    if(!tx)throw new HttpsError('internal','Não foi possível iniciar o minijogo.');
+    const tx=await ref.transaction(current=>{
+      if(!current||typeof current!=='object')return;
+      const sessions={...(current._minigameSessions||{})};
+      for(const [id,item] of Object.entries(sessions))if(!item||timestamp>Number(item.expiresAt||0))delete sessions[id];
+      const active=Object.entries(sessions).sort((a,b)=>Number(a[1]?.createdAt||0)-Number(b[1]?.createdAt||0));
+      while(active.length>=5){const [oldest]=active.shift();delete sessions[oldest];}
+      sessions[sessionId]=session;
+      return {...current,_minigameSessions:sessions};
+    },undefined,false);
+    if(!tx.committed)throw new HttpsError('not-found','Perfil infantil não encontrado.');
     return {status:'started',sessionId,gameType,challenge,expiresAt:session.expiresAt};
   };
 }
