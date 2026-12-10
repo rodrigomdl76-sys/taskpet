@@ -41,3 +41,14 @@ test('compras validam preço, saldo e posse no servidor',()=>{
  const invalid=applyOperation(f,{childId:'c1',operation:'comprar',itemType:'fundo',itemId:'nao-existe',now:1});
  assert.equal(invalid.reason,'invalid-item');
 });
+
+test('evento de ano novo funciona atravessando a virada do ano',()=>{
+ const result=applyOperation(family(),{childId:'c1',operation:'evento',now:Date.parse('2027-01-03T12:00:00Z')});
+ assert.equal(result.coins,4);assert.equal(result.xp,8);
+});
+test('compra de acessório valida catálogo e registra conquista no servidor',()=>{
+ const f=family();f.filhos.c1.dados.dados.moedas=100;
+ const result=applyOperation(f,{childId:'c1',operation:'comprar',itemType:'acessorio',itemId:'chapeu',now:Date.parse('2026-12-10T12:00:00Z')});
+ assert.equal(result.family.filhos.c1.dados.dados.acessorios.comprados.includes('chapeu'),true);
+ assert.equal(result.family.filhos.c1.dados.dados.conquistas.acessorio,true);
+});
