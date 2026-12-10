@@ -11,7 +11,7 @@ const { createFamilyPhotoHandlers } = require('./family-photos');
 const { createFamilyMigrationHandler } = require('./family-migration');
 const { createTaskApprovalHandler } = require('./task-approval');
 const { createChildDataSyncHandler } = require('./child-data-sync');
-const { createMiniGameRewardHandler } = require('./minigame-rewards');
+const { createMiniGameChallengeHandler, createMiniGameRewardHandler } = require('./minigame-rewards');
 const { createEconomyRewardHandler } = require('./economy-rewards');
 const { createParentEconomyHandler } = require('./parent-economy');
 const HttpsError = functions.https.HttpsError;
@@ -28,6 +28,7 @@ const fotosFamilia = createFamilyPhotoHandlers({ bucket, HttpsError });
 const migrarDadosInfantis = createFamilyMigrationHandler({ database, HttpsError });
 const aprovarTarefaAtomica = createTaskApprovalHandler({ database, HttpsError });
 const sincronizarDadosCrianca = createChildDataSyncHandler({ database, HttpsError });
+const iniciarMinijogo = createMiniGameChallengeHandler({ database, HttpsError });
 const registrarRecompensaMinijogo = createMiniGameRewardHandler({ database, HttpsError });
 const registrarResgateEconomia = createEconomyRewardHandler({ database, HttpsError });
 const executarEconomiaPais = createParentEconomyHandler({ database, HttpsError });
@@ -41,7 +42,7 @@ exports.protegerFotosFamilia = functions.region('us-central1').runWith({ memory:
 exports.migrarDadosInfantis = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 120 }).https.onCall(migrarDadosInfantis);
 exports.aprovarTarefaAtomica = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(aprovarTarefaAtomica);
 exports.sincronizarDadosCrianca = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(sincronizarDadosCrianca);
-exports.registrarRecompensaMinijogo = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(registrarRecompensaMinijogo);
+exports.iniciarMinijogo = functions.region('us-central1').runWith({ memory: '256MB', timeoutSeconds: 15 }).https.onCall(iniciarMinijogo);\nexports.registrarRecompensaMinijogo = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(registrarRecompensaMinijogo);
 exports.registrarResgateEconomia = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(registrarResgateEconomia);
 exports.executarEconomiaPais = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(executarEconomiaPais);
 
