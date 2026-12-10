@@ -9,7 +9,7 @@ const EVENTS=[
 ];
 const FUND_PRICES={chuva:12,noite:20,arcoiris:30,praia:25,floresta:22,arena_galactica:55,estadio_lunar:45,reino_dos_doces:40,festa:35,halloween:40,halloween_castelo:45,estadio:45,quarto:35,mario:50,dino:45,princesa:40,astronauta:50,pirata:45,fazenda:35,neve:40,castelo_noturno:40,deserto_cactos:30,quarto_gamer:50,floresta_blocos:45,floresta_encantada:40,cachoeira_florida:35};
 const STAGE_PRICES={floresta:20,nuvem:25,estrelas:35,doce:30,ouro:40};
-const ACCESSORY_PRICES={chapeu:15,oculos:20,laco:18,cachecol:22,gravata:20,coroa:25,fone:28,grinalda:30,bone:18,unicornio_estelar:32,dino_crista:30,capi_lotus:28,obj_bola:24,obj_caixas:32,obj_planta:20,obj_livro:28,obj_varinha:30,obj_balao:22,obj_cama:34,obj_bebedouro:26,obj_osso:24,obj_peixe:36,obj_pipa:29,obj_brinquedos:32,obj_microfone:38,obj_medalha:42};
+const ACCESSORY_PRICES={chapeu:15,oculos:18,laco:15,cachecol:20,gravata:16,coroa:28,fone:25,grinalda:22,bone:18,unicornio_estelar:32,dino_crista:30,capi_lotus:28,obj_bola:24,obj_caixas:32,obj_planta:20,obj_livro:28,obj_varinha:30,obj_balao:22,obj_cama:34,obj_bebedouro:26,obj_osso:24,obj_peixe:36,obj_pipa:29,obj_brinquedos:32,obj_microfone:38,obj_medalha:42};
 const PETS={gato:true,axolote:true};
 const DAY_REWARDS={surpresa:{minCoins:1,maxCoins:4,xpChance:.4,xp:3,happiness:8}};
 function brazilDay(date){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);}
@@ -32,7 +32,7 @@ function eventFor(date){
   return e.end[0]<e.start[0]?(after||before):(after&&before);
  })||null;
 }
-function applyOperation(family,{childId,operation,now,random=Math.random}){
+function applyOperation(family,{childId,operation,now,random=Math.random,itemType,itemId}){
  const day=brazilDay(new Date(now));const child=family?.filhos?.[childId];
  if(!child?.dados?.dados)return {reason:'missing-child'};
  const envelope=child.dados,data={...envelope.dados};let coins=0,xp=0,already=false;
@@ -55,6 +55,22 @@ function applyOperation(family,{childId,operation,now,random=Math.random}){
   if(progress<meta)return {reason:'not-eligible',meta,progress};
   if(data.metaFamiliarResgatadaStreak===progress&&data.metaFamiliarResgatadaEm)return {alreadyClaimed:true};
   coins=20+Math.floor(random()*15);xp=40;data.metaFamiliarResgatadaEm=now;data.metaFamiliarResgatadaStreak=progress;data.metaFamiliarUltimoResgate=meta;credit(data,day,coins,xp);
+ }else if(operation==='comprar'){
+  
+  const catalogs={fundo:{prices:FUND_PRICES,owned:'fundosComprados',selected:'fundoAtual'},palco:{prices:STAGE_PRICES,owned:'palcosComprados',selected:'palcoAtual'},acessorio:{prices:ACCESSORY_PRICES,owned:null,selected:null}};
+  const catalog=catalogs[itemType],price=catalog?.prices?.[itemId];
+  if(!catalog||!Number.isInteger(price)||price<0)return {reason:'invalid-item'};
+  if(itemType==='acessorio'){
+   data.acessorios={...(data.acessorios||{})};const bought=Array.isArray(data.acessorios.comprados)?data.acessorios.comprados:[];
+   if(bought.includes(itemId))return {alreadyClaimed:true,operation};
+   if((Number(data.moedas)||0)<price)return {reason:'insufficient-funds'};
+   data.moedas-=price;data.acessorios.comprados=[...bought,itemId];data.acessorios.ativo=itemId;
+  }else{
+   const owned=Array.isArray(data[catalog.owned])?data[catalog.owned]:[];
+   if(owned.includes(itemId))return {alreadyClaimed:true,operation};
+   if((Number(data.moedas)||0)<price)return {reason:'insufficient-funds'};
+   data.moedas-=price;data[catalog.owned]=[...owned,itemId];data[catalog.selected]=itemId;
+  }
  }else return {reason:'invalid-operation'};
  if(already)return {alreadyClaimed:true,operation};
  return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},coins,xp,operation,day};
@@ -63,13 +79,14 @@ function createEconomyRewardHandler({database,HttpsError,now=()=>Date.now(),rand
  return async(payload,context)=>{
   if(!context.auth?.uid)throw new HttpsError('unauthenticated','Faça login antes de resgatar.');
   const token=context.auth.token||{};if(token.familyRole!=='child'||!token.familyId)throw new HttpsError('permission-denied','Somente o perfil infantil vinculado pode resgatar.');
-  const {childId,operation}=payload||{};if(typeof childId!=='string'||childId!==token.childId||!/^[A-Za-z0-9_-]{1,64}$/.test(childId))throw new HttpsError('permission-denied','Perfil não corresponde ao vínculo deste aparelho.');
-  const allowed=['surpresa','evento','bau_semanal','bau_familiar'];if(!allowed.includes(operation))throw new HttpsError('invalid-argument','Operação inválida.');
+  const {childId,operation,itemType,itemId}=payload||{};if(typeof childId!=='string'||childId!==token.childId||!/^[A-Za-z0-9_-]{1,64}$/.test(childId))throw new HttpsError('permission-denied','Perfil não corresponde ao vínculo deste aparelho.');
+  const allowed=['surpresa','evento','bau_semanal','bau_familiar','comprar'];if(!allowed.includes(operation))throw new HttpsError('invalid-argument','Operação inválida.');
+  if(operation==='comprar'&&(typeof itemType!=='string'||typeof itemId!=='string'))throw new HttpsError('invalid-argument','Item inválido.');
   const ref=database.ref('rotinapet/familias/'+token.familyId);let outcome=null;
-  const tx=await ref.transaction(current=>{outcome=applyOperation(current,{childId,operation,now:now(),random});return outcome.family;},undefined,false);
+  const tx=await ref.transaction(current=>{outcome=applyOperation(current,{childId,operation,itemType,itemId,now:now(),random});return outcome.family;},undefined,false);
   if(!tx.committed){
    if(outcome?.alreadyClaimed)return {status:'already-claimed',operation};
-   const map={'missing-child':['not-found','Perfil não encontrado.'],'no-event':['failed-precondition','Não há evento ativo.'],'not-eligible':['failed-precondition','Requisitos para resgate ainda não foram atendidos.'],'invalid-operation':['invalid-argument','Operação inválida.']};
+   const map={'missing-child':['not-found','Perfil não encontrado.'],'no-event':['failed-precondition','Não há evento ativo.'],'not-eligible':['failed-precondition','Requisitos para resgate ainda não foram atendidos.'],'invalid-operation':['invalid-argument','Operação inválida.'],'invalid-item':['invalid-argument','Item não disponível na loja.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.']};
    const [code,message]=map[outcome?.reason]||['aborted','Não foi possível concluir o resgate.'];throw new HttpsError(code,message);
   }
   return {status:'rewarded',operation,coins:outcome.coins,xp:outcome.xp,day:outcome.day};
