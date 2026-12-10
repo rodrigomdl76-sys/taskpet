@@ -8,11 +8,12 @@ test('bloqueia alterações diretas aos campos econômicos e de progressão',()=
     assert.equal(validateChanges({[field]:{} }),'protected',field);
 });
 test('aceita alterações de personalização e preserva campos não enviados',()=>{
-  const current={schemaVersion:1,dados:{moedas:50,nomePet:'Pipoca',fundoAtual:'ceu'},atualizadoEm:1};
-  const next=applyChanges(current,{nomePet:'Biscoito',fundoAtual:'praia'},2);
+  const current={schemaVersion:1,dados:{moedas:50,nomePet:'Pipoca',idadeCrianca:10},atualizadoEm:1};
+  const next=applyChanges(current,{nomePet:'Biscoito',idadeCrianca:11},2);
   assert.equal(next.dados.moedas,50);
   assert.equal(next.dados.nomePet,'Biscoito');
-  assert.equal(next.dados.fundoAtual,'praia');
+  assert.equal(next.dados.idadeCrianca,11);
+  assert.equal(validateChanges({fundoAtual:'praia'}),'protected');
 });
 test('handler só aceita o childId vinculado e grava via transação',async()=>{
   let pathSeen='',committed=false,stored=null;
