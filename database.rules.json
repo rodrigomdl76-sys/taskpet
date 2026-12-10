@@ -4,12 +4,12 @@
       "familias": {
         "$familyId": {
           "estado": {
-            ".read": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || auth.token.familyRole === 'child')",
+            ".read": "auth != null && auth.token.familyId === $familyId && auth.token.familyRole === 'parent'",
             ".write": "auth != null && auth.token.familyId === $familyId && auth.token.familyRole === 'parent'",
             "$field": {
-              ".write": "auth != null && auth.token.familyId === $familyId && auth.token.familyRole === 'child' && $field.matches(/^(tarefasExcluidas|personalizacao|gestosDesbloqueados|palcoAtual|palcosComprados|decoracaoItens|extraDiaRemovida|avisosMissao|miniPetsComprados|miniPetAtivo|bauDatasResgatadas|historicoRecompensas|avisosRecompensas|acessorios|conquistas|habilidades|desafiosMathAcertos|dinheiroAcumulado|mesadaAtiva|fundoAtual|fundosComprados|temaInterfaceAtual|historicoConclusoes|idadeCrianca|dificuldadeJogos|nomePet|lembreteEnviadoData|metaMoedas|moedas|onboardingVistoCrianca|pausaAte|petAtual|pets|recompensas|sonhos|registroDiario|solicitacoesPremios|streak|surpresaResgatadaData|tarefas|tarefasHojeCount|timerFim|totalSacado|ultimoDiaAcesso|ultimoDiaConcluido|ultimoStreakPremiado|vozSalva|ultimoAcaoPet|ultimoDecay|desafioDiarioData|desafioDiarioFeitoData|bauDiarioAbertoData|escudosOfensiva|adesivos|eventoSemanalData|missaoFamilia|mensagensPais|historicoEngajamento|schemaTarefas|criancas|criancasDados|criancaAtivaId)$/)"
+              ".write": false
             },
-            ".validate": "!newData.child('pinHash').exists() && !newData.child('pinBloqueadoAte').exists() && !newData.child('pinTentativasFalhas').exists() && !newData.child('pinPersonalizado').exists() && !newData.child('privacidadeAceita').exists() && !newData.child('onboardingVistoPais').exists() && !newData.child('emailsRecuperacao').exists() && !newData.child('emailRecuperacao').exists() && !newData.child('pinPais').exists()"
+            ".validate": "!newData.child('pinHash').exists() && !newData.child('pinBloqueadoAte').exists() && !newData.child('pinTentativasFalhas').exists() && !newData.child('pinPersonalizado').exists() && !newData.child('privacidadeAceita').exists() && !newData.child('consentimentoResponsavel').exists() && !newData.child('onboardingVistoPais').exists() && !newData.child('emailsRecuperacao').exists() && !newData.child('emailRecuperacao').exists() && !newData.child('pinPais').exists()"
           },
           "pais": {
             "segredos": {
@@ -21,7 +21,7 @@
             "$uid": {
               ".read": "auth != null && auth.uid === $uid && auth.token.familyId === $familyId",
               ".write": "auth != null && auth.uid === $uid && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || auth.token.familyRole === 'child')",
-              ".validate": "newData.hasChildren(['token', 'perfil', 'atualizadoEm']) && newData.child('token').isString() && newData.child('token').val().length <= 4096 && newData.child('perfil').val() === (auth.token.familyRole === 'parent' ? 'pais' : 'crianca') && newData.child('atualizadoEm').isNumber() && ((auth.token.familyRole === 'parent' && !newData.child('criancaId').exists()) || (auth.token.familyRole === 'child' && newData.child('criancaId').isString() && newData.child('criancaId').val().matches(/^[A-Za-z0-9_-]{1,64}$/)))"
+              ".validate": "newData.hasChildren(['token', 'perfil', 'atualizadoEm']) && newData.child('token').isString() && newData.child('token').val().length <= 4096 && newData.child('perfil').val() === (auth.token.familyRole === 'parent' ? 'pais' : 'crianca') && newData.child('atualizadoEm').isNumber() && ((auth.token.familyRole === 'parent' && !newData.child('criancaId').exists()) || (auth.token.familyRole === 'child' && newData.child('criancaId').isString() && newData.child('criancaId').val() === auth.token.childId))"
             }
           },
           "pushQueue": {
@@ -49,10 +49,22 @@
           "filhos": {
             "$childId": {
               "tarefas": {
-                ".read": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || auth.token.familyRole === 'child')",
+                ".read": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
                 "$taskId": {
-                  ".write": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || auth.token.familyRole === 'child')"
-                }
+                  ".write": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (auth.token.familyRole === 'child' && auth.token.childId === $childId && data.exists() && newData.exists()))",
+                  ".validate": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || ((!data.exists() || (newData.child('id').val() === data.child('id').val() && newData.child('texto').val() === data.child('texto').val() && newData.child('recompensa').val() === data.child('recompensa').val() && newData.child('xp').val() === data.child('xp').val() && newData.child('tipo').val() === data.child('tipo').val() && newData.child('dias').val() === data.child('dias').val() && newData.child('ativo').val() === data.child('ativo').val() && newData.child('dataSugerida').val() === data.child('dataSugerida').val() && newData.child('extraRotativa').val() === data.child('extraRotativa').val())) && newData.child('status').val() !== 'aprovada' && newData.child('status').val() !== 'approved' && ((data.child('status').val() !== 'aprovada' && data.child('status').val() !== 'approved') || newData.child('status').val() === data.child('status').val()) && newData.child('registros').val() === data.child('registros').val() && newData.child('pagamentoId').val() === data.child('pagamentoId').val() && newData.child('recompensaPagaEm').val() === data.child('recompensaPagaEm').val() && newData.child('historicoAprovacoes').val() === data.child('historicoAprovacoes').val()))",
+                  "registros": {
+                    "$day": {
+                      ".validate": "auth != null && auth.token.familyId === $familyId && (auth.token.familyRole === 'parent' || (newData.child('pagamentoId').val() === data.child('pagamentoId').val() && newData.child('recompensaPagaEm').val() === data.child('recompensaPagaEm').val() && newData.child('aprovadaEm').val() === data.child('aprovadaEm').val() && newData.child('status').val() !== 'aprovada' && newData.child('status').val() !== 'approved'))"
+                    }
+                  }
+                },
+                ".write": "auth != null && auth.token.familyId === $familyId && auth.token.familyRole === 'parent'"
+              },
+              "dados": {
+                ".read": "auth != null && auth.token.familyId === $familyId && ((auth.token.familyRole === 'parent') || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
+                ".write": "auth != null && auth.token.familyId === $familyId && auth.token.familyRole === 'parent'",
+                ".validate": "newData.hasChildren(['schemaVersion','dados','atualizadoEm']) && newData.child('schemaVersion').isNumber() && newData.child('dados').hasChildren() && newData.child('atualizadoEm').isNumber()"
               }
             }
           },

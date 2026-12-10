@@ -622,6 +622,24 @@ function soprarLinguaDeSogra(el){
   setTimeout(()=>{lingua.style.transform='';},380);
 }
 const firebaseConfig={apiKey:"AIzaSyCiDk3ERIe8_uVqBhRnFRD5Od8nyLNlLVQ",authDomain:"rotinapet-624a9.firebaseapp.com",databaseURL:"https://rotinapet-624a9-default-rtdb.firebaseio.com",projectId:"rotinapet-624a9",storageBucket:"rotinapet-624a9.firebasestorage.app",messagingSenderId:"218579871240",appId:"1:218579871240:web:c681389aacd70f677693bd"};
+// Chave pública do reCAPTCHA Enterprise registrada no Firebase App Check.
+// Substituir pelo site key do projeto antes de publicar a versão com enforcement.
+const APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY='6LeKTkQuAAAAAPn3RqOmgzB-EMhFWVcR_i08vsye';
+let appCheckInicializado=false;
+function ativarAppCheckFirebase(){
+  if(appCheckInicializado)return true;
+  if(!APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY || APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY.startsWith('CONFIGURAR_')){
+    console.error('[TaskPet] App Check pendente: configure a chave pública reCAPTCHA Enterprise antes de publicar.');
+    return false;
+  }
+  if(typeof firebase.appCheck!=='function'||typeof firebase.appCheck.ReCaptchaEnterpriseProvider!=='function'){
+    throw new Error('SDK Firebase App Check não carregado.');
+  }
+  firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY),true);
+  appCheckInicializado=true;
+  console.info('[TaskPet] Firebase App Check ativado.');
+  return true;
+}
 let dbFirebase=null,storageFirebase=null,sincronizacaoNuvemAtiva=false,ignorarProximoSyncNuvem=false;
 // Enquanto true, salvar() NÃO envia nada para a nuvem — evita que um estado local
 // "de fábrica" (ex.: depois de limpar cache) sobrescreva dados reais já salvos
@@ -717,6 +735,14 @@ function calcularDiffParaNuvem(base,atual){
   }
   return mudancas;
 }
+function aplicarAlteracoesCamposIndividuais(dadosAtuais,alteracoes){
+  const proximo={...(dadosAtuais&&typeof dadosAtuais==='object'?dadosAtuais:{})};
+  for(const [campo,valor] of Object.entries(alteracoes||{})){
+    if(valor===null||valor===undefined)delete proximo[campo];
+    else proximo[campo]=valor;
+  }
+  return proximo;
+}
 const urlParams=new URLSearchParams(window.location.search);
 // IDs antigos continuam válidos; novos IDs usam 128 bits aleatórios via Web Crypto.
 function gerarCodigoFamiliaNovo(){
@@ -803,7 +829,12 @@ async function verificarMembroFamilia(user){
   const token=await user.getIdTokenResult(true);
   const claims=token?.claims||{};
   if(claims.familyId===codigoFamilia&&['parent','child'].includes(claims.familyRole)){
-    acessoFamiliar={familyId:claims.familyId,role:claims.familyRole};
+    if(claims.familyRole==='child'&&(typeof claims.childId!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(claims.childId))){
+      acessoFamiliar=null;
+      mostrarStatusVinculoFamilia('Este aparelho ainda não está vinculado a uma criança específica. Peça ao responsável para refazer a aprovação.');
+      return false;
+    }
+    acessoFamiliar={familyId:claims.familyId,role:claims.familyRole,childId:claims.familyRole==='child'?claims.childId:null};
     // Um vínculo infantil nunca pode abrir o painel dos pais. Já um responsável
     // pode manter a última escolha feita neste aparelho (pais ou criança).
     if(claims.familyRole==='child'){
@@ -923,6 +954,10 @@ function aplicarDadosCrianca(dados){
   CAMPOS_CRIANCA.forEach(k=>{estado[k]=(dados&&dados[k]!==undefined)?dados[k]:padrao[k]});
 }
 function trocarCriancaAtiva(novoId,perfilRecemCriado=false){
+  if(acessoFamiliar?.role==='child'&&novoId!==acessoFamiliar.childId){
+    mostrarToast('⚠️ Este aparelho está vinculado a outro perfil.');
+    return;
+  }
   if(!estado.criancas[novoId]||novoId===estado.criancaAtivaId)return;
   estado.criancasDados=estado.criancasDados||{};
   estado.criancasDados[estado.criancaAtivaId]=capturarDadosCrianca();
@@ -1170,6 +1205,38 @@ function salvarLocalmente(){
     mostrarToast('⚠️ Memória cheia; foto não armazenada.');
   }
 }
+async function sincronizarDadosIndividuaisDosFilhos(snapshotAtual,baseAnterior){
+  if(acessoFamiliar?.role!=='parent'||!dbFirebase)return;
+  const perfis=snapshotAtual?.criancas&&typeof snapshotAtual.criancas==='object'?snapshotAtual.criancas:{};
+  const dadosAtuais=snapshotAtual?.criancasDados&&typeof snapshotAtual.criancasDados==='object'?snapshotAtual.criancasDados:{};
+  const dadosBase=baseAnterior?.criancasDados&&typeof baseAnterior.criancasDados==='object'?baseAnterior.criancasDados:{};
+  const ids=Object.keys(perfis).filter(id=>/^[A-Za-z0-9_-]{1,64}$/.test(id));
+  const gravacoes=[];
+  for(const childId of ids){
+    const ativo=String(snapshotAtual.criancaAtivaId||'')===childId;
+    const fonte={...(dadosAtuais[childId]||{})};
+    const baseFonte={...(dadosBase[childId]||{})};
+    if(ativo){
+      CAMPOS_CRIANCA.forEach(k=>{if(snapshotAtual[k]!==undefined)fonte[k]=snapshotAtual[k]});
+      CAMPOS_CRIANCA.forEach(k=>{if(baseAnterior?.[k]!==undefined)baseFonte[k]=baseAnterior[k]});
+    }
+    const atual={};
+    CAMPOS_CRIANCA.forEach(k=>{if(fonte[k]!==undefined)atual[k]=fonte[k]});
+    atual.perfil=perfis[childId];
+    const base={...baseFonte,perfil:baseAnterior?.criancas?.[childId]};
+    const alteracoes=calcularDiffParaNuvem(base,atual);
+    if(!Object.keys(alteracoes).length)continue;
+    const ref=dbFirebase.ref(`rotinapet/familias/${codigoFamilia}/filhos/${childId}/dados`);
+    gravacoes.push(ref.transaction(envelope=>{
+      const existente=envelope&&typeof envelope==='object'&&envelope.dados&&typeof envelope.dados==='object'?envelope.dados:{};
+      const proximo=aplicarAlteracoesCamposIndividuais(existente,alteracoes);
+      return {schemaVersion:1,dados:proximo,atualizadoEm:Date.now(),migradoEm:envelope?.migradoEm||null};
+    }).then(resultado=>{
+      if(!resultado.committed)throw new Error(`Falha ao sincronizar perfil individual ${childId}.`);
+    }));
+  }
+  await Promise.all(gravacoes);
+}
 async function persistirNuvemAgora(){
   if(!sincronizacaoNuvemAtiva||!dbFirebase){
     marcarFilaSync(false);
@@ -1179,8 +1246,29 @@ async function persistirNuvemAgora(){
     marcarFilaSync(true);
     return;
   }
+  if(acessoFamiliar?.role==='child'){
+    const envelope=montarEnvelopeDadosCrianca();
+    const baseDados=ultimoEstadoSincronizado&&typeof ultimoEstadoSincronizado==='object'?ultimoEstadoSincronizado:{};
+    const alteracoes=calcularDiffParaNuvem(baseDados,envelope.dados);
+    if(Object.keys(alteracoes).length){
+      const protegidos=new Set(['moedas','dinheiroAcumulado','totalSacado','mesadaAtiva','pets','conquistas','habilidades','streak','ultimoDiaConcluido','ultimoStreakPremiado','tarefasHojeCount','registroDiario','historicoConclusoes','desafiosMathAcertos','escudosOfensiva','bauDatasResgatados','bauDiarioAbertoData','surpresaResgatadaData','eventoSemanalData','missaoFamilia','avisosRecompensas','historicoRecompensas','recompensas','solicitacoesPremios','metaMoedas','ultimoDiaAcesso','tarefas','mensagensPais','eventoBonusData','eventoBonusId','metaFamiliarResgatadaEm','metaFamiliarResgatadaStreak','metaFamiliarUltimoResgate','sonhos','acessorios','fundosComprados','palcosComprados','gestosDesbloqueados','miniPetsComprados','miniPetAtivo','historicoEngajamento','ultimoAcaoPet','ultimoDecay','desafioDiarioData','desafioDiarioFeitoData','avisosMissao','petAtual','fundoAtual','temaInterfaceAtual','palcoAtual']);
+      const seguras=Object.fromEntries(Object.entries(alteracoes).filter(([campo])=>!protegidos.has(campo)));
+      if(Object.keys(seguras).length){
+        const callable=firebase.app().functions('us-central1').httpsCallable('sincronizarDadosCrianca');
+        await callable({childId:acessoFamiliar.childId,changes:seguras});
+      }
+      // A referência local registra o estado que o usuário acabou de editar.
+      // Campos protegidos ficam no servidor até serem alterados por uma operação autorizada.
+      ultimoEstadoSincronizado=JSON.parse(JSON.stringify(envelope.dados));
+    }
+    ultimaSyncOkEm=Date.now();
+    statusSyncAtual='online';
+    marcarFilaSync(false);
+    atualizarStatusSyncUI();
+    return;
+  }
   const compartilhado=estadoCompartilhadoParaSincronizar();
-  const baseSincronizada=acessoFamiliar?.role==='child'?estadoCompartilhadoParaSincronizar(ultimoEstadoSincronizado||{}):ultimoEstadoSincronizado;
+  const baseSincronizada=ultimoEstadoSincronizado;
   const mudancas=calcularDiffParaNuvem(baseSincronizada,compartilhado);
   const privados=acessoFamiliar?.role==='parent'?extrairCamposPrivadosPais(estado):null;
   const mudancasPrivadas=privados?calcularDiffParaNuvem(ultimoEstadoPrivadoPais,privados):{};
@@ -1191,6 +1279,7 @@ async function persistirNuvemAgora(){
   if(Object.keys(mudancas).length)gravacoes.push(dbFirebase.ref(getCaminhoFirebase()).update(mudancas));
   if(Object.keys(mudancasPrivadas).length)gravacoes.push(dbFirebase.ref(`rotinapet/familias/${codigoFamilia}/pais/segredos`).update(mudancasPrivadas));
   await Promise.all(gravacoes);
+  if(acessoFamiliar?.role==='parent')await sincronizarDadosIndividuaisDosFilhos(snapshot,baseSincronizada);
   ultimoEstadoSincronizado=snapshot;
   if(privados)ultimoEstadoPrivadoPais=JSON.parse(JSON.stringify(privados));
   ultimaSyncOkEm=Date.now();
@@ -1229,9 +1318,51 @@ function normalizarEmailsRecuperacao(){
   if(!Array.isArray(estado.emailsRecuperacao))estado.emailsRecuperacao=[];
   delete estado.emailRecuperacao;
 }
+function caminhoDadosCriancaVinculada(){
+  const childId=acessoFamiliar?.role==='child'?acessoFamiliar.childId:null;
+  if(!childId||!/^[A-Za-z0-9_-]{1,64}$/.test(childId))throw new Error('Aparelho infantil sem vínculo individual válido.');
+  return `rotinapet/familias/${codigoFamilia}/filhos/${childId}/dados`;
+}
+function aplicarEnvelopeDadosCrianca(envelope){
+  const childId=acessoFamiliar?.childId;
+  const dados=envelope?.dados;
+  if(!childId||!dados||typeof dados!=='object')return false;
+  estado.criancaAtivaId=childId;
+  estado.criancas={[childId]:dados.perfil&&typeof dados.perfil==='object'?dados.perfil:{nome:'Meu perfil',emoji:'🐾'}};
+  const campos={...dados};
+  delete campos.perfil;
+  aplicarDadosCrianca(campos);
+  estado.criancasDados={[childId]:JSON.parse(JSON.stringify(campos))};
+  ultimoEstadoSincronizado=JSON.parse(JSON.stringify(campos));
+  return true;
+}
+function montarEnvelopeDadosCrianca(){
+  const childId=acessoFamiliar?.childId;
+  if(!childId||childId!==estado.criancaAtivaId)throw new Error('O perfil ativo não corresponde ao vínculo deste aparelho.');
+  const dados=capturarDadosCrianca();
+  dados.perfil=estado.criancas?.[childId]||{nome:'Meu perfil',emoji:'🐾'};
+  return {schemaVersion:1,dados,atualizadoEm:Date.now()};
+}
+async function carregarDadosCriancaVinculada(){
+  const refDados=dbFirebase.ref(caminhoDadosCriancaVinculada());
+  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('timeout ao carregar dados individuais')),10000));
+  const snap=await Promise.race([refDados.once('value'),timeout]);
+  const envelope=snap.val();
+  if(!envelope||typeof envelope!=='object')return false;
+  return aplicarEnvelopeDadosCrianca(envelope);
+}
 async function carregarEstadoNuvem(){
   if(!sincronizacaoNuvemAtiva||!dbFirebase)return false;
   try{
+    if(acessoFamiliar?.role==='child'){
+      const carregou=await carregarDadosCriancaVinculada();
+      if(!carregou){ultimoEstadoSincronizado={};}
+      const padrao=extrairCamposPrivadosPais(estadoInicial);
+      CAMPOS_PRIVADOS_PAIS.forEach(k=>{estado[k]=padrao[k]});
+      garantirCriancaAtiva();
+      atualizarTela();
+      return carregou;
+    }
     // Timeout de segurança: se a rede travar, não deixamos cargaNuvemPendente
     // preso para sempre (o que bloquearia salvar() indefinidamente).
     const refEstado=dbFirebase.ref(getCaminhoFirebase());
@@ -1324,8 +1455,9 @@ async function iniciarSincronizacaoNuvem(){
   cargaNuvemPendente=true;
   statusSyncAtual='syncing';
   atualizarStatusSyncUI();
-  const ref=dbFirebase.ref(getCaminhoFirebase());
-  ref.off();
+  const ehCrianca=acessoFamiliar?.role==='child';
+  const ref=ehCrianca?null:dbFirebase.ref(getCaminhoFirebase());
+  if(ref)ref.off();
   const cargaInicial=await carregarEstadoNuvem();
   if(cargaInicial===null||(!cargaInicial&&familiaDaConta(obterAuth()?.currentUser)===codigoFamilia)){
     cargaNuvemPendente=false;
@@ -1333,6 +1465,24 @@ async function iniciarSincronizacaoNuvem(){
     marcarFilaSync(true);
     atualizarStatusSyncUI();
     return false;
+  }
+  // Migra uma única vez os perfis legados para os nós individuais antes de
+  // carregar os dados das crianças. A callable é idempotente e só aceita pais.
+  if(acessoFamiliar?.role==='parent'){
+    try{
+      if(typeof window.firebase?.functions!=='function')throw new Error('SDK de Cloud Functions indisponível.');
+      const migrar=firebase.app().functions('us-central1').httpsCallable('migrarDadosInfantis');
+      const resultado=await migrar({});
+      console.info('[TaskPet] Migração dos perfis infantis:',resultado?.data?.status||'concluída');
+    }catch(error){
+      console.error('[TaskPet] Migração dos perfis infantis não foi concluída:',error);
+      cargaNuvemPendente=false;
+      statusSyncAtual='erro';
+      marcarFilaSync(true);
+      atualizarStatusSyncUI();
+      mostrarToast('⚠️ Não foi possível concluir a migração dos perfis. A sincronização segura será retomada após uma nova tentativa.');
+      return false;
+    }
   }
   try{await carregarTarefasIndividuaisComFallback();}catch(e){console.warn('Tarefas individuais:',e)}
   cargaNuvemPendente=false;
@@ -1362,6 +1512,7 @@ async function iniciarSincronizacaoNuvem(){
   salvar();
   sincronizarListenerTarefasV2();
   atualizarStatusSyncUI();
+  if(ehCrianca)return true;
   ref.on('value',s=>{
     if(ignorarProximoSyncNuvem){ignorarProximoSyncNuvem=false;return}
     const d=s.val();
@@ -1923,23 +2074,31 @@ function animarMoedasBump(){
     setTimeout(()=>txt.classList.remove('bump'),500);
   }
 }
-function abrirSurpresaDia(){
-  const hoje=hojeLocal();
-  if(estado.surpresaResgatadaData===hoje)return;
-  const moedas=1+Math.floor(Math.random()*4);
-  const xpBonus=Math.random()<.4?3:0;
-  estado.surpresaResgatadaData=hoje;
-  estado.moedas+=moedas;
-  registrarNoRelatorioDiario(0,moedas);
-  if(xpBonus)ganharXP(xpBonus);
-  const p=obterDadosPetAtual();
-  if(p)p.felicidade=Math.min(100,p.felicidade+8);
-  salvar();
-  atualizarTela();
-  dispararConfetes();
-  somConquista();
-  const extra=xpBonus?` e +${xpBonus} XP`:'' ;
-  mostrarAviso('🎁','Surpresa do dia!',`Você ganhou +${moedas} moeda(s)${extra}! O pet ficou mais feliz. Volte amanhã!`);
+async function executarResgateEconomia(operation,extra={}){
+  if(acessoFamiliar?.role!=='child'||!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente){
+    mostrarToast('📶 Conecte o perfil infantil à internet para resgatar com segurança.');return null;
+  }
+  try{
+    const callable=firebase.app().functions('us-central1').httpsCallable('registrarResgateEconomia');
+    const resposta=await callable({childId:acessoFamiliar.childId,operation,...extra});
+    const snap=await dbFirebase.ref(caminhoDadosCriancaVinculada()).once('value');
+    const envelope=snap.val();
+    if(!envelope?.dados)throw new Error('Resgate registrado, mas os dados não puderam ser atualizados. Reabra o app.');
+    aplicarEnvelopeDadosCrianca(envelope);salvarLocalmente();atualizarTela();
+    return resposta?.data||{status:'rewarded'};
+  }catch(error){
+    console.error('Falha no resgate seguro:',operation,error);
+    const code=String(error?.code||'').replace(/^functions\//,'');
+    mostrarToast(code==='failed-precondition'?'⚠️ Os requisitos do resgate ainda não foram atendidos.':'⚠️ Não foi possível confirmar o resgate na nuvem. Tente novamente.');
+    return null;
+  }
+}
+async function abrirSurpresaDia(){
+  const resultado=await executarResgateEconomia('surpresa');if(!resultado)return;
+  if(resultado.status==='already-claimed')return mostrarToast('🎁 Você já resgatou a surpresa de hoje.');
+  dispararConfetes();somConquista();
+  const extra=resultado.xp?` e +${resultado.xp} XP`:'';
+  mostrarAviso('🎁','Surpresa do dia!',`Você ganhou +${resultado.coins} moeda(s)${extra}! O pet ficou mais feliz. Volte amanhã!`);
 }
 
 // ===== Eventos sazonais =====
@@ -1993,28 +2152,13 @@ function abrirModalEventoSazonal(){
   }
   abrirModal('modal-evento');
 }
-function resgatarBonusEvento(){
-  const ev=obterEventoAtivo();
-  if(!ev)return;
-  if(estado.eventoBonusData===hojeLocal()&&estado.eventoBonusId===ev.id){
-    return mostrarToast('Você já resgatou o bônus de hoje.');
-  }
-  estado.eventoBonusData=hojeLocal();
-  estado.eventoBonusId=ev.id;
-  estado.moedas+=ev.bonusMoedas;
-  registrarNoRelatorioDiario(0,ev.bonusMoedas);
-  ganharXP(ev.bonusXp);
-  // Oferece aplicar fundo do evento se já comprado
-  if((estado.fundosComprados||[]).includes(ev.fundoId)){
-    estado.fundoAtual=ev.fundoId;
-    aplicarFundoTela(ev.fundoId);
-  }
-  salvar();
-  atualizarTela();
-  dispararConfetes();
-  somConquista();
-  fecharModal('modal-evento');
-  mostrarAviso(ev.emoji,`${ev.nome}!`,`+${ev.bonusMoedas} 🪙 e +${ev.bonusXp} XP de bônus do evento.`);
+async function resgatarBonusEvento(){
+  const ev=obterEventoAtivo();if(!ev)return;
+  const resultado=await executarResgateEconomia('evento');if(!resultado)return;
+  if(resultado.status==='already-claimed')return mostrarToast('Você já resgatou o bônus de hoje.');
+  if((estado.fundosComprados||[]).includes(ev.fundoId)){estado.fundoAtual=ev.fundoId;aplicarFundoTela(ev.fundoId);salvarLocalmente();}
+  dispararConfetes();somConquista();fecharModal('modal-evento');
+  mostrarAviso(ev.emoji,`${ev.nome}!`,`+${resultado.coins} 🪙 e +${resultado.xp} XP de bônus do evento.`);
   registrarLogAtividade(`Bônus evento ${ev.nome}`);
 }
 // ===== Meta familiar =====
@@ -2055,26 +2199,14 @@ function atualizarMetaFamiliarDias(v){
   renderizarMetaFamiliar();
   mostrarToast(`Meta familiar: ${estado.metaFamiliarDias} dias`);
 }
-function resgatarBauFamiliar(){
+async function resgatarBauFamiliar(){
   const {meta,progresso}=obterProgressoMetaFamiliar();
   if(progresso<meta)return mostrarToast(`Ainda faltam ${meta-progresso} dia(s) de ofensiva conjunta.`);
-  if(estado.metaFamiliarResgatadaStreak===progresso&&estado.metaFamiliarResgatadaEm){
-    return mostrarToast('Baú desta meta já foi resgatado.');
-  }
-  const moedas=20+Math.floor(Math.random()*15);
-  const xp=40;
-  estado.moedas+=moedas;
-  estado.metaFamiliarResgatadaEm=Date.now();
-  estado.metaFamiliarResgatadaStreak=progresso;
-  estado.metaFamiliarUltimoResgate=meta;
-  ganharXP(xp);
-  salvar();
-  atualizarTela();
-  renderizarMetaFamiliar();
-  dispararConfetes(120);
-  somBauLendario();
-  registrarLogAtividade(`Baú familiar resgatado (+${moedas}🪙)`);
-  mostrarAviso('🎁','Baú familiar!',`A família completou a meta de ${meta} dias! +${moedas} 🪙 e +${xp} XP.`);
+  const resultado=await executarResgateEconomia('bau_familiar');if(!resultado)return;
+  if(resultado.status==='already-claimed')return mostrarToast('Baú desta meta já foi resgatado.');
+  renderizarMetaFamiliar();dispararConfetes(120);somBauLendario();
+  registrarLogAtividade(`Baú familiar resgatado (+${resultado.coins}🪙)`);
+  mostrarAviso('🎁','Baú familiar!',`A família completou a meta de ${meta} dias! +${resultado.coins} 🪙 e +${resultado.xp} XP.`);
 }
 // ===== FCM / Push =====
 // Cole aqui a chave pública VAPID gerada em:
@@ -2093,8 +2225,8 @@ async function salvarTokenFcmNaFamilia(token){
   const perfil=acessoFamiliar?.role==='parent'?'pais':acessoFamiliar?.role==='child'?'crianca':'desconhecido';
   try{
     const registro={token,perfil,atualizadoEm:Date.now(),userAgent:(navigator.userAgent||'').slice(0,120)};
-    if(perfil==='crianca'&&estado.criancaAtivaId){
-      registro.criancaId=String(estado.criancaAtivaId).slice(0,64);
+    if(perfil==='crianca'&&acessoFamiliar?.childId){
+      registro.criancaId=acessoFamiliar.childId;
     }
     await dbFirebase.ref(caminhoTokensFcm()+'/'+uid).set(registro);
     fcmTokenAtual=token;
@@ -2564,14 +2696,54 @@ function registroTarefaHoje(t){
 function statusTarefaAtual(t){
   return t.registros?.[hojeLocal()]?.status||t.status||'pendente';
 }
+function escolherTarefaNaTransacao(atual,candidata,dia){
+  if(!atual||typeof atual!=='object')return candidata;
+  if(!candidata||typeof candidata!=='object')return atual;
+  const registroA=atual.registros?.[dia]||{};
+  const registroC=candidata.registros?.[dia]||{};
+  const statusA=registroA.status||atual.status||'pendente';
+  const statusC=registroC.status||candidata.status||'pendente';
+  const pagoA=statusA==='aprovada'&&Boolean(registroA.recompensaPagaEm);
+  const pagoC=statusC==='aprovada'&&Boolean(registroC.recompensaPagaEm);
+  // Um pagamento já confirmado é terminal: cópias atrasadas não podem
+  // reabrir a tarefa nem remover o marcador que impede crédito duplicado.
+  if(pagoA!==pagoC)return pagoA?atual:candidata;
+  if(statusA!==statusC){
+    if(statusA==='aguardando_aprovacao'&&statusC==='pendente'){
+      const enviada=Number(registroA.enviadaEm)||0;
+      const recusada=Number(registroC.recusadaEm)||0;
+      return recusada>enviada?candidata:atual;
+    }
+    if(statusC==='aguardando_aprovacao'&&statusA==='pendente'){
+      const enviada=Number(registroC.enviadaEm)||0;
+      const recusada=Number(registroA.recusadaEm)||0;
+      return recusada>enviada?atual:candidata;
+    }
+  }
+  return Number(candidata.atualizadoEm||0)>=Number(atual.atualizadoEm||0)?candidata:atual;
+}
 async function persistirTarefaIndividualV2(t,criancaId=estado.criancaAtivaId){
-  if(!t)return;
+  if(!t)return false;
   const agora=Date.now();
   // O timestamp também fica no estado local para o merge entre aparelhos.
   t.atualizadoEm=Math.max(Number(t.atualizadoEm)||0,agora);
   if(!dbFirebase||!sincronizacaoNuvemAtiva||!navigator.onLine||cargaNuvemPendente)return false;
   const id=idTarefaSeguro(t.id);
-  await dbFirebase.ref(`${caminhoTarefasV2(criancaId)}/${id}`).set({...t,id,atualizadoEm:t.atualizadoEm});
+  const ref=dbFirebase.ref(`${caminhoTarefasV2(criancaId)}/${id}`);
+  const candidata={...t,id,atualizadoEm:t.atualizadoEm};
+  // Uma gravação atrasada não pode substituir uma versão mais recente já salva
+  // por outro aparelho. A transação compara a versão no servidor atomicamente.
+  const dia=hojeLocal();
+  const resultado=await ref.transaction(atual=>{
+    const escolhida=escolherTarefaNaTransacao(atual,candidata,dia);
+    if(escolhida===atual)return;
+    return escolhida;
+  });
+  if(!resultado.committed){
+    const atual=resultado.snapshot?.val();
+    if(atual&&escolherTarefaNaTransacao(atual,candidata,dia)===atual)return true;
+    throw new Error('Não foi possível sincronizar a tarefa.');
+  }
   return true;
 }
 function idsTarefasExcluidas(){
@@ -3214,6 +3386,10 @@ function escolherPerfilInicial(tipo){
   }
 }
 function abrirSelecaoCrianca(){
+  if(acessoFamiliar?.role==='child'){
+    mostrarToast('🐾 Este aparelho já está vinculado ao seu perfil.');
+    return;
+  }
   const c=document.getElementById('lista-criancas-selecao');
   if(c){
     c.innerHTML='';
@@ -3277,6 +3453,7 @@ let pinDigitado='';
       if(typeof firebase.initializeApp!=='function'||typeof firebaseConfig==='undefined')return null;
       firebase.initializeApp(firebaseConfig);
     }
+    ativarAppCheckFirebase();
     return firebase.auth();
   }catch(error){
     console.error('[TaskPet] Não foi possível obter o Firebase Auth:',error);
@@ -3834,10 +4011,17 @@ async function renderizarSolicitacoesAcesso(){
     box.replaceChildren();const titulo=document.createElement('strong');titulo.textContent='📱 Aparelhos aguardando aprovação';box.appendChild(titulo);
     if(!pendentes.length){const vazio=document.createElement('div');vazio.textContent='Nenhuma solicitação pendente.';vazio.style.marginTop='6px';box.appendChild(vazio);return}
     pendentes.forEach(([uid])=>{
-      const linha=document.createElement('div');linha.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px';
-      const texto=document.createElement('span');texto.textContent='Aparelho · '+uid.slice(0,8);
-      const botao=document.createElement('button');botao.type='button';botao.className='primary-btn green-btn';botao.textContent='Aprovar como criança';botao.addEventListener('click',()=>aprovarAparelhoFamilia(uid,botao));
-      linha.append(texto,botao);box.appendChild(linha);
+      const linha=document.createElement('div');linha.style.cssText='display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:10px;border:1px solid #e9d5ff;border-radius:10px';
+      const texto=document.createElement('strong');texto.textContent='Aparelho · '+uid.slice(0,8);
+      const seletor=document.createElement('select');seletor.className='field';seletor.setAttribute('aria-label','Criança vinculada a este aparelho');
+      const inicial=document.createElement('option');inicial.value='';inicial.textContent='Selecione a criança deste aparelho';seletor.appendChild(inicial);
+      Object.entries(estado.criancas||{}).forEach(([childId,info])=>{
+        const opcao=document.createElement('option');opcao.value=childId;opcao.textContent=(info?.emoji||'🐾')+' '+(info?.nome||'Criança');seletor.appendChild(opcao);
+      });
+      const botao=document.createElement('button');botao.type='button';botao.className='primary-btn green-btn';botao.textContent='Vincular e aprovar';botao.disabled=true;
+      seletor.addEventListener('change',()=>{botao.disabled=!seletor.value});
+      botao.addEventListener('click',()=>aprovarAparelhoFamilia(uid,seletor.value,botao));
+      linha.append(texto,seletor,botao);box.appendChild(linha);
     });
   }catch(error){
     console.warn('Solicitações de acesso indisponíveis:',error);
@@ -3846,11 +4030,18 @@ async function renderizarSolicitacoesAcesso(){
     const aviso=document.createElement('div');aviso.textContent=`Confira a conexão e o login de responsável. Código: ${String(error?.code||'erro-desconhecido')}.`;aviso.style.marginTop='6px';box.appendChild(aviso);
   }
 }
-async function aprovarAparelhoFamilia(uid,botao){
-  if(acessoFamiliar?.role!=='parent')return;
+async function aprovarAparelhoFamilia(uid,childId,botao){
+  if(acessoFamiliar?.role!=='parent'||!childId)return;
   botao.disabled=true;botao.textContent='Aprovando…';
-  try{await firebase.app().functions('us-central1').httpsCallable('aprovarAcessoFamilia')({uid,role:'child'});mostrarToast('✅ Aparelho aprovado. No outro aparelho, atualize o app.');await renderizarSolicitacoesAcesso()}
-  catch(error){console.error('Falha ao aprovar aparelho:',error);mostrarToast('⚠️ Não foi possível aprovar este aparelho.');botao.disabled=false;botao.textContent='Aprovar como criança'}
+  try{
+    await firebase.app().functions('us-central1').httpsCallable('aprovarAcessoFamilia')({uid,role:'child',childId});
+    mostrarToast('✅ Aparelho vinculado à criança. No outro aparelho, atualize o app.');
+    await renderizarSolicitacoesAcesso();
+  }catch(error){
+    console.error('Falha ao aprovar aparelho:',error);
+    mostrarToast('⚠️ Não foi possível vincular este aparelho.');
+    botao.disabled=false;botao.textContent='Vincular e aprovar';
+  }
 }
 function renderizarPainelPais(){
   document.getElementById('input-taxa-cambio').value=estado.taxaCambio;
@@ -4088,15 +4279,10 @@ function alterarTipoTarefa(id,tipo){
   atualizarTela();
   mostrarToast(t.tipo==='obrigatoria'?'🔥 Tarefa obrigatória.':'⭐ Tarefa extra.');
 }
-function abrirBauSemanal(streakAtual){
-  const moedasGanhas=15+Math.floor(Math.random()*16);
-  const xpGanho=50;
-  estado.moedas+=moedasGanhas;
-  estado.ultimoStreakPremiado=streakAtual;
-  ganharXP(xpGanho);
-  salvar();
-  atualizarTela();
-  enfileirarRecompensaCrianca({tipo:'semanal',streak:streakAtual,moedas:moedasGanhas,xp:xpGanho});
+async function abrirBauSemanal(streakAtual){
+  const resultado=await executarResgateEconomia('bau_semanal');if(!resultado)return;
+  if(resultado.status==='already-claimed')return mostrarToast('Baú semanal já resgatado.');
+  dispararConfetes();mostrarAviso('🎁','Baú semanal!',`+ ${resultado.coins} moedas e +${resultado.xp} XP.`);
 }
 function registrarNoRelatorioDiario(tarefasSomar,moedasSomar){
   const hoje=hojeLocal();
@@ -4128,95 +4314,40 @@ async function apagarFotoDepoisDaAprovacao(t,registro){
   });
 }
 async function aprovarTarefaPais(id){
-  const t=estado.tarefas.find(x=>String(x.id)===String(id));
-  if(!t)return false;
-  const hoje=hojeLocal();
-  const registroAprovacao=registroTarefaHoje(t);
-  // Idempotência: a mesma tarefa só pode pagar uma vez por dia.
-  // O marcador fica no registro diário e continua após recarregar ou sincronizar.
-  if(t.status==='aprovada'||registroAprovacao.status==='aprovada'||registroAprovacao.recompensaPagaEm){
-    mostrarToast('ℹ️ Esta tarefa já foi processada hoje.');
+  const childId=String(estado.criancaAtivaId||'');
+  const tarefa=estado.tarefas.find(item=>String(item.id)===String(id));
+  if(!tarefa){mostrarToast('⚠️ Tarefa não encontrada. Atualize o painel.');return false;}
+  if(perfilAtivo!=='pais'||acessoFamiliar?.role==='child'){mostrarToast('⚠️ Somente o painel dos responsáveis pode aprovar tarefas.');return false;}
+  if(!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente){mostrarToast('📶 Conecte o app à internet para confirmar a aprovação com segurança. Nenhuma recompensa foi lançada.');return false;}
+  if(typeof window.firebase?.functions!=='function'){mostrarToast('⚠️ O serviço seguro de aprovação não carregou. Atualize o app.');return false;}
+  try{
+    const callable=firebase.app().functions('us-central1').httpsCallable('aprovarTarefaAtomica');
+    const resposta=await callable({childId,taskId:String(id),day:hojeLocal()});
+    const resultado=resposta?.data||{};
+    const dadosSnap=await dbFirebase.ref('rotinapet/familias/'+codigoFamilia+'/filhos/'+childId+'/dados').once('value');
+    const tarefasSnap=await dbFirebase.ref(caminhoTarefasV2(childId)).once('value');
+    const dados=dadosSnap.val()?.dados;
+    if(!dados||typeof dados!=='object')throw new Error('A aprovação foi gravada, mas não foi possível atualizar o painel. Reabra o painel dos responsáveis.');
+    aplicarDadosCrianca(dados);
+    estado.criancasDados=estado.criancasDados||{};
+    estado.criancasDados[childId]=JSON.parse(JSON.stringify(dados));
+    const tarefasRemotas=Object.values(tarefasSnap.val()||{});
+    estado.tarefas=mergeTarefasPorVersao(estado.tarefas,tarefasRemotas);
+    const tarefaAtualizada=estado.tarefas.find(item=>String(item.id)===String(id));
+    if(resultado.status==='already-paid'){mostrarToast('ℹ️ Esta tarefa já havia sido processada. Os dados foram atualizados.');}
+    else{
+      if(tarefaAtualizada){await apagarFotoDepoisDaAprovacao(tarefaAtualizada,registroTarefaHoje(tarefaAtualizada));await persistirTarefaIndividualV2(tarefaAtualizada,childId);await salvar();}
+      mostrarToast('✅ Tarefa aprovada! Recompensas registradas uma única vez.');
+      playSound('moedas');
+    }
+    renderizarPainelPais();atualizarTela();
     return true;
+  }catch(error){
+    console.error('Falha na aprovação atômica:',error);
+    const codigo=String(error?.code||'').replace(/^functions\//,'');
+    const mensagem=codigo==='failed-precondition'?'A tarefa não está mais aguardando aprovação. Atualize o painel.':codigo==='not-found'?'A tarefa não foi encontrada no perfil individual. Atualize o painel.':'Não foi possível confirmar a aprovação na nuvem. Nenhuma recompensa foi lançada neste aparelho.';
+    mostrarToast('⚠️ '+mensagem);return false;
   }
-  if(statusTarefaAtual(t)!=='aguardando_aprovacao'){
-    mostrarToast('ℹ️ A missão não está aguardando aprovação.');
-    return false;
-  }
-  const agora=Date.now();
-  const recompensa=Math.max(0,Number(t.recompensa)||0);
-  const xp=Math.max(0,Number(t.xp)||20);
-  t.status='aprovada';
-  registroAprovacao.status='aprovada';
-  registroAprovacao.aprovadaEm=agora;
-  registroAprovacao.recompensaPagaEm=agora;
-  registroAprovacao.pagamentoId=`tarefa:${String(t.id)}:${hoje}`;
-  registroAprovacao.historico=registroAprovacao.historico||[];
-  registroAprovacao.historico.push({status:'aprovada',t:agora,pagamentoId:registroAprovacao.pagamentoId});
-  registroAprovacao.historico=registroAprovacao.historico.slice(-20);
-  t.historicoAprovacoes=t.historicoAprovacoes||[];
-  t.historicoAprovacoes.push({status:'aprovada',t:agora,pagamentoId:registroAprovacao.pagamentoId});
-  t.historicoAprovacoes=t.historicoAprovacoes.slice(-20);
-  // Comprovante só é necessário até a decisão dos pais.
-  await apagarFotoDepoisDaAprovacao(t,registroAprovacao);
-  // O marcador é salvo antes das atualizações visuais. Se o usuário tocar novamente,
-  // a função retorna sem conceder moedas ou XP em duplicidade.
-  estado.moedas=(Number(estado.moedas)||0)+recompensa;
-  creditoMesada(recompensa);
-  estado.tarefasHojeCount=(Number(estado.tarefasHojeCount)||0)+1;
-  registrarNoRelatorioDiario(1,recompensa);
-  registrarHabilidadeAprovada(t);
-  if(typeof garantirEngajamento==='function'){
-    garantirEngajamento();
-    estado.missaoFamilia.progresso=Math.min(Number(estado.missaoFamilia.alvo)||20,(Number(estado.missaoFamilia.progresso)||0)+1);
-    estado.eventoSemanalProgresso=(Number(estado.eventoSemanalProgresso)||0)+1;
-  }
-  idTarefaRecemAprovada=id;
-  if(estado.tarefasHojeCount===1)enfileirarRecompensaCrianca({tipo:'bau',data:hoje});
-  const liberouOfensiva=registrarConclusaoDoDia();
-  if(liberouOfensiva){
-    const s=estado.streak;
-    if(s>0&&s%7===0&&(estado.ultimoStreakPremiado||0)<s){
-      setTimeout(()=>abrirBauSemanal(s),600);
-    }
-  }
-  const nivelAntes=obterDadosPetAtual().nivel;
-  ganharXP(xp);
-  if(obterDadosPetAtual().nivel===nivelAntes)playSound('moedas');
-  estado.avisosMissao=Array.isArray(estado.avisosMissao)?estado.avisosMissao:[];
-  estado.avisosMissao.push(t.texto);
-  estado.avisosMissao=estado.avisosMissao.slice(-10);
-  marcarConquistas();
-  registrarLogAtividade(`Tarefa aprovada: ${t.texto} (+${recompensa}🪙)`);
-
-  // Só confirma no painel depois que a tarefa e as recompensas foram gravadas.
-  const sincronizacaoDisponivel=sincronizacaoNuvemAtiva&&dbFirebase&&navigator.onLine&&!cargaNuvemPendente;
-  let gravouNaNuvem=false;
-  if(sincronizacaoDisponivel){
-    try{
-      const [tarefaGravada,estadoGravado]=await Promise.all([
-        persistirTarefaIndividualV2(t),
-        salvar()
-      ]);
-      gravouNaNuvem=Boolean(tarefaGravada&&estadoGravado);
-    }catch(error){
-      console.warn('Falha ao persistir aprovação e recompensas:',error);
-      marcarFilaSync(true);
-    }
-  }else{
-    await salvar();
-  }
-
-  if(gravouNaNuvem||!sincronizacaoDisponivel){
-    mostrarToast('✅ Aprovada! A criança verá suas recompensas ao entrar.');
-    if(gravouNaNuvem)enfileirarPushFamilia('✅ Missão aprovada',`“${t.texto}” foi aprovada! Você ganhou ${recompensa} moedas e ${xp} XP. 🎉`,{
-      tag:`rotinapet-aprovacao-${id}`,onlyPerfil:'crianca',targetChildId:estado.criancaAtivaId
-    });
-  }else{
-    mostrarToast('⚠️ Aprovada neste aparelho; a sincronização ainda não confirmou.');
-  }
-  renderizarPainelPais();
-  atualizarTela();
-  return gravouNaNuvem||!sincronizacaoDisponivel;
 }
 function ativarPausa(){
   const dias=Math.max(1,Math.min(30,parseInt(document.getElementById('input-dias-pausa').value)||3));
@@ -4423,16 +4554,13 @@ function creditoMesada(moedas){
   if(estado.mesadaAtiva===false)return;
   estado.dinheiroAcumulado=(Number(estado.dinheiroAcumulado)||0)+Number(moedas)*(Number(estado.taxaCambio)||.01);
 }
-function sacarDinheiro(){
+async function sacarDinheiro(){
   if(estado.mesadaAtiva===false)return;
   const v=Number(estado.dinheiroAcumulado)||0;
   if(v<=0)return mostrarAviso('💰','Sem saldo','Ainda não há saldo disponível.');
-  mostrarConfirmacao(`Registrar pagamento de R$ ${v.toFixed(2).replace('.',',')}?`,()=>{
-    estado.totalSacado=(estado.totalSacado||0)+v;
-    estado.dinheiroAcumulado=0;
-    salvar();
-    renderizarPainelPais();
-    atualizarTela();
+  mostrarConfirmacao(`Registrar pagamento de R$ ${v.toFixed(2).replace('.',',')}?`,async()=>{
+    const result=await executarEconomiaPais('withdraw');if(!result)return;
+    renderizarPainelPais();atualizarTela();
     mostrarAviso('💸','Pagamento registrado','O saldo disponível foi zerado.');
   });
 }
@@ -4849,36 +4977,11 @@ function renderizarHabilidades(){
 }
 function contarFeitas(){return estado.tarefas.filter(t=>statusTarefaAtual(t)==='aprovada').length}
 function marcarConquistas(){
+  // As conquistas e seus prêmios são calculados no servidor junto com
+  // aprovação de tarefas, minijogos e operações da economia.
+  // O cliente apenas apresenta o estado confirmado recebido da nuvem.
   estado.conquistas=estado.conquistas||{};
-  let nova=false;
-  const checar=(id,cond)=>{
-    if(!estado.conquistas[id]&&cond){
-      estado.conquistas[id]=true;
-      nova=true;
-      const c=CONQUISTAS.find(x=>x[0]===id);
-      const premio=Number(c[4])||0;
-      estado.moedas=(estado.moedas||0)+premio;
-      mostrarAviso(c[1],'🏆 Nova Conquista!',`${c[2]} +${premio} moedas`);
-      ganharXP(30);
-    }
-  };
-  checar('primeira',contarFeitas()>=1);
-  checar('diaCheio',(estado.tarefasHojeCount||0)>=5);
-  checar('mestreMath',(estado.desafiosMathAcertos||0)>=10);
-  checar('cem',estado.moedas>=100);
-  checar('streak7',(estado.streak||0)>=7);
-  checar('nivel10',nivelJogador()>=10);
-  checar('pet5',nivelJogador()>=15);
-  checar('tarefas10',contarFeitas()>=10);
-  checar('acessorio',(estado.acessorios?.comprados||[]).length>=1);
-  checar('objeto',(estado.acessorios?.comprados||[]).some(id=>OBJETOS_PET.some(o=>o.id===id)));
-  checar('streak30',(estado.streak||0)>=30);
-  salvar();
   renderizarConquistas();
-  if(nova){
-    somConquista();
-    dispararConfetes();
-  }
 }
 function renderizarHeatmap(){
   const g=document.getElementById('grid-heatmap');
@@ -4967,58 +5070,86 @@ function atualizarEstatisticas(){
   if(document.getElementById('stat-ofensiva-pais'))document.getElementById('stat-ofensiva-pais').textContent=estado.streak||0;
   document.getElementById('stat-conquistas').textContent=CONQUISTAS.filter(x=>estado.conquistas?.[x[0]]).length;
 }
-function recompensarMiniJogo(moedas,xp,msg){
-  estado.moedas+=moedas;
-  registrarNoRelatorioDiario(0,moedas);
-  ganharXP(xp);
-  dispararConfetes();
-  mostrarToast(`🎉 ${msg} +${moedas} 🪙 +${xp} XP`);
-  marcarConquistas();
+let sessaoMinijogoAtual=null;
+async function recompensarMiniJogo(gameType,msg,answer){
+  if(acessoFamiliar?.role!=='child'||!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente||!sessaoMinijogoAtual||sessaoMinijogoAtual.gameType!==gameType){
+    mostrarToast('📶 Não foi possível validar esta partida. Inicie outra conectado à internet.');
+    return false;
+  }
+  try{
+    const callable=firebase.app().functions('us-central1').httpsCallable('registrarRecompensaMinijogo');
+    const resposta=await callable({childId:acessoFamiliar.childId,gameType,sessionId:sessaoMinijogoAtual.sessionId,answer});
+    sessaoMinijogoAtual=null;
+    const envelopeSnap=await dbFirebase.ref(caminhoDadosCriancaVinculada()).once('value');
+    const envelope=envelopeSnap.val();
+    if(!envelope?.dados)throw new Error('A recompensa foi registrada, mas os dados não puderam ser atualizados. Reabra o app.');
+    aplicarEnvelopeDadosCrianca(envelope);
+    salvarLocalmente();
+    atualizarTela();
+    if(resposta?.data?.status==='already-claimed'){
+      mostrarToast('ℹ️ A recompensa deste minijogo já foi resgatada hoje.');
+      return false;
+    }
+    const coins=Number(resposta?.data?.coins)||0,xp=Number(resposta?.data?.xp)||0;
+    dispararConfetes();
+    mostrarToast(`🎉 ${msg} +${coins} 🪙 +${xp} XP`);
+    return true;
+  }catch(error){
+    console.error('Falha ao resgatar recompensa do minijogo:',error);
+    mostrarToast('⚠️ Não foi possível confirmar a partida na nuvem. Inicie outra partida e tente novamente.');
+    sessaoMinijogoAtual=null;
+    return false;
+  }
 }
 const TIPOS_JOGO_DESAFIO=['matematica','memoria','reacao','estrelas'];
 function jogosLiberadosHoje(){
   return tarefasDeHoje().some(t=>['aguardando_aprovacao','aprovada'].includes(statusTarefaAtual(t)));
 }
-function abrirDesafio(){
+async function abrirDesafio(){
   document.getElementById('area-jogo-matematica').classList.add('hidden');
   document.getElementById('area-jogo-memoria').classList.add('hidden');
   document.getElementById('area-jogo-reacao').classList.add('hidden');
   document.getElementById('area-jogo-estrelas').classList.add('hidden');
   if(!jogosLiberadosHoje()){mostrarToast('🔒 Envie uma missão para análise para liberar os jogos!');return;}
+  if(acessoFamiliar?.role!=='child'||!navigator.onLine){mostrarToast('📶 Conecte-se à internet para iniciar um minijogo.');return;}
   const tipo=TIPOS_JOGO_DESAFIO[Math.floor(Math.random()*TIPOS_JOGO_DESAFIO.length)];
-  if(tipo==='matematica'){
-    document.getElementById('titulo-desafio').textContent='🧮 Desafio Matemático';
-    document.getElementById('desc-desafio').textContent='Acertou? +1 🪙 e +1 XP';
-    document.getElementById('area-jogo-matematica').classList.remove('hidden');
-    abrirDesafioMatematica();
-  }else if(tipo==='memoria'){
-    document.getElementById('titulo-desafio').textContent='🧠 Sequência da Memória';
-    document.getElementById('desc-desafio').textContent='Acertou tudo? +2 🪙 e +2 XP';
-    document.getElementById('area-jogo-memoria').classList.remove('hidden');
-    iniciarJogoMemoria();
-  }else if(tipo==='reacao'){
-    document.getElementById('titulo-desafio').textContent='⚡ Reação Rápida';
-    document.getElementById('desc-desafio').textContent='Acertou rápido? +1 🪙 e +1 XP';
-    document.getElementById('area-jogo-reacao').classList.remove('hidden');
-    iniciarJogoReacao();
-  }else{
-    document.getElementById('titulo-desafio').textContent='⭐ Caça às Estrelas';
-    document.getElementById('desc-desafio').textContent='Pegue as estrelas! +3 🪙 e +3 XP';
-    document.getElementById('area-jogo-estrelas').classList.remove('hidden');
-    iniciarJogoEstrelas();
+  try{
+    const iniciar=firebase.app().functions('us-central1').httpsCallable('iniciarMinijogo');
+    const resposta=await iniciar({childId:acessoFamiliar.childId,gameType:tipo});
+    sessaoMinijogoAtual={sessionId:resposta.data.sessionId,gameType:tipo,challenge:resposta.data.challenge};
+    const desafio=resposta.data.challenge;
+    if(tipo==='matematica'){
+      document.getElementById('titulo-desafio').textContent='🧮 Desafio Matemático';
+      document.getElementById('desc-desafio').textContent='Resolva a conta para ganhar +1 🪙 e +1 XP';
+      document.getElementById('area-jogo-matematica').classList.remove('hidden');
+      abrirDesafioMatematica(desafio);
+    }else if(tipo==='memoria'){
+      document.getElementById('titulo-desafio').textContent='🧠 Sequência da Memória';
+      document.getElementById('desc-desafio').textContent='Repita a sequência para ganhar +2 🪙 e +2 XP';
+      document.getElementById('area-jogo-memoria').classList.remove('hidden');
+      iniciarJogoMemoria(desafio);
+    }else if(tipo==='reacao'){
+      document.getElementById('titulo-desafio').textContent='⚡ Reação Rápida';
+      document.getElementById('desc-desafio').textContent='Encontre o item indicado para ganhar +1 🪙 e +1 XP';
+      document.getElementById('area-jogo-reacao').classList.remove('hidden');
+      iniciarJogoReacao(desafio);
+    }else{
+      document.getElementById('titulo-desafio').textContent='⭐ Caça às Estrelas';
+      document.getElementById('desc-desafio').textContent='Siga a sequência de estrelas para ganhar +3 🪙 e +3 XP';
+      document.getElementById('area-jogo-estrelas').classList.remove('hidden');
+      iniciarJogoEstrelas(desafio);
+    }
+    abrirModal('modal-desafio');
+  }catch(error){
+    console.error('Não foi possível iniciar minijogo:',error);
+    sessaoMinijogoAtual=null;
+    mostrarToast('⚠️ Não foi possível iniciar o jogo. Verifique a conexão e tente novamente.');
   }
-  abrirModal('modal-desafio');
 }
 let contaCorreta=0;
-function abrirDesafioMatematica(){
-  const idade=idadeEfetivaJogos();
-  let a,b,op;
-  if(idade<=5){a=1+Math.floor(Math.random()*5);b=1+Math.floor(Math.random()*5);op='+'}
-  else if(idade<=7){a=1+Math.floor(Math.random()*10);b=1+Math.floor(Math.random()*10);op=Math.random()>.5?'+':'-';if(op==='-'&&b>a)[a,b]=[b,a]}
-  else if(idade<=9){const r=Math.random();if(r<.4){a=5+Math.floor(Math.random()*20);b=5+Math.floor(Math.random()*20);op='+'}else if(r<.7){a=5+Math.floor(Math.random()*25);b=1+Math.floor(Math.random()*20);if(b>a)[a,b]=[b,a];op='-'}else{a=2+Math.floor(Math.random()*6);b=2+Math.floor(Math.random()*6);op='×'}}
-  else{b=2+Math.floor(Math.random()*8);const q=2+Math.floor(Math.random()*8);a=b*q;op='÷'}
-  contaCorreta=op==='+'?a+b:op==='-'?a-b:op==='×'?a*b:a/b;
-  document.getElementById('conta-math').textContent=`${a} ${op} ${b} = ?`;
+function abrirDesafioMatematica(desafio){
+  contaCorreta=desafio.a+desafio.b;
+  document.getElementById('conta-math').textContent=`${desafio.a} ${desafio.op} ${desafio.b} = ?`;
   const opts=[contaCorreta];
   while(opts.length<4){const f=Math.max(0,contaCorreta+(Math.floor(Math.random()*7)-3));if(!opts.includes(f))opts.push(f)}
   opts.sort(()=>Math.random()-.5);
@@ -5028,17 +5159,14 @@ function abrirDesafioMatematica(){
 }
 function testarMath(v){
   if(v===contaCorreta){
-    estado.desafiosMathAcertos=(estado.desafiosMathAcertos||0)+1;
     fecharModal('modal-desafio');
-    recompensarMiniJogo(1,1,'Acertou!');
+    recompensarMiniJogo('matematica','Acertou!',v);
   }else mostrarToast('❌ Tente novamente!');
 }
 const EMOJIS_MEMORIA=['🐱','🐶','🐐','🐔'];
 let sequenciaMemoria=[],progressoMemoria=0,memoriaTravada=true;
-function iniciarJogoMemoria(){
-  const idade=idadeEfetivaJogos();
-  const tamanho=idade<=6?3:idade<=9?4:5;
-  sequenciaMemoria=Array.from({length:tamanho},()=>Math.floor(Math.random()*4));
+function iniciarJogoMemoria(desafio){
+  sequenciaMemoria=desafio.sequence.slice();
   progressoMemoria=0;
   memoriaTravada=true;
   const grid=document.getElementById('memoria-grid');
@@ -5088,7 +5216,7 @@ function tocarTileMemoria(i){
     if(progressoMemoria>=sequenciaMemoria.length){
       memoriaTravada=true;
       fecharModal('modal-desafio');
-      recompensarMiniJogo(2,2,'Memória incrível!');
+      recompensarMiniJogo('memoria','Memória incrível!',sequenciaMemoria.slice());
     }
   }else{
     memoriaTravada=true;
@@ -5096,25 +5224,23 @@ function tocarTileMemoria(i){
     setTimeout(()=>tile.classList.remove('errado'),400);
     mostrarToast('❌ Ops! Vamos tentar de novo.');
     setTimeout(()=>{
-      if(document.getElementById('modal-desafio')?.classList.contains('mostrar'))iniciarJogoMemoria();
+      if(document.getElementById('modal-desafio')?.classList.contains('mostrar'))iniciarJogoMemoria(sessaoMinijogoAtual?.challenge);
     },900);
   }
 }
 const EMOJIS_REACAO=['🍎','🍌','🍇','🍊','🍉','🍓','🥕','🍒'];
 let reacaoAlvoIndex=-1,reacaoTimer=null;
-function iniciarJogoReacao(){
-  const idade=idadeEfetivaJogos();
-  const qtd=idade<=6?4:idade<=9?6:8;
-  const escolhidos=[...EMOJIS_REACAO].sort(()=>Math.random()-.5).slice(0,qtd);
-  reacaoAlvoIndex=Math.floor(Math.random()*qtd);
-  document.getElementById('reacao-alvo-nome').textContent=escolhidos[reacaoAlvoIndex];
+function iniciarJogoReacao(desafio){
+  const escolhidos=desafio.choices.slice();
+  reacaoAlvoIndex=escolhidos.indexOf(desafio.target);
+  document.getElementById('reacao-alvo-nome').textContent=desafio.target;
   const grid=document.getElementById('reacao-grid');
   grid.innerHTML='';
   escolhidos.forEach((emoji,i)=>{
     const btn=document.createElement('button');
     btn.className='jogo-tile';
     btn.textContent=emoji;
-    btn.onclick=()=>testarReacao(i===reacaoAlvoIndex);
+    btn.onclick=()=>testarReacao(i);
     grid.appendChild(btn);
   });
   clearTimeout(reacaoTimer);
@@ -5122,51 +5248,52 @@ function iniciarJogoReacao(){
     if(document.getElementById('modal-desafio')?.classList.contains('mostrar')){
       mostrarToast('⏰ Tempo esgotado!');
       fecharModal('modal-desafio');
+      sessaoMinijogoAtual=null;
     }
-  },(idade<=6?8000:idade<=9?6500:5000));
+  },6000);
 }
-function testarReacao(acertou){
+function testarReacao(indice){
   clearTimeout(reacaoTimer);
   fecharModal('modal-desafio');
-  if(acertou)recompensarMiniJogo(1,1,'Reflexo rápido!');
-  else mostrarToast('❌ Não era esse! Tente de novo.');
+  if(indice===reacaoAlvoIndex)recompensarMiniJogo('reacao','Reflexo rápido!',indice);
+  else{sessaoMinijogoAtual=null;mostrarToast('❌ Não era esse! Tente de novo.');}
 }
 let estrelasPegas=0,estrelaTimer=null;
-function iniciarJogoEstrelas(){
+function iniciarJogoEstrelas(desafio){
   clearTimeout(estrelaTimer);
   estrelasPegas=0;
-  const idade=idadeEfetivaJogos(),alvo=idade<=6?3:idade<=9?4:5,tempo=idade<=6?18:idade<=9?15:12;
   const area=document.getElementById('estrelas-area'),status=document.getElementById('estrelas-status');
   if(!area||!status)return;
   area.replaceChildren();
-  status.textContent=`Pegue ${alvo} estrelas em ${tempo} segundos!`;
-  const colocar=()=>{
+  const sequencia=desafio.sequence.slice(),selecionados=[];
+  status.textContent='Toque nas estrelas na ordem apresentada: '+sequencia.map(n=>n+1).join(' · ');
+  const grid=document.createElement('div');
+  grid.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(48px,1fr));gap:10px;width:100%;max-width:260px;margin:12px auto';
+  for(let i=0;i<9;i++){
     const b=document.createElement('button');
-    b.type='button';
-    b.textContent='⭐';
-    b.setAttribute('aria-label','Pegar estrela');
-    b.style.cssText=`position:absolute;left:${5+Math.random()*78}%;top:${5+Math.random()*70}%;width:46px;height:46px;font-size:30px;line-height:1;background:transparent;border:0;cursor:pointer;z-index:2;touch-action:manipulation`;
+    b.type='button';b.textContent='⭐';b.className='jogo-tile';
     b.onclick=()=>{
-      b.remove();
-      estrelasPegas++;
-      status.textContent=`⭐ ${estrelasPegas}/${alvo} estrelas`;
-      if(estrelasPegas>=alvo){
-        clearTimeout(estrelaTimer);
+      if(b.disabled)return;
+      if(i!==sequencia[selecionados.length]){
+        selecionados.length=0;
+        grid.querySelectorAll('button').forEach(btn=>btn.disabled=false);
+        status.textContent='❌ Essa não era a próxima estrela. Tente a sequência novamente!';
+        return;
+      }
+      b.disabled=true;selecionados.push(i);
+      if(selecionados.length===sequencia.length){
         fecharModal('modal-desafio');
-        recompensarMiniJogo(3,3,'Caça às estrelas!');
+        recompensarMiniJogo('estrelas','Caça às estrelas!',selecionados.slice());
         renderizarColecao();
-      }else colocar();
+      }else status.textContent='⭐ '+selecionados.length+'/'+sequencia.length+' estrelas';
     };
-    area.appendChild(b);
-  };
-  // A primeira estrela é criada antes da abertura do modal.
-  colocar();
-  estrelaTimer=setTimeout(()=>{
-    if(estrelasPegas<alvo && document.getElementById('modal-desafio')?.classList.contains('mostrar')){
-      fecharModal('modal-desafio');
-      mostrarToast('⏰ As estrelas escaparam. Tente novamente!');
-    }
-  },tempo*1000);
+    grid.appendChild(b);
+  }
+  area.appendChild(grid);
+  const ordem=document.createElement('div');
+  ordem.textContent=sequencia.map(n=>'⭐ '+(n+1)).join('  ');
+  ordem.style.cssText='text-align:center;margin:8px 0;font-weight:700';
+  area.prepend(ordem);
 }
 function abrirLojaFundos(){
   window.verificarMarcosGestos?.();
@@ -5196,20 +5323,17 @@ function renderizarPalcosPet(){
     grid.appendChild(botao);
   });
 }
-function selecionarOuComprarPalco(p){
+async function selecionarOuComprarPalco(p){
   const comprados=Array.isArray(estado.palcosComprados)?estado.palcosComprados:['cristal'];
   if(p.preco===0||comprados.includes(p.id)){
-    estado.palcoAtual=p.id;
-    salvar();aplicarPalcoPet();renderizarPalcosPet();
+    estado.palcoAtual=p.id;salvar();aplicarPalcoPet();renderizarPalcosPet();
     return mostrarToast(`✨ Palco ${p.nome} aplicado!`);
   }
   if(estado.moedas<p.preco)return mostrarToast(`🪙 Faltam ${p.preco-estado.moedas} moedas.`);
-  mostrarConfirmacao(`Comprar o palco ${p.nome} por ${p.preco} moedas?`,()=>{
-    if((estado.palcosComprados||[]).includes(p.id)||estado.moedas<p.preco)return;
-    estado.moedas-=p.preco;
-    estado.palcosComprados=[...comprados,p.id];
-    estado.palcoAtual=p.id;
-    salvar();atualizarTela();renderizarPalcosPet();
+  mostrarConfirmacao(`Comprar o palco ${p.nome} por ${p.preco} moedas?`,async()=>{
+    const result=await executarResgateEconomia('comprar',{itemType:'palco',itemId:p.id});
+    if(!result||result.status==='already-claimed')return;
+    aplicarPalcoPet();renderizarPalcosPet();atualizarTela();
     mostrarToast(`✨ Palco ${p.nome} desbloqueado!`);
   });
 }
@@ -5249,24 +5373,17 @@ function renderizarTemasInterface(){
     grid.appendChild(botao);
   });
 }
-function selecionarOuComprarFundo(f){
-  if(f.preco===0 && !estado.fundosComprados.includes(f.id))estado.fundosComprados.push(f.id);
+async function selecionarOuComprarFundo(f){
+  if(f.preco===0&&!estado.fundosComprados.includes(f.id))estado.fundosComprados.push(f.id);
   if(estado.fundosComprados.includes(f.id)){
-    estado.fundoAtual=f.id;
-    salvar();
-    aplicarFundoTela(f.id);
-    renderizarGridFundos();
+    estado.fundoAtual=f.id;salvar();aplicarFundoTela(f.id);renderizarGridFundos();
     return mostrarToast(`🎨 ${f.nome} aplicado!`);
   }
   if(estado.moedas<f.preco)return mostrarToast(`🪙 Faltam ${f.preco-estado.moedas} moedas.`);
-  mostrarConfirmacao(`Comprar "${f.nome}" por ${f.preco} moedas?`,()=>{
-    estado.moedas-=f.preco;
-    estado.fundosComprados.push(f.id);
-    estado.fundoAtual=f.id;
-    salvar();
-    atualizarTela();
-    renderizarGridFundos();
-    dispararConfetes();
+  mostrarConfirmacao(`Comprar "${f.nome}" por ${f.preco} moedas?`,async()=>{
+    const result=await executarResgateEconomia('comprar',{itemType:'fundo',itemId:f.id});
+    if(!result||result.status==='already-claimed')return;
+    aplicarFundoTela(f.id);atualizarTela();renderizarGridFundos();dispararConfetes();
     mostrarToast('🎉 Fundo desbloqueado!');
   });
 }
@@ -5408,30 +5525,41 @@ function resgatarRecompensa(id){
   const solicitacao={id:Date.now()+Math.floor(Math.random()*1000),recompensaId:r.id,texto:r.texto,custo:Number(r.custo)||0,tipo:r.tipo||'premio',minutos:Number(r.minutos)||0,status:'pendente',data:hojeLocal(),dataHora:Date.now()};
   estado.solicitacoesPremios.push(solicitacao);salvar();atualizarTela();renderizarSolicitacoesPremiosPais();
 }
-function aprovarSolicitacaoPremio(id){
-  const s=(estado.solicitacoesPremios||[]).find(x=>x.id===id);
+async function executarEconomiaPais(action,requestId){
+  if(acessoFamiliar?.role!=='parent'||!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente){
+    mostrarToast('📶 Conecte o painel dos responsáveis à internet para confirmar esta operação.');return null;
+  }
+  const childId=String(estado.criancaAtivaId||'');
+  try{
+    const callable=firebase.app().functions('us-central1').httpsCallable('executarEconomiaPais');
+    const resposta=await callable({childId,action,requestId});
+    const snap=await dbFirebase.ref('rotinapet/familias/'+codigoFamilia+'/filhos/'+childId+'/dados').once('value');
+    const dados=snap.val()?.dados;if(!dados||typeof dados!=='object')throw new Error('Operação registrada, mas os dados não foram atualizados.');
+    aplicarDadosCrianca(dados);estado.criancasDados=estado.criancasDados||{};estado.criancasDados[childId]=JSON.parse(JSON.stringify(dados));
+    salvarLocalmente();atualizarTela();
+    return resposta?.data||{status:'completed'};
+  }catch(error){
+    console.error('Falha na operação econômica dos responsáveis:',action,error);
+    mostrarToast('⚠️ Não foi possível confirmar a operação na nuvem. Atualize o painel e tente novamente.');
+    return null;
+  }
+}
+async function aprovarSolicitacaoPremio(id){
+  const s=(estado.solicitacoesPremios||[]).find(x=>String(x.id)===String(id));
   if(!s||s.status!=='pendente')return;
-  const sonho=s.sonhoId?(estado.sonhos||[]).find(x=>String(x.id)===String(s.sonhoId)):null;
-  if(s.sonhoId&&(!sonho||sonho.status!=='precificado'))return mostrarToast('⚠️ Este sonho não está mais disponível.');
-  if((Number(estado.moedas)||0)<(Number(s.custo)||0)){mostrarToast('⚠️ Saldo insuficiente.');return;}
-  estado.moedas-=Number(s.custo)||0;s.status='aprovado';s.aprovadoEm=Date.now();s.mensagem='Pedido aprovado pelos pais.';
-  if(sonho){sonho.status='realizado';sonho.realizadoEm=Date.now();}
+  const result=await executarEconomiaPais('approve',id);if(!result)return;
   registrarLogAtividade(`Pedido aprovado: ${s.texto} (−${Number(s.custo)||0}🪙)`);
-  salvar();atualizarTela();renderizarPainelPais();renderizarLojaRecompensas();
+  renderizarPainelPais();renderizarLojaRecompensas();
   const r=(estado.recompensas||[]).find(x=>x.id===s.recompensaId);
   if((s.tipo==='timer'||r?.tipo==='timer')&&s.minutos){iniciarTimerTela(s.minutos);}
-  else{dispararConfetes();somConquista();mostrarAviso(sonho?'💭':'🎁',sonho?'Sonho realizado!':'Prêmio aprovado!',sonho?`Combinado realizado: ${s.texto}`:`Liberado: ${s.texto}`);}
+  else{dispararConfetes();somConquista();mostrarAviso(s.sonhoId?'💭':'🎁',s.sonhoId?'Sonho realizado!':'Prêmio aprovado!',s.sonhoId?`Combinado realizado: ${s.texto}`:`Liberado: ${s.texto}`);}
 }
-function recusarSolicitacaoPremio(id){
-  const s=(estado.solicitacoesPremios||[]).find(x=>x.id===id);
+async function recusarSolicitacaoPremio(id){
+  const s=(estado.solicitacoesPremios||[]).find(x=>String(x.id)===String(id));
   if(!s||s.status!=='pendente')return;
-  s.status='recusado';
-  s.recusadoEm=Date.now();
-  s.mensagem='Converse com os pais para combinar outra recompensa.';
+  const result=await executarEconomiaPais('reject',id);if(!result)return;
   registrarLogAtividade(`Prêmio recusado: ${s.texto}`);
-  salvar();
-  renderizarPainelPais();
-  renderizarLojaRecompensas();
+  renderizarPainelPais();renderizarLojaRecompensas();
   mostrarToast('💬 Solicitação recusada. Converse com a criança.');
 }
 function adicionarPremioPais(){mostrarToast('💭 Agora a criança cria um sonho e os pais definem o valor em PetCoins.');}
@@ -5902,6 +6030,7 @@ setInterval(()=>{
 try{
   if(window.firebase){
     firebase.initializeApp(firebaseConfig);
+    ativarAppCheckFirebase();
     const authFirebase=firebase.auth();
     // Garante que a sessão (inclusive a conta dos pais) seja persistida no aparelho
     // antes de observar o estado de autenticação e decidir se precisa criar sessão anônima.

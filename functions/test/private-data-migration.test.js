@@ -4,33 +4,51 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { migrarSegredos } = require('../scripts/migrate-private-parent-data');
 
-test('move segredos para o nó privado e os remove do estado compartilhado', async () => {
-  const values = new Map([
-    ['rotinapet/familias/casa_principal/estado', { tarefas: [], pinHash: 'hash', emailsRecuperacao: ['pai@example.com'], pinPersonalizado: true }],
-    ['rotinapet/familias/casa_principal/pais/segredos', {}]
-  ]);
-  const database = {
-    ref(path = '') {
+function harness(entries) {
+  const values = new Map(entries);
+  return {
+    values,
+    ref(path) {
       return {
-        once: async () => ({ val: () => values.get(path) || null }),
-        update: async updates => { for (const [key, value] of Object.entries(updates)) { const cut = key.lastIndexOf('/'); const parent = key.slice(0, cut); const leaf = key.slice(cut + 1); const object = { ...(values.get(parent) || {}) }; if (value === null) delete object[leaf]; else object[leaf] = value; values.set(parent, object); } }
+        async once() { const value = values.get(path); return { val: () => value ?? null }; },
+        async transaction(update) {
+          const current = values.get(path) ?? null;
+          const next = update(current);
+          if (next === undefined) return { committed: false, snapshot: { val: () => current } };
+          values.set(path, next);
+          return { committed: true, snapshot: { val: () => next } };
+        }
       };
     }
   };
-  const result = await migrarSegredos(database, 'casa_principal');
-  assert.equal(values.has('rotinapet/familias/casa_principal/estado/pinHash'), false);
-  assert.equal(values.get('rotinapet/familias/casa_principal/pais/segredos').pinHash, 'hash');
-  assert.deepEqual(values.get('rotinapet/familias/casa_principal/pais/segredos').emailsRecuperacao, ['pai@example.com']);
-  assert.equal(result.removed, 3);
+}
+
+test('moves private fields to the protected node and removes them from shared state', async () => {
+  const family = 'casa_principal';
+  const statePath = `rotinapet/familias/${family}/estado`;
+  const secretsPath = `rotinapet/familias/${family}/pais/segredos`;
+  const db = harness([
+    [statePath, { tarefas: [], pinHash: 'hash', emailsRecuperacao: ['responsavel@example.com'], pinPersonalizado: true, consentimentoResponsavel: { versao: 1 } }],
+    [secretsPath, {}]
+  ]);
+  const result = await migrarSegredos(db, family);
+  assert.equal(db.values.get(statePath).pinHash, undefined);
+  assert.equal(db.values.get(statePath).consentimentoResponsavel, undefined);
+  assert.equal(db.values.get(secretsPath).pinHash, 'hash');
+  assert.deepEqual(db.values.get(secretsPath).emailsRecuperacao, ['responsavel@example.com']);
+  assert.deepEqual(db.values.get(secretsPath).consentimentoResponsavel, { versao: 1 });
+  assert.equal(result.removed, 4);
 });
 
-test('migração preserva segredo que já estava no nó privado', async () => {
-  const values = new Map([
-    ['rotinapet/familias/vitor/estado', { pinHash: 'antigo' }],
-    ['rotinapet/familias/vitor/pais/segredos', { pinHash: 'novo' }]
+test('does not delete a legacy secret when the private node already contains a different value', async () => {
+  const family = 'vitor';
+  const statePath = `rotinapet/familias/${family}/estado`;
+  const secretsPath = `rotinapet/familias/${family}/pais/segredos`;
+  const db = harness([
+    [statePath, { pinHash: 'antigo' }],
+    [secretsPath, { pinHash: 'novo' }]
   ]);
-  const database = { ref(path = '') { return { once: async () => ({ val: () => values.get(path) || null }), update: async updates => { for (const [key, value] of Object.entries(updates)) { if (value === null) values.delete(key); else values.set(key, value); } } }; } };
-  await migrarSegredos(database, 'vitor');
-  assert.equal(values.get('rotinapet/familias/vitor/pais/segredos').pinHash, 'novo');
-  assert.equal(values.has('rotinapet/familias/vitor/estado/pinHash'), false);
+  await assert.rejects(migrarSegredos(db, family), /valores diferentes/);
+  assert.equal(db.values.get(secretsPath).pinHash, 'novo');
+  assert.equal(db.values.get(statePath).pinHash, 'antigo');
 });

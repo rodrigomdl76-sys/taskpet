@@ -1,0 +1,179 @@
+'use strict';
+
+const CHILD_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const ACHIEVEMENTS = [['primeira',10],['diaCheio',25],['mestreMath',30],['cem',30],['streak7',50],['nivel10',60],['pet5',80],['tarefas10',45],['acessorio',20],['objeto',35],['streak30',100]];
+const SKILLS = new Set(['organizacao','leitura','natureza']);
+const OBJECT_IDS = new Set(['obj_bola','obj_caixas','obj_planta','obj_livro','obj_varinha','obj_balao','obj_cama','obj_bebedouro','obj_osso','obj_peixe','obj_pipa','obj_brinquedos','obj_microfone','obj_medalha']);
+
+function safeKey(id) {
+  return String(id ?? '').replaceAll('.', '_').replaceAll('#', '_').replaceAll('$', '_').replaceAll('[', '_').replaceAll(']', '_').replaceAll('/', '_').slice(0, 80);
+}
+function append(array, value, limit) { return [...(Array.isArray(array) ? array : []), value].slice(-limit); }
+function dayOfWeek(day) { return new Date(day + 'T12:00:00Z').getUTCDay(); }
+function daysOf(task) {
+  const names = {dom:0,domingo:0,seg:1,segunda:1,'segunda-feira':1,ter:2,terça:2,'terça-feira':2,qua:3,quarta:3,qui:4,quinta:4,sex:5,sexta:5,sab:6,sáb:6,sabado:6,'sábado':6};
+  const raw = task?.dias;
+  if (raw == null || raw === '') return [];
+  return (Array.isArray(raw) ? raw : [raw]).map(v => {
+    if (typeof v === 'number') return v;
+    const s = String(v).trim().toLowerCase();
+    return Object.prototype.hasOwnProperty.call(names, s) ? names[s] : Number(s);
+  }).filter(n => Number.isInteger(n) && n >= 0 && n <= 6);
+}
+function eligibleToday(task, day) {
+  if (!task || task.ativo === false || (task.dataSugerida && task.dataSugerida !== day)) return false;
+  const days = daysOf(task);
+  return !days.length || days.includes(dayOfWeek(day));
+}
+function statusOn(task, day) {
+  const records = task?.registros;
+  // Em tarefas recorrentes, o status global é apenas legado; um dia sem registro
+  // próprio começa pendente e não herda a aprovação de um dia anterior.
+  if (records && typeof records === 'object' && Object.keys(records).length) {
+    return records[day]?.status || 'pendente';
+  }
+  return task?.status || 'pendente';
+}
+function addXp(data, amount) {
+  const petId = data.petAtual || 'gato';
+  data.pets = { ...(data.pets || {}) };
+  const pet = { ...(data.pets[petId] || {nivel:1,xp:0}) };
+  pet.nivel = Math.max(1, Number(pet.nivel) || 1);
+  pet.xp = Math.max(0, Number(pet.xp) || 0) + Math.max(0, Number(amount) || 0);
+  while (pet.xp >= 100) { pet.xp -= 100; pet.nivel += 1; }
+  data.pets[petId] = pet;
+}
+function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanceRate = 0.01}) {
+  if (!current || typeof current !== 'object') return {reason:'missing-child'};
+  const tasks = current.tarefas && typeof current.tarefas === 'object' ? current.tarefas : {};
+  const key = safeKey(taskId);
+  const source = tasks[key];
+  if (!source || typeof source !== 'object' || String(source.id) !== String(taskId)) return {reason:'missing-task'};
+  const task = {...source};
+  const records = {...(task.registros || {})};
+  const record = {...(records[day] || {status:Object.keys(records).length ? 'pendente' : (task.status || 'pendente')})};
+  if (record.pagamentoId || record.recompensaPagaEm) return {alreadyPaid:true};
+  if ((record.status || task.status || 'pendente') !== 'aguardando_aprovacao') return {reason:'not-awaiting'};
+  const reward = Math.max(0, Number(task.recompensa) || 0);
+  const xp = Math.max(0, Number(task.xp) || 20);
+  const paymentId = 'tarefa:' + String(taskId) + ':' + day;
+  record.status = 'aprovada'; record.aprovadaEm = timestamp; record.recompensaPagaEm = timestamp; record.pagamentoId = paymentId;
+  record.historico = append(record.historico, {status:'aprovada',t:timestamp,pagamentoId:paymentId}, 20);
+  records[day] = record;
+  task.status = 'aprovada'; task.registros = records; task.atualizadoEm = timestamp;
+  task.historicoAprovacoes = append(task.historicoAprovacoes, {status:'aprovada',t:timestamp,pagamentoId:paymentId}, 20);
+
+  const envelope = current.dados && typeof current.dados === 'object' ? current.dados : {};
+  const data = envelope.dados && typeof envelope.dados === 'object' ? {...envelope.dados} : {};
+  const taskList = Array.isArray(data.tarefas) ? data.tarefas.slice() : [];
+  const index = taskList.findIndex(item => String(item?.id) === String(task.id));
+  if (index >= 0) taskList[index] = {...taskList[index], ...task, registros:records}; else taskList.push(task);
+  data.tarefas = taskList;
+
+  data.moedas = (Number(data.moedas) || 0) + reward;
+  if (data.mesadaAtiva !== false) data.dinheiroAcumulado = (Number(data.dinheiroAcumulado) || 0) + reward * (Number(allowanceRate) || 0.01);
+  data.tarefasHojeCount = (Number(data.tarefasHojeCount) || 0) + 1;
+  data.registroDiario = {...(data.registroDiario || {})};
+  const daily = {...(data.registroDiario[day] || {tarefas:0,moedas:0})};
+  daily.tarefas = (Number(daily.tarefas) || 0) + 1; daily.moedas = (Number(daily.moedas) || 0) + reward;
+  data.registroDiario[day] = daily;
+  const dates = Object.keys(data.registroDiario).sort();
+  if (dates.length > 60) delete data.registroDiario[dates[0]];
+
+  if (SKILLS.has(task.habilidade)) {
+    data.habilidades = {...(data.habilidades || {})};
+    data.habilidades[task.habilidade] = (Number(data.habilidades[task.habilidade]) || 0) + 1;
+  }
+  data.missaoFamilia = {alvo:20,progresso:0,...(data.missaoFamilia || {})};
+  data.missaoFamilia.progresso = Math.min(Number(data.missaoFamilia.alvo) || 20, (Number(data.missaoFamilia.progresso) || 0) + 1);
+  data.avisosMissao = append(data.avisosMissao, String(task.texto || ''), 10);
+
+  let streakAdvanced = false;
+  const required = taskList.filter(item => item?.tipo === 'obrigatoria' && eligibleToday(item, day));
+  if (required.length && required.every(item => statusOn(item, day) === 'aprovada') && data.ultimoDiaConcluido !== day) {
+    const prev = new Date(day + 'T12:00:00Z'); prev.setUTCDate(prev.getUTCDate()-1);
+    const yesterday = prev.toISOString().slice(0,10);
+    data.streak = (data.ultimoDiaConcluido === yesterday || Boolean(data.pausaAte && day <= data.pausaAte)) ? (Number(data.streak)||0)+1 : 1;
+    data.ultimoDiaConcluido = day;
+    data.historicoConclusoes = {...(data.historicoConclusoes || {}), [day]:true};
+    streakAdvanced = true;
+  }
+  if (data.tarefasHojeCount === 1) data.avisosRecompensas = append(data.avisosRecompensas,{id:'bau-diario:'+day,tipo:'bau',data:day,criadaEm:timestamp},90);
+
+  addXp(data, xp);
+  const approved = taskList.filter(item => statusOn(item, day) === 'aprovada').length;
+  const level = Math.max(1,...Object.values(data.pets || {}).map(p => Number(p?.nivel)||1));
+  const bought = data.acessorios?.comprados || [];
+  const conditions = {
+    primeira:approved>=1, diaCheio:data.tarefasHojeCount>=5, mestreMath:Number(data.desafiosMathAcertos)>=10,
+    cem:Number(data.moedas)>=100, streak7:Number(data.streak)>=7, nivel10:level>=10, pet5:level>=15,
+    tarefas10:approved>=10, acessorio:bought.length>=1, objeto:bought.some(id=>OBJECT_IDS.has(id)), streak30:Number(data.streak)>=30
+  };
+  data.conquistas = {...(data.conquistas || {})};
+  let achievementCoins = 0, achievementXp = 0;
+  for (const [id, coins] of ACHIEVEMENTS) if (!data.conquistas[id] && conditions[id]) {
+    data.conquistas[id] = true; achievementCoins += coins; achievementXp += 30;
+  }
+  data.moedas += achievementCoins;
+  if (achievementXp) addXp(data, achievementXp);
+
+  let weeklyReward = null;
+  const streak = Number(data.streak) || 0;
+  if (streakAdvanced && streak > 0 && streak % 7 === 0 && (Number(data.ultimoStreakPremiado)||0) < streak) {
+    data.moedas += weeklyCoins; addXp(data, 50); data.ultimoStreakPremiado = streak;
+    weeklyReward = {id:'bau-semanal:'+streak,tipo:'semanal',streak,moedas:weeklyCoins,xp:50,criadaEm:timestamp};
+    data.avisosRecompensas = append(data.avisosRecompensas, weeklyReward, 90);
+  }
+  return {
+    root:{...current,tarefas:{...tasks,[key]:task},dados:{...envelope,schemaVersion:1,dados:data,atualizadoEm:timestamp,migradoEm:envelope.migradoEm||null}},
+    result:{status:'approved',childId:null,taskId:String(taskId),day,reward,xp,achievementCoins,achievementXp,streak:Number(data.streak)||0,streakAdvanced,weeklyReward,paymentId},
+    photoPath:record.fotoPath||task.fotoPath||null
+  };
+}
+
+function createTaskApprovalHandler({database,HttpsError,now=()=>Date.now(),random=Math.random}) {
+  return async function approveTask(data, context) {
+    if (!context.auth?.uid) throw new HttpsError('unauthenticated','Faça login antes de aprovar tarefas.');
+    const token = context.auth.token || {};
+    if (token.familyRole !== 'parent' || typeof token.familyId !== 'string' || !token.familyId)
+      throw new HttpsError('permission-denied','Somente um responsável da família pode aprovar tarefas.');
+    const {childId,taskId,day} = data || {};
+    if (typeof childId !== 'string' || !CHILD_ID.test(childId) ||
+        !['string','number'].includes(typeof taskId) || !String(taskId).trim() || String(taskId).length>80 ||
+        typeof day !== 'string' || !DAY.test(day) || Number.isNaN(Date.parse(day+'T12:00:00Z')))
+      throw new HttpsError('invalid-argument','Perfil, tarefa ou data inválidos.');
+
+    const timestamp = now();
+    const weeklyCoins = 15 + Math.floor(random()*16);
+    // A taxa pertence ao estado compartilhado da família; nunca aceite esse valor do cliente.
+    const familyStateSnap = await database.ref('rotinapet/familias/'+token.familyId+'/estado').once('value');
+    const familyState = familyStateSnap.val() || {};
+    const configuredRate = Number(familyState.taxaCambio);
+    const allowanceRate = Number.isFinite(configuredRate) && configuredRate >= 0 ? configuredRate : 0.01;
+    const ref = database.ref('rotinapet/familias/'+token.familyId+'/filhos/'+childId);
+    let outcome = null;
+    const transaction = await ref.transaction(current => {
+      const applied = applyApproval(current,{taskId,day},{timestamp,weeklyCoins,allowanceRate});
+      outcome = applied;
+      return applied.root;
+    }, undefined, false);
+    if (!transaction.committed) {
+      if (outcome?.alreadyPaid) return {status:'already-paid',paymentId:'tarefa:'+String(taskId)+':'+day};
+      const errors = {'missing-child':['not-found','Perfil da criança não encontrado.'],'missing-task':['not-found','Tarefa não encontrada no perfil individual.'],'not-awaiting':['failed-precondition','A tarefa não está aguardando aprovação.']};
+      const [code,message] = errors[outcome?.reason] || ['aborted','A tarefa mudou durante a aprovação. Atualize o painel e tente novamente.'];
+      throw new HttpsError(code,message);
+    }
+    const result = {...outcome.result,childId};
+    try {
+      const queueRef = database.ref('rotinapet/familias/'+token.familyId+'/pushQueue');
+      if (typeof queueRef.push === 'function') await queueRef.push({
+        title:'Missão aprovada',
+        body:'Sua tarefa foi aprovada! Você ganhou '+result.reward+' moedas e '+result.xp+' XP.',
+        tag:'rotinapet-aprovacao-'+safeKey(taskId),onlyPerfil:'crianca',targetChildId:childId,url:'/',createdAt:timestamp
+      }).catch(()=>null);
+    } catch (_) { /* A falha de push não desfaz uma aprovação já confirmada. */ }
+    return {...result,photoPath:outcome.photoPath||null};
+  };
+}
+module.exports = {createTaskApprovalHandler,applyApproval,safeKey,eligibleToday,statusOn};
