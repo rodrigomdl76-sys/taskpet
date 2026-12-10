@@ -4,9 +4,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createTaskApprovalHandler } = require('../task-approval');
 
-function harness(initial) {
+function harness(initial, familyState = { taxaCambio: 0.01 }) {
   let value = structuredClone(initial);
-  const database = { ref() { return { async transaction(update) {
+  const database = { ref(path) { return { async once() { return { val: () => structuredClone(familyState) }; }, async transaction(update) {
     const next = update(structuredClone(value));
     if (next === undefined) return { committed: false, snapshot: { val: () => structuredClone(value) } };
     value = structuredClone(next);
@@ -63,6 +63,18 @@ test('rejects missing and non-pending tasks without changing any data', async ()
   await assert.rejects(h2.approve(request, parent), e => e.code === 'failed-precondition');
   assert.deepEqual(h2.read(), before2);
   assert.deepEqual(h.read(), before);
+});
+
+test('uses the family shared allowance rate, ignoring any client-supplied rate', async () => {
+  const h = harness(initial(), { taxaCambio: 0.025 });
+  await h.approve({ ...request, allowanceRate: 0.9 }, parent);
+  assert.equal(h.read().dados.dados.dinheiroAcumulado, 2.2);
+});
+
+test('falls back to the default family rate when configuration is missing', async () => {
+  const h = harness(initial(), {});
+  await h.approve(request, parent);
+  assert.equal(h.read().dados.dados.dinheiroAcumulado, 2.08);
 });
 
 test('does not credit allowance when it is disabled', async () => {
