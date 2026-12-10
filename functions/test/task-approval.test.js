@@ -31,12 +31,12 @@ test('approves task and credits task, currency, allowance, report, skill and XP 
   const root = h.read(), data = root.dados.dados, savedTask = root.tarefas['task-1'];
   assert.equal(result.status, 'approved');
   assert.equal(savedTask.registros['2026-12-10'].pagamentoId, 'tarefa:task-1:2026-12-10');
-  assert.equal(data.moedas, 18);
+  assert.equal(data.moedas, 28); // +8 da tarefa e +10 da primeira conquista
   assert.equal(data.dinheiroAcumulado, 2.08);
   assert.equal(data.tarefasHojeCount, 1);
   assert.deepEqual(data.registroDiario['2026-12-10'], { tarefas: 1, moedas: 8 });
   assert.equal(data.habilidades.organizacao, 1);
-  assert.deepEqual(data.pets.gato, { nivel: 2, xp: 15 });
+  assert.deepEqual(data.pets.gato, { nivel: 2, xp: 45 }); // +25 XP da tarefa e +30 da conquista
   assert.equal(data.tarefas[0].registros['2026-12-10'].status, 'aprovada');
 });
 
@@ -45,7 +45,7 @@ test('a repeated approval does not pay twice', async () => {
   await h.approve(request, parent);
   const second = await h.approve(request, parent);
   assert.equal(second.status, 'already-paid');
-  assert.equal(h.read().dados.dados.moedas, 18);
+  assert.equal(h.read().dados.dados.moedas, 28);
 });
 
 test('rejects child callers and unauthenticated callers', async () => {
@@ -70,4 +70,13 @@ test('does not credit allowance when it is disabled', async () => {
   const h = harness(value);
   await h.approve(request, parent);
   assert.equal(h.read().dados.dados.dinheiroAcumulado, 2);
+});
+
+test('queues the daily chest without granting its random prize at approval time', async () => {
+  const h = harness(initial());
+  await h.approve(request, parent);
+  const data = h.read().dados.dados;
+  assert.equal(data.avisosRecompensas[0].tipo, 'bau');
+  assert.equal(data.avisosRecompensas[0].data, '2026-12-10');
+  assert.equal(data.moedas, 28); // no additional chest prize was credited
 });
