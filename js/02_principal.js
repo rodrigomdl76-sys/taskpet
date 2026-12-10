@@ -1179,6 +1179,39 @@ function salvarLocalmente(){
     mostrarToast('⚠️ Memória cheia; foto não armazenada.');
   }
 }
+async function sincronizarDadosIndividuaisDosFilhos(snapshotAtual,baseAnterior){
+  if(acessoFamiliar?.role!=='parent'||!dbFirebase)return;
+  const perfis=snapshotAtual?.criancas&&typeof snapshotAtual.criancas==='object'?snapshotAtual.criancas:{};
+  const dadosAtuais=snapshotAtual?.criancasDados&&typeof snapshotAtual.criancasDados==='object'?snapshotAtual.criancasDados:{};
+  const dadosBase=baseAnterior?.criancasDados&&typeof baseAnterior.criancasDados==='object'?baseAnterior.criancasDados:{};
+  const ids=Object.keys(perfis).filter(id=>/^[A-Za-z0-9_-]{1,64}$/.test(id));
+  const gravacoes=[];
+  for(const childId of ids){
+    const ativo=String(snapshotAtual.criancaAtivaId||'')===childId;
+    const fonte={...(dadosAtuais[childId]||{})};
+    const baseFonte={...(dadosBase[childId]||{})};
+    if(ativo){
+      CAMPOS_CRIANCA.forEach(k=>{if(snapshotAtual[k]!==undefined)fonte[k]=snapshotAtual[k]});
+      CAMPOS_CRIANCA.forEach(k=>{if(baseAnterior?.[k]!==undefined)baseFonte[k]=baseAnterior[k]});
+    }
+    const atual={};
+    CAMPOS_CRIANCA.forEach(k=>{if(fonte[k]!==undefined)atual[k]=fonte[k]});
+    atual.perfil=perfis[childId];
+    const base={...baseFonte,perfil:baseAnterior?.criancas?.[childId]};
+    const alteracoes=calcularDiffParaNuvem(base,atual);
+    if(!Object.keys(alteracoes).length)continue;
+    const ref=dbFirebase.ref(`rotinapet/familias/${codigoFamilia}/filhos/${childId}/dados`);
+    gravacoes.push(ref.transaction(envelope=>{
+      const existente=envelope&&typeof envelope==='object'&&envelope.dados&&typeof envelope.dados==='object'?envelope.dados:{};
+      const proximo={...existente};
+      for(const [campo,valor] of Object.entries(alteracoes))proximo[campo]=valor;
+      return {schemaVersion:1,dados:proximo,atualizadoEm:Date.now(),migradoEm:envelope?.migradoEm||null};
+    }).then(resultado=>{
+      if(!resultado.committed)throw new Error(`Falha ao sincronizar perfil individual ${childId}.`);
+    }));
+  }
+  await Promise.all(gravacoes);
+}
 async function persistirNuvemAgora(){
   if(!sincronizacaoNuvemAtiva||!dbFirebase){
     marcarFilaSync(false);
@@ -1215,6 +1248,7 @@ async function persistirNuvemAgora(){
   if(Object.keys(mudancas).length)gravacoes.push(dbFirebase.ref(getCaminhoFirebase()).update(mudancas));
   if(Object.keys(mudancasPrivadas).length)gravacoes.push(dbFirebase.ref(`rotinapet/familias/${codigoFamilia}/pais/segredos`).update(mudancasPrivadas));
   await Promise.all(gravacoes);
+  if(acessoFamiliar?.role==='parent')await sincronizarDadosIndividuaisDosFilhos(snapshot,baseSincronizada);
   ultimoEstadoSincronizado=snapshot;
   if(privados)ultimoEstadoPrivadoPais=JSON.parse(JSON.stringify(privados));
   ultimaSyncOkEm=Date.now();
