@@ -6,6 +6,7 @@ const { createFamilyAccessHandlers } = require('../family-access');
 
 function setup({ role = 'parent', familyId = 'casa_principal', uid = 'parentUid' } = {}) {
   const paths = new Map([['rotinapet/familias/casa_principal/estado', { tarefas: [], criancas: { c1: { nome: 'Criança 1' } } }]]);
+  paths.set('rotinapet/familias/casa_principal/estado/criancas/c1', { nome: 'Criança 1' });
   const claims = new Map();
   const ref = path => ({
     once: async () => ({ val: () => paths.get(path) || null, exists: () => paths.has(path) }),
