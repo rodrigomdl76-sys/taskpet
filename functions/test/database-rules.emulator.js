@@ -22,7 +22,7 @@ test.before(async () => {
     await set(ref(context.database(), root), {
       estado: { criancas: { c1: { nome: 'Ana' }, c2: { nome: 'Bia' } }, moedas: 10 },
       filhos: {
-        c1: { dados: { schemaVersion: 1, dados: { moedas: 10 }, atualizadoEm: 1 }, tarefas: { t1: { id: 't1', texto: 'Arrumar cama', recompensa: 5, xp: 20, tipo: 'obrigatoria', dias: [], ativo: true, status: 'pendente' } } },
+        c1: { dados: { schemaVersion: 1, dados: { moedas: 10 }, atualizadoEm: 1 }, tarefas: { t1: { id: 't1', texto: 'Arrumar cama', recompensa: 5, xp: 20, tipo: 'obrigatoria', dias: [], ativo: true, status: 'pendente' }, t2: { id: 't2', texto: 'Ler', recompensa: 4, xp: 10, tipo: 'obrigatoria', dias: [], ativo: true, status: 'aprovada', registros: { '2026-12-09': { status: 'aprovada', pagamentoId: 'tarefa:t2:2026-12-09', recompensaPagaEm: 123, aprovadaEm: 123 } } } } },
         c2: { dados: { schemaVersion: 1, dados: { moedas: 20 }, atualizadoEm: 1 }, tarefas: {} }
       }
     });
@@ -76,6 +76,10 @@ test('criança atualiza envio da própria tarefa, mas não altera recompensa, XP
   await assertFails(update(ref(child, `${root}/filhos/c1/tarefas/t1/registros/2026-12-10`), { status: 'aprovada', pagamentoId: 'fake' }));
   await assertFails(update(ref(child, `${root}/filhos/c1/tarefas/t1/registros/2026-12-10`), { recompensaPagaEm: 123 }));
   await assertFails(remove(taskRef));
+  const approvedTask = ref(child, `${root}/filhos/c1/tarefas/t2`);
+  await assertFails(update(approvedTask, { status: 'pendente' }));
+  await assertFails(remove(ref(child, `${root}/filhos/c1/tarefas/t2/registros/2026-12-09`)));
+  await assertFails(update(approvedTask, { registros: null }));
   await assertFails(set(ref(child, `${root}/filhos/c1/tarefas/t2`), {
     id: 't2', texto: 'Nova tarefa', recompensa: 999, xp: 999, tipo: 'obrigatoria', status: 'pendente'
   }));
