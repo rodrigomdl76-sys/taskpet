@@ -2726,7 +2726,7 @@ async function persistirTarefaIndividualV2(t,criancaId=estado.criancaAtivaId){
   });
   if(!resultado.committed){
     const atual=resultado.snapshot?.val();
-    if(atual&&Number(atual.atualizadoEm)>Number(candidata.atualizadoEm))return true;
+    if(atual&&escolherTarefaNaTransacao(atual,candidata,dia)===atual)return true;
     throw new Error('Não foi possível sincronizar a tarefa.');
   }
   return true;
