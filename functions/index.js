@@ -10,6 +10,7 @@ const { createFamilyDeletionHandler } = require('./family-deletion');
 const { createFamilyPhotoHandlers } = require('./family-photos');
 const { createFamilyMigrationHandler } = require('./family-migration');
 const { createTaskApprovalHandler } = require('./task-approval');
+const { createChildDataSyncHandler } = require('./child-data-sync');
 const HttpsError = functions.https.HttpsError;
 
 const app = initializeApp();
@@ -23,6 +24,7 @@ const excluirFamilia = createFamilyDeletionHandler({ database, auth, bucket, Htt
 const fotosFamilia = createFamilyPhotoHandlers({ bucket, HttpsError });
 const migrarDadosInfantis = createFamilyMigrationHandler({ database, HttpsError });
 const aprovarTarefaAtomica = createTaskApprovalHandler({ database, HttpsError });
+const sincronizarDadosCrianca = createChildDataSyncHandler({ database, HttpsError });
 exports.solicitarAcessoFamilia = functions.region('us-central1').https.onCall(familyAccess.solicitarAcesso);
 exports.registrarResponsavelFamiliaNova = functions.region('us-central1').https.onCall(familyAccess.registrarResponsavelFamiliaNova);
 exports.listarSolicitacoesFamilia = functions.region('us-central1').https.onCall(familyAccess.listarSolicitacoes);
@@ -32,6 +34,7 @@ exports.baixarFotoFamilia = functions.region('us-central1').runWith({ memory: '5
 exports.protegerFotosFamilia = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 120 }).https.onCall(fotosFamilia.protegerFotos);
 exports.migrarDadosInfantis = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 120 }).https.onCall(migrarDadosInfantis);
 exports.aprovarTarefaAtomica = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(aprovarTarefaAtomica);
+exports.sincronizarDadosCrianca = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(sincronizarDadosCrianca);
 
 const DB_INSTANCE = 'rotinapet-624a9-default-rtdb';
 const QUEUE_PATH = '/rotinapet/familias/{familyId}/pushQueue/{pushId}';
