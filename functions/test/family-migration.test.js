@@ -1,0 +1,78 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createFamilyMigrationHandler } = require('../family-migration');
+
+function makeHarness({ state, existing = {} } = {}) {
+  const writes = {};
+  const database = {
+    ref(path) {
+      return {
+        async once() {
+          return { val: () => path.endsWith('/estado') ? state : null };
+        },
+        async transaction(update) {
+          const current = existing[path] ?? null;
+          const next = update(current);
+          if (next === undefined) return { committed: false, snapshot: { val: () => current } };
+          existing[path] = next;
+          writes[path] = next;
+          return { committed: true, snapshot: { val: () => next } };
+        }
+      };
+    }
+  };
+  class HttpsError extends Error {
+    constructor(code, message) { super(message); this.code = code; }
+  }
+  const handler = createFamilyMigrationHandler({ database, HttpsError, now: () => 12345 });
+  return { handler, writes, HttpsError };
+}
+
+test('rejects unauthenticated and non-parent callers', async () => {
+  const { handler } = makeHarness({ state: {} });
+  await assert.rejects(handler({}, {}), e => e.code === 'unauthenticated');
+  await assert.rejects(handler({}, { auth: { uid: 'u1', token: { familyId: 'f1', familyRole: 'child' } } }), e => e.code === 'permission-denied');
+});
+
+test('copies each child profile and active top-level fields without overwriting destination data', async () => {
+  const state = {
+    criancas: { c1: { nome: 'Ana' }, c2: { nome: 'Bia' } },
+    criancaAtivaId: 'c1',
+    criancasDados: {
+      c1: { moedas: 5, tarefas: [{ id: 't1' }], personalizacao: { adquiridos: ['a'] } },
+      c2: { moedas: 8, tarefas: [{ id: 't2' }] }
+    },
+    moedas: 9,
+    tarefas: [{ id: 't1', status: 'aprovada' }],
+    nomePet: 'Nuvem',
+    pinHash: 'must-not-copy'
+  };
+  const existing = {
+    'rotinapet/familias/f1/filhos/c1/dados': {
+      schemaVersion: 1, dados: { moedas: 77, campoNovo: 'preservar' }, atualizadoEm: 50, migradoEm: 50
+    }
+  };
+  const { handler, writes } = makeHarness({ state, existing });
+  const result = await handler({}, { auth: { uid: 'parent1', token: { familyId: 'f1', familyRole: 'parent' } } });
+  const c1 = writes['rotinapet/familias/f1/filhos/c1/dados'].dados;
+  const c2 = writes['rotinapet/familias/f1/filhos/c2/dados'].dados;
+  assert.equal(c1.moedas, 77);
+  assert.equal(c1.campoNovo, 'preservar');
+  assert.equal(c1.nomePet, 'Nuvem');
+  assert.equal(c1.pinHash, undefined);
+  assert.equal(c2.moedas, 8);
+  assert.deepEqual(c2.tarefas, [{ id: 't2' }]);
+  assert.equal(result.status, 'copied_without_overwrite');
+  assert.equal(result.legacyStatePreserved, true);
+  assert.equal(result.migrated.length, 2);
+});
+
+test('skips malformed child ids and fails when family state is missing', async () => {
+  const { handler } = makeHarness({ state: { criancas: { 'bad/id': { nome: 'Inválida' } } } });
+  const result = await handler({}, { auth: { uid: 'parent1', token: { familyId: 'f1', familyRole: 'parent' } } });
+  assert.deepEqual(result.skipped, ['bad/id']);
+  const missing = makeHarness({ state: null });
+  await assert.rejects(missing.handler({}, { auth: { uid: 'parent1', token: { familyId: 'f1', familyRole: 'parent' } } }), e => e.code === 'not-found');
+});
