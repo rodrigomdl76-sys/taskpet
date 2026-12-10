@@ -36,7 +36,7 @@ function applyMiniGameReward(current,{gameType,day,timestamp}){
   if(gameType==='matematica')data.desafiosMathAcertos=(Number(data.desafiosMathAcertos)||0)+1;
   return {root:{...current,recompensasMinijogos:claims,dados:{...envelope,schemaVersion:1,dados:data,atualizadoEm:timestamp,migradoEm:envelope.migradoEm||null}},reward};
 }
-function createMiniGameRewardHandler({database,HttpsError,now=()=>Date.now(),today=()=>new Date().toISOString().slice(0,10)}){
+function createMiniGameRewardHandler({database,HttpsError,now=()=>Date.now(),today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}){
   return async function registerReward(payload,context){
     if(!context.auth?.uid)throw new HttpsError('unauthenticated','Faça login antes de resgatar a recompensa.');
     const token=context.auth.token||{};
