@@ -46,13 +46,13 @@ test('criança só lê os próprios dados e tarefas, nunca o estado compartilhad
   await assertFails(get(ref(child, `${root}/filhos/c2/tarefas`)));
 });
 
-test('criança grava apenas no próprio nó individual', async () => {
+test('criança não grava diretamente no envelope individual', async () => {
   const child = env.authenticatedContext('device-c1', {
     familyId: family, familyRole: 'child', childId: 'c1'
   }).database();
 
   await assertFails(set(ref(child, `${root}/estado/moedas`), 999));
-  await assertSucceeds(set(ref(child, `${root}/filhos/c1/dados`), {
+  await assertFails(set(ref(child, `${root}/filhos/c1/dados`), {
     schemaVersion: 1, dados: { moedas: 11 }, atualizadoEm: 2
   }));
   await assertFails(set(ref(child, `${root}/filhos/c2/dados`), {
