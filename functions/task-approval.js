@@ -26,7 +26,15 @@ function eligibleToday(task, day) {
   const days = daysOf(task);
   return !days.length || days.includes(dayOfWeek(day));
 }
-function statusOn(task, day) { return task?.registros?.[day]?.status || task?.status || 'pendente'; }
+function statusOn(task, day) {
+  const records = task?.registros;
+  // Em tarefas recorrentes, o status global é apenas legado; um dia sem registro
+  // próprio começa pendente e não herda a aprovação de um dia anterior.
+  if (records && typeof records === 'object' && Object.keys(records).length) {
+    return records[day]?.status || 'pendente';
+  }
+  return task?.status || 'pendente';
+}
 function addXp(data, amount) {
   const petId = data.petAtual || 'gato';
   data.pets = { ...(data.pets || {}) };
@@ -44,7 +52,7 @@ function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanc
   if (!source || typeof source !== 'object' || String(source.id) !== String(taskId)) return {reason:'missing-task'};
   const task = {...source};
   const records = {...(task.registros || {})};
-  const record = {...(records[day] || {status:task.status || 'pendente'})};
+  const record = {...(records[day] || {status:Object.keys(records).length ? 'pendente' : (task.status || 'pendente')})};
   if (record.pagamentoId || record.recompensaPagaEm || record.status === 'aprovada') return {alreadyPaid:true};
   if ((record.status || task.status || 'pendente') !== 'aguardando_aprovacao') return {reason:'not-awaiting'};
   const reward = Math.max(0, Number(task.recompensa) || 0);
