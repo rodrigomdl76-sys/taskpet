@@ -72,6 +72,7 @@ test('criança atualiza envio da própria tarefa, mas não altera recompensa, XP
   await assertFails(update(taskRef, { xp: 999 }));
   await assertFails(update(taskRef, { texto: 'Tarefa adulterada' }));
   await assertFails(update(taskRef, { pagamentoId: 'tarefa:t1:2026-12-10' }));
+  await assertFails(update(taskRef, { status: 'aprovada' }));
   await assertFails(update(ref(child, `${root}/filhos/c1/tarefas/t1/registros/2026-12-10`), { status: 'aprovada', pagamentoId: 'fake' }));
   await assertFails(update(ref(child, `${root}/filhos/c1/tarefas/t1/registros/2026-12-10`), { recompensaPagaEm: 123 }));
   await assertFails(remove(taskRef));
@@ -89,5 +90,6 @@ test('responsável mantém acesso ao estado familiar e aos perfis individuais', 
   await assertSucceeds(get(ref(parent, `${root}/filhos/c1/dados`)));
   await assertSucceeds(get(ref(parent, `${root}/filhos/c2/dados`)));
   await assertSucceeds(set(ref(parent, `${root}/estado/moedas`), 12));
+  await assertSucceeds(update(ref(parent, `${root}/filhos/c1/tarefas/t1`), { recompensa: 12, xp: 30, status: 'aprovada' }));
 });
 
