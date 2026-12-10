@@ -1232,13 +1232,17 @@ async function persistirNuvemAgora(){
     const envelope=montarEnvelopeDadosCrianca();
     const baseDados=ultimoEstadoSincronizado&&typeof ultimoEstadoSincronizado==='object'?ultimoEstadoSincronizado:{};
     const alteracoes=calcularDiffParaNuvem(baseDados,envelope.dados);
+    const refDados=dbFirebase.ref(caminhoDadosCriancaVinculada());
     if(Object.keys(alteracoes).length){
-      const callable=firebase.app().functions('us-central1').httpsCallable('sincronizarDadosCrianca');
-      await callable({childId:acessoFamiliar.childId,changes:alteracoes});
-      const snap=await dbFirebase.ref(caminhoDadosCriancaVinculada()).once('value');
-      const dadosConfirmados=snap.val()?.dados;
-      if(!dadosConfirmados||typeof dadosConfirmados!=='object')throw new Error('Não foi possível confirmar os dados individuais.');
-      ultimoEstadoSincronizado=JSON.parse(JSON.stringify(dadosConfirmados));
+      const resultado=await refDados.transaction(atual=>{
+        const dadosAtuais=atual&&typeof atual==='object'&&atual.dados&&typeof atual.dados==='object'?atual.dados:{};
+        // Mantém a sincronização atual até que todos os fluxos protegidos migrem para operações do servidor.
+        const dadosNovos=aplicarAlteracoesCamposIndividuais(dadosAtuais,alteracoes);
+        return {...(atual&&typeof atual==='object'?atual:{}),schemaVersion:1,dados:dadosNovos,atualizadoEm:Date.now(),migradoEm:atual?.migradoEm||null};
+      });
+      if(!resultado.committed)throw new Error('Não foi possível salvar os dados individuais.');
+      const dadosConfirmados=resultado.snapshot?.val()?.dados;
+      ultimoEstadoSincronizado=JSON.parse(JSON.stringify(dadosConfirmados&&typeof dadosConfirmados==='object'?dadosConfirmados:envelope.dados));
     }
     ultimaSyncOkEm=Date.now();
     statusSyncAtual='online';
