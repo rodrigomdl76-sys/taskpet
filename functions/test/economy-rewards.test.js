@@ -33,8 +33,8 @@ test('handler aceita apenas perfil infantil vinculado',async()=>{
 });
 
 test('compras validam preço, saldo e posse no servidor',()=>{
- const f=family();const bought=applyOperation(f,{childId:'c1',operation:'comprar',itemType:'fundo',itemId:'chuva',now:Date.parse('2026-12-10T12:00:00Z')});
- assert.equal(bought.family.filhos.c1.dados.dados.moedas, -2);
+ const f=family();f.filhos.c1.dados.dados.moedas=50;const bought=applyOperation(f,{childId:'c1',operation:'comprar',itemType:'fundo',itemId:'chuva',now:Date.parse('2026-12-10T12:00:00Z')});
+ assert.equal(bought.family.filhos.c1.dados.dados.moedas, 38);
  assert.deepEqual(bought.family.filhos.c1.dados.dados.fundosComprados,['chuva']);
  const duplicate=applyOperation(bought.family,{childId:'c1',operation:'comprar',itemType:'fundo',itemId:'chuva',now:Date.parse('2026-12-10T12:00:00Z')});
  assert.equal(duplicate.alreadyClaimed,true);
