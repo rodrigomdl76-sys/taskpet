@@ -622,6 +622,9 @@ function soprarLinguaDeSogra(el){
   setTimeout(()=>{lingua.style.transform='';},380);
 }
 const firebaseConfig={apiKey:"AIzaSyCiDk3ERIe8_uVqBhRnFRD5Od8nyLNlLVQ",authDomain:"rotinapet-624a9.firebaseapp.com",databaseURL:"https://rotinapet-624a9-default-rtdb.firebaseio.com",projectId:"rotinapet-624a9",storageBucket:"rotinapet-624a9.firebasestorage.app",messagingSenderId:"218579871240",appId:"1:218579871240:web:c681389aacd70f677693bd"};
+// Chave pública do reCAPTCHA Enterprise registrada no Firebase App Check.
+// Substituir pelo site key do projeto antes de publicar a versão com enforcement.
+const APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY='CONFIGURAR_CHAVE_PUBLICA_RECAPTCHA_ENTERPRISE';
 let dbFirebase=null,storageFirebase=null,sincronizacaoNuvemAtiva=false,ignorarProximoSyncNuvem=false;
 // Enquanto true, salvar() NÃO envia nada para a nuvem — evita que um estado local
 // "de fábrica" (ex.: depois de limpar cache) sobrescreva dados reais já salvos
@@ -6011,6 +6014,20 @@ setInterval(()=>{
 try{
   if(window.firebase){
     firebase.initializeApp(firebaseConfig);
+    if(APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY && APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY!=='CONFIGURAR_CHAVE_PUBLICA_RECAPTCHA_ENTERPRISE'){
+      try{
+        firebase.appCheck().activate(
+          new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY),
+          true
+        );
+        console.info('[TaskPet] Firebase App Check ativado.');
+      }catch(appCheckError){
+        console.error('[TaskPet] Falha ao inicializar App Check:',appCheckError);
+        throw appCheckError;
+      }
+    }else{
+      console.error('[TaskPet] App Check ainda não configurado: informe a chave pública do reCAPTCHA Enterprise antes de publicar.');
+    }
     const authFirebase=firebase.auth();
     // Garante que a sessão (inclusive a conta dos pais) seja persistida no aparelho
     // antes de observar o estado de autenticação e decidir se precisa criar sessão anônima.
