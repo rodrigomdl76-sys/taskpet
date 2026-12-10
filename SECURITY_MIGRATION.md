@@ -44,3 +44,14 @@ Antes do passo 6, confira no RTDB que `pinHash`, `emailsRecuperacao` e os campos
 
 Os scripts e as regras aqui são arquivos de preparação. As regras ativas do Firebase não são alteradas por este commit.
 
+## Proteção das recompensas dos minijogos
+
+A nova implementação exige iniciar uma sessão no servidor (iniciarMinijogo) antes de solicitar a recompensa (registrarRecompensaMinijogo). Cada sessão:
+- é vinculada ao UID autenticado, família, criança e tipo de jogo;
+- expira em cinco minutos e exige um tempo mínimo antes do resgate;
+- guarda o resultado esperado no Realtime Database e só credita após comparar a resposta;
+- é consumida no mesmo fluxo transacional que credita moedas/XP; sessões expiradas são removidas e o número de sessões ativas é limitado.
+
+O cliente foi atualizado para usar desafios emitidos pelo servidor nos quatro minijogos. Implante as Cloud Functions antes de publicar o cliente, para que o endpoint iniciarMinijogo já esteja disponível.
+
+**Limite de segurança:** como o cliente e as respostas do jogo rodam em um aparelho controlado pelo usuário, esse mecanismo bloqueia chamadas antigas/triviais e resgates sem sessão, mas não prova que uma pessoa real jogou; um cliente modificado pode automatizar a resolução de desafios que recebe. Para maior resistência a automação, habilite e aplique Firebase App Check (com App Attest/Play Integrity conforme os aparelhos) e monitore padrões anormais de sessões/resgates. Não trate a validação como prova absoluta de interação humana.
