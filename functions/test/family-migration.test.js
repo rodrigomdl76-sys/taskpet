@@ -57,7 +57,8 @@ test('copies each child profile and active top-level fields without overwriting 
   const existing = {
     'rotinapet/familias/f1/filhos/c1/dados': {
       schemaVersion: 1, dados: { moedas: 77, campoNovo: 'preservar' }, atualizadoEm: 50, migradoEm: 50
-    }
+    },
+    'rotinapet/familias/f1/filhos/c1/tarefas': { t1: { id: 't1', texto: 'Versão já migrada' } }
   };
   const { handler, writes } = makeHarness({ state, existing });
   const result = await handler({}, { auth: { uid: 'parent1', token: { familyId: 'f1', familyRole: 'parent' } } });
@@ -69,6 +70,9 @@ test('copies each child profile and active top-level fields without overwriting 
   assert.equal(c1.pinHash, undefined);
   assert.equal(c2.moedas, 8);
   assert.deepEqual(c2.tarefas, [{ id: 't2' }]);
+  assert.equal(writes['rotinapet/familias/f1/filhos/c1/tarefas'].t1.texto, 'Versão já migrada');
+  assert.equal(writes['rotinapet/familias/f1/filhos/c2/tarefas'].t2.texto, undefined);
+  assert.deepEqual(writes['rotinapet/familias/f1/filhos/c2/tarefas'].t2, { id: 't2' });
   assert.equal(result.status, 'copied_without_overwrite');
   assert.equal(result.legacyStatePreserved, true);
   assert.equal(result.migrated.length, 2);
