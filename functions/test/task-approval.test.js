@@ -109,3 +109,11 @@ test('queues the daily chest without granting its random prize at approval time'
   assert.equal(data.avisosRecompensas[0].data, '2026-12-10');
   assert.equal(data.moedas, 28); // no additional chest prize was credited
 });
+
+
+test('status aprovado sem comprovante de pagamento não é tratado como recompensa já paga', () => {
+  const current = makeChild({ status: 'aguardando_aprovacao' });
+  current.tarefas.t1.registros = { '2026-12-10': { status: 'aprovada' } };
+  const result = applyApproval(current, { taskId: 't1', day: '2026-12-10' }, { timestamp: 123, weeklyCoins: 15, allowanceRate: 0.01 });
+  assert.equal(result.reason, 'not-awaiting');
+});
