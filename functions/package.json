@@ -7,7 +7,7 @@
   },
   "scripts": {
     "test": "node --test test/*.test.js",
-    "test:rules": "node --test test/database-rules.emulator.test.js"
+    "test:rules": "node --test test/*-rules.emulator.test.js"
   },
   "dependencies": {
     "firebase-admin": "14.5.0",
