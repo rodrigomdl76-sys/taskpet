@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { createTaskApprovalHandler } = require('../task-approval');
+const { createTaskApprovalHandler, applyApproval, statusOn } = require('../task-approval');
 
 function harness(initial, familyState = { taxaCambio: 0.01 }) {
   let value = structuredClone(initial);
@@ -46,6 +46,23 @@ test('a repeated approval does not pay twice', async () => {
   const second = await h.approve(request, parent);
   assert.equal(second.status, 'already-paid');
   assert.equal(h.read().dados.dados.moedas, 28);
+});
+
+test('a recurring task approval applies only to its own day', () => {
+  const value = initial();
+  const recurring = value.tarefas['task-1'];
+  recurring.dias = ['qui', 'sex'];
+  recurring.registros['2026-12-10'] = { status: 'aprovada', pagamentoId: 'tarefa:task-1:2026-12-10' };
+  recurring.registros['2026-12-11'] = { status: 'aguardando_aprovacao' };
+  recurring.status = 'aprovada'; // legacy/global status must not leak into other dates
+  const result = applyApproval(value, { taskId: 'task-1', day: '2026-12-11' },
+    { timestamp: 6000, weeklyCoins: 15, allowanceRate: 0.01 });
+  assert.ok(result.root);
+  const saved = result.root.tarefas['task-1'];
+  assert.equal(statusOn(saved, '2026-12-10'), 'aprovada');
+  assert.equal(statusOn(saved, '2026-12-11'), 'aprovada');
+  assert.equal(statusOn(saved, '2026-12-12'), 'pendente');
+  assert.equal(saved.registros['2026-12-11'].pagamentoId, 'tarefa:task-1:2026-12-11');
 });
 
 test('rejects child callers and unauthenticated callers', async () => {
