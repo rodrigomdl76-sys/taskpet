@@ -5255,6 +5255,12 @@ function iniciarJogoEstrelas(desafio){
     b.type='button';b.textContent='⭐';b.className='jogo-tile';
     b.onclick=()=>{
       if(b.disabled)return;
+      if(i!==sequencia[selecionados.length]){
+        selecionados.length=0;
+        grid.querySelectorAll('button').forEach(btn=>btn.disabled=false);
+        status.textContent='❌ Essa não era a próxima estrela. Tente a sequência novamente!';
+        return;
+      }
       b.disabled=true;selecionados.push(i);
       if(selecionados.length===sequencia.length){
         fecharModal('modal-desafio');
