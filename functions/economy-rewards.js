@@ -29,7 +29,7 @@ function eventFor(date){
  return EVENTS.find(e=>{
   const after=m>e.start[0]||(m===e.start[0]&&d>=e.start[1]);
   const before=m<e.end[0]||(m===e.end[0]&&d<=e.end[1]);
-  return after&&before;
+  return e.end[0]<e.start[0]?(after||before):(after&&before);
  })||null;
 }
 function applyOperation(family,{childId,operation,now,random=Math.random}){
