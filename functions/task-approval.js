@@ -36,7 +36,7 @@ function addXp(data, amount) {
   while (pet.xp >= 100) { pet.xp -= 100; pet.nivel += 1; }
   data.pets[petId] = pet;
 }
-function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins}) {
+function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanceRate = 0.01}) {
   if (!current || typeof current !== 'object') return {reason:'missing-child'};
   const tasks = current.tarefas && typeof current.tarefas === 'object' ? current.tarefas : {};
   const key = safeKey(taskId);
@@ -64,7 +64,7 @@ function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins}) {
   data.tarefas = taskList;
 
   data.moedas = (Number(data.moedas) || 0) + reward;
-  if (data.mesadaAtiva !== false) data.dinheiroAcumulado = (Number(data.dinheiroAcumulado) || 0) + reward * (Number(data.taxaCambio) || 0.01);
+  if (data.mesadaAtiva !== false) data.dinheiroAcumulado = (Number(data.dinheiroAcumulado) || 0) + reward * (Number(allowanceRate) || 0.01);
   data.tarefasHojeCount = (Number(data.tarefasHojeCount) || 0) + 1;
   data.registroDiario = {...(data.registroDiario || {})};
   const daily = {...(data.registroDiario[day] || {tarefas:0,moedas:0})};
@@ -140,10 +140,12 @@ function createTaskApprovalHandler({database,HttpsError,now=()=>Date.now(),rando
 
     const timestamp = now();
     const weeklyCoins = 15 + Math.floor(random()*16);
+    const requestedRate = Number(data?.allowanceRate);
+    const allowanceRate = Number.isFinite(requestedRate) && requestedRate >= 0 && requestedRate <= 1 ? requestedRate : 0.01;
     const ref = database.ref('rotinapet/familias/'+token.familyId+'/filhos/'+childId);
     let outcome = null;
     const transaction = await ref.transaction(current => {
-      const applied = applyApproval(current,{taskId,day},{timestamp,weeklyCoins});
+      const applied = applyApproval(current,{taskId,day},{timestamp,weeklyCoins,allowanceRate});
       outcome = applied;
       return applied.root;
     }, undefined, false);
