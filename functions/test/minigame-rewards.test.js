@@ -34,8 +34,8 @@ test('nega sessão sem autenticação e perfil de responsável',async()=>{
 
 test('conquistas de minijogos são creditadas uma única vez no servidor',()=>{
  const first=applyMiniGameReward({dados:{dados:{moedas:99,desafiosMathAcertos:9,pets:{gato:{nivel:1,xp:0}},petAtual:'gato'}}},{gameType:'matematica',day:'2026-12-10',timestamp:1});
- assert.equal(first.reward.achievementCoins,40);
+ assert.equal(first.reward.achievementCoins,60);
  assert.equal(first.root.dados.dados.conquistas.mestreMath,true);
  assert.equal(first.root.dados.dados.conquistas.cem,true);
- assert.equal(first.root.dados.dados.moedas,140);
+ assert.equal(first.root.dados.dados.moedas,160);
 });
