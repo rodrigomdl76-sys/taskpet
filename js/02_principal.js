@@ -1448,6 +1448,24 @@ async function iniciarSincronizacaoNuvem(){
     atualizarStatusSyncUI();
     return false;
   }
+  // Migra uma única vez os perfis legados para os nós individuais antes de
+  // carregar os dados das crianças. A callable é idempotente e só aceita pais.
+  if(acessoFamiliar?.role==='parent'){
+    try{
+      if(typeof window.firebase?.functions!=='function')throw new Error('SDK de Cloud Functions indisponível.');
+      const migrar=firebase.app().functions('us-central1').httpsCallable('migrarDadosInfantis');
+      const resultado=await migrar({});
+      console.info('[TaskPet] Migração dos perfis infantis:',resultado?.data?.status||'concluída');
+    }catch(error){
+      console.error('[TaskPet] Migração dos perfis infantis não foi concluída:',error);
+      cargaNuvemPendente=false;
+      statusSyncAtual='erro';
+      marcarFilaSync(true);
+      atualizarStatusSyncUI();
+      mostrarToast('⚠️ Não foi possível concluir a migração dos perfis. A sincronização segura será retomada após uma nova tentativa.');
+      return false;
+    }
+  }
   try{await carregarTarefasIndividuaisComFallback();}catch(e){console.warn('Tarefas individuais:',e)}
   cargaNuvemPendente=false;
 
