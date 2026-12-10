@@ -803,7 +803,12 @@ async function verificarMembroFamilia(user){
   const token=await user.getIdTokenResult(true);
   const claims=token?.claims||{};
   if(claims.familyId===codigoFamilia&&['parent','child'].includes(claims.familyRole)){
-    acessoFamiliar={familyId:claims.familyId,role:claims.familyRole};
+    if(claims.familyRole==='child'&&(typeof claims.childId!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(claims.childId))){
+      acessoFamiliar=null;
+      mostrarStatusVinculoFamilia('Este aparelho ainda não está vinculado a uma criança específica. Peça ao responsável para refazer a aprovação.');
+      return false;
+    }
+    acessoFamiliar={familyId:claims.familyId,role:claims.familyRole,childId:claims.familyRole==='child'?claims.childId:null};
     // Um vínculo infantil nunca pode abrir o painel dos pais. Já um responsável
     // pode manter a última escolha feita neste aparelho (pais ou criança).
     if(claims.familyRole==='child'){
@@ -923,6 +928,10 @@ function aplicarDadosCrianca(dados){
   CAMPOS_CRIANCA.forEach(k=>{estado[k]=(dados&&dados[k]!==undefined)?dados[k]:padrao[k]});
 }
 function trocarCriancaAtiva(novoId,perfilRecemCriado=false){
+  if(acessoFamiliar?.role==='child'&&novoId!==acessoFamiliar.childId){
+    mostrarToast('⚠️ Este aparelho está vinculado a outro perfil.');
+    return;
+  }
   if(!estado.criancas[novoId]||novoId===estado.criancaAtivaId)return;
   estado.criancasDados=estado.criancasDados||{};
   estado.criancasDados[estado.criancaAtivaId]=capturarDadosCrianca();
@@ -2093,8 +2102,8 @@ async function salvarTokenFcmNaFamilia(token){
   const perfil=acessoFamiliar?.role==='parent'?'pais':acessoFamiliar?.role==='child'?'crianca':'desconhecido';
   try{
     const registro={token,perfil,atualizadoEm:Date.now(),userAgent:(navigator.userAgent||'').slice(0,120)};
-    if(perfil==='crianca'&&estado.criancaAtivaId){
-      registro.criancaId=String(estado.criancaAtivaId).slice(0,64);
+    if(perfil==='crianca'&&acessoFamiliar?.childId){
+      registro.criancaId=acessoFamiliar.childId;
     }
     await dbFirebase.ref(caminhoTokensFcm()+'/'+uid).set(registro);
     fcmTokenAtual=token;
@@ -3214,6 +3223,10 @@ function escolherPerfilInicial(tipo){
   }
 }
 function abrirSelecaoCrianca(){
+  if(acessoFamiliar?.role==='child'){
+    mostrarToast('🐾 Este aparelho já está vinculado ao seu perfil.');
+    return;
+  }
   const c=document.getElementById('lista-criancas-selecao');
   if(c){
     c.innerHTML='';
