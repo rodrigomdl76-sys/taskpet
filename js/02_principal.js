@@ -4944,36 +4944,9 @@ function renderizarHabilidades(){
 }
 function contarFeitas(){return estado.tarefas.filter(t=>statusTarefaAtual(t)==='aprovada').length}
 function marcarConquistas(){
-  estado.conquistas=estado.conquistas||{};
-  let nova=false;
-  const checar=(id,cond)=>{
-    if(!estado.conquistas[id]&&cond){
-      estado.conquistas[id]=true;
-      nova=true;
-      const c=CONQUISTAS.find(x=>x[0]===id);
-      const premio=Number(c[4])||0;
-      estado.moedas=(estado.moedas||0)+premio;
-      mostrarAviso(c[1],'🏆 Nova Conquista!',`${c[2]} +${premio} moedas`);
-      ganharXP(30);
-    }
-  };
-  checar('primeira',contarFeitas()>=1);
-  checar('diaCheio',(estado.tarefasHojeCount||0)>=5);
-  checar('mestreMath',(estado.desafiosMathAcertos||0)>=10);
-  checar('cem',estado.moedas>=100);
-  checar('streak7',(estado.streak||0)>=7);
-  checar('nivel10',nivelJogador()>=10);
-  checar('pet5',nivelJogador()>=15);
-  checar('tarefas10',contarFeitas()>=10);
-  checar('acessorio',(estado.acessorios?.comprados||[]).length>=1);
-  checar('objeto',(estado.acessorios?.comprados||[]).some(id=>OBJETOS_PET.some(o=>o.id===id)));
-  checar('streak30',(estado.streak||0)>=30);
-  salvar();
+  // Recompensas e desbloqueios são calculados nas Cloud Functions.
+  // O cliente apenas redesenha a coleção; nunca credita moedas ou XP.
   renderizarConquistas();
-  if(nova){
-    somConquista();
-    dispararConfetes();
-  }
 }
 function renderizarHeatmap(){
   const g=document.getElementById('grid-heatmap');
