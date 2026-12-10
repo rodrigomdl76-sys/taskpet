@@ -61,3 +61,32 @@ test('cria a primeira família aleatória com claim de responsável', async () =
   assert.equal(claims.get('firstParent').familyRole, 'parent');
   assert.equal(paths.get('rotinapet/familias/fam_0123456789abcdef0123456789abcdef/security/members/firstParent').role, 'parent');
 });
+
+test('reverte claims se a gravação do vínculo do aparelho falhar', async () => {
+  const values = new Map([
+    ['rotinapet/familias/casa_principal/estado/criancas/c1', { nome: 'Criança 1' }]
+  ]);
+  const originalClaims = { theme: 'dark' };
+  const claims = new Map([['childUid', originalClaims]]);
+  const database = {
+    ref(path) {
+      return {
+        once: async () => ({ val: () => values.get(path) || null }),
+        set: async () => { throw new Error('falha simulada no RTDB'); },
+        remove: async () => values.delete(path)
+      };
+    }
+  };
+  const auth = {
+    getUser: async uid => ({ uid, customClaims: claims.get(uid) || {} }),
+    setCustomUserClaims: async (uid, next) => claims.set(uid, next)
+  };
+  class HttpsError extends Error { constructor(code, message) { super(message); this.code = code; } }
+  const handlers = createFamilyAccessHandlers({ database, auth, HttpsError, now: () => 1234 });
+  const context = { auth: { uid: 'parentUid', token: { familyId: 'casa_principal', familyRole: 'parent' } } };
+  await assert.rejects(
+    handlers.aprovarAcesso({ uid: 'childUid', role: 'child', childId: 'c1' }, context),
+    { code: 'internal' }
+  );
+  assert.deepEqual(claims.get('childUid'), originalClaims);
+});
