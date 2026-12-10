@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { applyChanges } = require('../child-data-sync');
 
 const clientSource = fs.readFileSync(
   path.join(__dirname, '../../js/02_principal.js'),
@@ -45,7 +46,17 @@ test('uses the local changed value when both sides changed the same field', () =
   assert.equal(result.tema, 'bosque');
 });
 
-test('is used by both parent-to-child and child-to-parent profile transactions', () => {
-  const uses = (clientSource.match(/aplicarAlteracoesCamposIndividuais\(/g) || []).length;
-  assert.ok(uses >= 3, 'helper should be defined and used in both sync directions');
+test('parent-to-child sync uses the client merge helper', () => {
+  assert.match(clientSource, /aplicarAlteracoesCamposIndividuais\(existente,alteracoes\)/);
+});
+
+test('child-to-cloud sync merges server-side without erasing untouched fields', () => {
+  assert.match(clientSource, /httpsCallable\('sincronizarDadosCrianca'\)/);
+  const result = applyChanges(
+    { schemaVersion: 1, dados: { moedas: 12, tema: 'bosque', nivel: 3 } },
+    { tema: 'oceano' },
+    123
+  );
+  assert.deepEqual(result.dados, { moedas: 12, tema: 'oceano', nivel: 3 });
+  assert.equal(result.atualizadoEm, 123);
 });
