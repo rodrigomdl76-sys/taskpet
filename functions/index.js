@@ -8,6 +8,7 @@ const { createPushHandler } = require('./push-handler');
 const { createFamilyAccessHandlers } = require('./family-access');
 const { createFamilyDeletionHandler } = require('./family-deletion');
 const { createFamilyPhotoHandlers } = require('./family-photos');
+const { createFamilyMigrationHandler } = require('./family-migration');
 const HttpsError = functions.https.HttpsError;
 
 const app = initializeApp();
@@ -19,6 +20,7 @@ const bucket = getStorage(app).bucket('rotinapet-624a9.firebasestorage.app');
 const familyAccess = createFamilyAccessHandlers({ database, auth, HttpsError });
 const excluirFamilia = createFamilyDeletionHandler({ database, auth, bucket, HttpsError });
 const fotosFamilia = createFamilyPhotoHandlers({ bucket, HttpsError });
+const migrarDadosInfantis = createFamilyMigrationHandler({ database, HttpsError });
 exports.solicitarAcessoFamilia = functions.region('us-central1').https.onCall(familyAccess.solicitarAcesso);
 exports.registrarResponsavelFamiliaNova = functions.region('us-central1').https.onCall(familyAccess.registrarResponsavelFamiliaNova);
 exports.listarSolicitacoesFamilia = functions.region('us-central1').https.onCall(familyAccess.listarSolicitacoes);
@@ -26,6 +28,7 @@ exports.aprovarAcessoFamilia = functions.region('us-central1').https.onCall(fami
 exports.excluirFamilia = functions.region('us-central1').https.onCall(excluirFamilia);
 exports.baixarFotoFamilia = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(fotosFamilia.baixarFoto);
 exports.protegerFotosFamilia = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 120 }).https.onCall(fotosFamilia.protegerFotos);
+exports.migrarDadosInfantis = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 120 }).https.onCall(migrarDadosInfantis);
 
 const DB_INSTANCE = 'rotinapet-624a9-default-rtdb';
 const QUEUE_PATH = '/rotinapet/familias/{familyId}/pushQueue/{pushId}';
