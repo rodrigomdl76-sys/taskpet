@@ -4325,7 +4325,7 @@ async function aprovarTarefaPais(id){
     const tarefaAtualizada=estado.tarefas.find(item=>String(item.id)===String(id));
     if(resultado.status==='already-paid'){mostrarToast('ℹ️ Esta tarefa já havia sido processada. Os dados foram atualizados.');}
     else{
-      if(tarefaAtualizada)await apagarFotoDepoisDaAprovacao(tarefaAtualizada,registroTarefaHoje(tarefaAtualizada));
+      if(tarefaAtualizada){await apagarFotoDepoisDaAprovacao(tarefaAtualizada,registroTarefaHoje(tarefaAtualizada));await persistirTarefaIndividualV2(tarefaAtualizada,childId);await salvar();}
       mostrarToast('✅ Tarefa aprovada! Recompensas registradas uma única vez.');
       playSound('moedas');
     }
