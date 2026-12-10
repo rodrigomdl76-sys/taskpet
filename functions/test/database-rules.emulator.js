@@ -71,6 +71,9 @@ test('criança atualiza envio da própria tarefa, mas não altera recompensa, XP
   await assertFails(update(taskRef, { recompensa: 999 }));
   await assertFails(update(taskRef, { xp: 999 }));
   await assertFails(update(taskRef, { texto: 'Tarefa adulterada' }));
+  await assertFails(update(taskRef, { pagamentoId: 'tarefa:t1:2026-12-10' }));
+  await assertFails(update(ref(child, `${root}/filhos/c1/tarefas/t1/registros/2026-12-10`), { status: 'aprovada', pagamentoId: 'fake' }));
+  await assertFails(update(ref(child, `${root}/filhos/c1/tarefas/t1/registros/2026-12-10`), { recompensaPagaEm: 123 }));
   await assertFails(remove(taskRef));
   await assertFails(set(ref(child, `${root}/filhos/c1/tarefas/t2`), {
     id: 't2', texto: 'Nova tarefa', recompensa: 999, xp: 999, tipo: 'obrigatoria', status: 'pendente'
