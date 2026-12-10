@@ -52,6 +52,29 @@ test('sessão é vinculada ao perfil e ao tipo de jogo',async()=>{
  const result=await claim({childId:'c1',gameType:'memoria',sessionId:challenge.sessionId,answer:challenge.challenge.sequence},context);
  assert.equal(result.status,'rewarded');
 });
+test('limita tentativas de resposta e encerra a sessão após cinco erros',async()=>{
+ let clock=9000;
+ const db=databaseWithChild({dados:{dados:{moedas:0}}});
+ const start=createMiniGameChallengeHandler({database:db,HttpsError,now:()=>clock,random:()=>0.4});
+ const claim=createMiniGameRewardHandler({database:db,HttpsError,now:()=>clock,today:()=>'2026-12-10'});
+ const challenge=await start({childId:'c1',gameType:'matematica'},context);
+ clock+=1500;
+ for(let i=0;i<5;i++){
+  await assert.rejects(()=>claim({childId:'c1',gameType:'matematica',sessionId:challenge.sessionId,answer:-100-i},context),e=>e.code==='permission-denied');
+ }
+ await assert.rejects(()=>claim({childId:'c1',gameType:'matematica',sessionId:challenge.sessionId,answer:challenge.challenge.a+challenge.challenge.b},context),e=>e.code==='failed-precondition');
+ assert.equal(db.value.dados.dados.moedas,0);
+});
+test('sessão expirada nunca credita recompensa',async()=>{
+ let clock=12000;
+ const db=databaseWithChild({dados:{dados:{moedas:0}}});
+ const start=createMiniGameChallengeHandler({database:db,HttpsError,now:()=>clock});
+ const claim=createMiniGameRewardHandler({database:db,HttpsError,now:()=>clock,today:()=>'2026-12-10'});
+ const challenge=await start({childId:'c1',gameType:'matematica'},context);
+ clock+=5*60*1000+1;
+ await assert.rejects(()=>claim({childId:'c1',gameType:'matematica',sessionId:challenge.sessionId,answer:challenge.challenge.a+challenge.challenge.b},context),e=>e.code==='deadline-exceeded');
+ assert.equal(db.value.dados.dados.moedas,0);
+});
 test('nega sessão sem autenticação e perfil de responsável',async()=>{
  const handler=createMiniGameRewardHandler({database:{ref(){throw Error('não deveria gravar');}},HttpsError});
  await assert.rejects(()=>handler({childId:'c1',gameType:'matematica'},{auth:null}),e=>e.code==='unauthenticated');
