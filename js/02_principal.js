@@ -1232,17 +1232,16 @@ async function persistirNuvemAgora(){
     const envelope=montarEnvelopeDadosCrianca();
     const baseDados=ultimoEstadoSincronizado&&typeof ultimoEstadoSincronizado==='object'?ultimoEstadoSincronizado:{};
     const alteracoes=calcularDiffParaNuvem(baseDados,envelope.dados);
-    const refDados=dbFirebase.ref(caminhoDadosCriancaVinculada());
     if(Object.keys(alteracoes).length){
-      const resultado=await refDados.transaction(atual=>{
-        const dadosAtuais=atual&&typeof atual==='object'&&atual.dados&&typeof atual.dados==='object'?atual.dados:{};
-        // Mantém a sincronização atual até que todos os fluxos protegidos migrem para operações do servidor.
-        const dadosNovos=aplicarAlteracoesCamposIndividuais(dadosAtuais,alteracoes);
-        return {...(atual&&typeof atual==='object'?atual:{}),schemaVersion:1,dados:dadosNovos,atualizadoEm:Date.now(),migradoEm:atual?.migradoEm||null};
-      });
-      if(!resultado.committed)throw new Error('Não foi possível salvar os dados individuais.');
-      const dadosConfirmados=resultado.snapshot?.val()?.dados;
-      ultimoEstadoSincronizado=JSON.parse(JSON.stringify(dadosConfirmados&&typeof dadosConfirmados==='object'?dadosConfirmados:envelope.dados));
+      const protegidos=new Set(['moedas','dinheiroAcumulado','totalSacado','mesadaAtiva','pets','conquistas','habilidades','streak','ultimoDiaConcluido','ultimoStreakPremiado','tarefasHojeCount','registroDiario','historicoConclusoes','desafiosMathAcertos','escudosOfensiva','bauDatasResgatados','bauDiarioAbertoData','surpresaResgatadaData','eventoSemanalData','missaoFamilia','avisosRecompensas','historicoRecompensas','recompensas','solicitacoesPremios','metaMoedas','ultimoDiaAcesso','tarefas','mensagensPais','eventoBonusData','eventoBonusId','metaFamiliarResgatadaEm','metaFamiliarResgatadaStreak','metaFamiliarUltimoResgate','sonhos','acessorios','fundosComprados','palcosComprados','gestosDesbloqueados','miniPetsComprados','miniPetAtivo','historicoEngajamento','ultimoAcaoPet','ultimoDecay','desafioDiarioData','desafioDiarioFeitoData','avisosMissao','petAtual','fundoAtual','temaInterfaceAtual','palcoAtual']);
+      const seguras=Object.fromEntries(Object.entries(alteracoes).filter(([campo])=>!protegidos.has(campo)));
+      if(Object.keys(seguras).length){
+        const callable=firebase.app().functions('us-central1').httpsCallable('sincronizarDadosCrianca');
+        await callable({childId:acessoFamiliar.childId,changes:seguras});
+      }
+      // A referência local registra o estado que o usuário acabou de editar.
+      // Campos protegidos ficam no servidor até serem alterados por uma operação autorizada.
+      ultimoEstadoSincronizado=JSON.parse(JSON.stringify(envelope.dados));
     }
     ultimaSyncOkEm=Date.now();
     statusSyncAtual='online';
