@@ -625,6 +625,21 @@ const firebaseConfig={apiKey:"AIzaSyCiDk3ERIe8_uVqBhRnFRD5Od8nyLNlLVQ",authDomai
 // Chave pública do reCAPTCHA Enterprise registrada no Firebase App Check.
 // Substituir pelo site key do projeto antes de publicar a versão com enforcement.
 const APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY='CONFIGURAR_CHAVE_PUBLICA_RECAPTCHA_ENTERPRISE';
+let appCheckInicializado=false;
+function ativarAppCheckFirebase(){
+  if(appCheckInicializado)return true;
+  if(!APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY || APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY==='CONFIGURAR_CHAVE_PUBLICA_RECAPTCHA_ENTERPRISE'){
+    console.error('[TaskPet] App Check pendente: configure a chave pública reCAPTCHA Enterprise antes de publicar.');
+    return false;
+  }
+  if(typeof firebase.appCheck!=='function'||typeof firebase.appCheck.ReCaptchaEnterpriseProvider!=='function'){
+    throw new Error('SDK Firebase App Check não carregado.');
+  }
+  firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY),true);
+  appCheckInicializado=true;
+  console.info('[TaskPet] Firebase App Check ativado.');
+  return true;
+}
 let dbFirebase=null,storageFirebase=null,sincronizacaoNuvemAtiva=false,ignorarProximoSyncNuvem=false;
 // Enquanto true, salvar() NÃO envia nada para a nuvem — evita que um estado local
 // "de fábrica" (ex.: depois de limpar cache) sobrescreva dados reais já salvos
@@ -3438,6 +3453,7 @@ let pinDigitado='';
       if(typeof firebase.initializeApp!=='function'||typeof firebaseConfig==='undefined')return null;
       firebase.initializeApp(firebaseConfig);
     }
+    ativarAppCheckFirebase();
     return firebase.auth();
   }catch(error){
     console.error('[TaskPet] Não foi possível obter o Firebase Auth:',error);
@@ -6014,20 +6030,7 @@ setInterval(()=>{
 try{
   if(window.firebase){
     firebase.initializeApp(firebaseConfig);
-    if(APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY && APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY!=='CONFIGURAR_CHAVE_PUBLICA_RECAPTCHA_ENTERPRISE'){
-      try{
-        firebase.appCheck().activate(
-          new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY),
-          true
-        );
-        console.info('[TaskPet] Firebase App Check ativado.');
-      }catch(appCheckError){
-        console.error('[TaskPet] Falha ao inicializar App Check:',appCheckError);
-        throw appCheckError;
-      }
-    }else{
-      console.error('[TaskPet] App Check ainda não configurado: informe a chave pública do reCAPTCHA Enterprise antes de publicar.');
-    }
+    ativarAppCheckFirebase();
     const authFirebase=firebase.auth();
     // Garante que a sessão (inclusive a conta dos pais) seja persistida no aparelho
     // antes de observar o estado de autenticação e decidir se precisa criar sessão anônima.
