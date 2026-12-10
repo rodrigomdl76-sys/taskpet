@@ -9,7 +9,7 @@
             "$field": {
               ".write": false
             },
-            ".validate": "!newData.child('pinHash').exists() && !newData.child('pinBloqueadoAte').exists() && !newData.child('pinTentativasFalhas').exists() && !newData.child('pinPersonalizado').exists() && !newData.child('privacidadeAceita').exists() && !newData.child('onboardingVistoPais').exists() && !newData.child('emailsRecuperacao').exists() && !newData.child('emailRecuperacao').exists() && !newData.child('pinPais').exists()"
+            ".validate": "!newData.child('pinHash').exists() && !newData.child('pinBloqueadoAte').exists() && !newData.child('pinTentativasFalhas').exists() && !newData.child('pinPersonalizado').exists() && !newData.child('privacidadeAceita').exists() && !newData.child('consentimentoResponsavel').exists() && !newData.child('onboardingVistoPais').exists() && !newData.child('emailsRecuperacao').exists() && !newData.child('emailRecuperacao').exists() && !newData.child('pinPais').exists()"
           },
           "pais": {
             "segredos": {
