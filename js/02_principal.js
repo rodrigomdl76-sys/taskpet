@@ -1223,13 +1223,25 @@ async function persistirNuvemAgora(){
   }
   if(acessoFamiliar?.role==='child'){
     const envelope=montarEnvelopeDadosCrianca();
+    const baseDados=ultimoEstadoSincronizado&&typeof ultimoEstadoSincronizado==='object'?ultimoEstadoSincronizado:{};
+    const alteracoes=calcularDiffParaNuvem(baseDados,envelope.dados);
     const refDados=dbFirebase.ref(caminhoDadosCriancaVinculada());
-    const resultado=await refDados.transaction(atual=>{
-      const dadosAtuais=atual&&typeof atual==='object'&&atual.dados&&typeof atual.dados==='object'?atual.dados:{};
-      return {...envelope,dados:{...dadosAtuais,...envelope.dados},migradoEm:atual?.migradoEm||null};
-    });
-    if(!resultado.committed)throw new Error('Não foi possível salvar os dados individuais.');
-    ultimoEstadoSincronizado=JSON.parse(JSON.stringify(envelope.dados));
+    if(Object.keys(alteracoes).length){
+      const resultado=await refDados.transaction(atual=>{
+        const dadosAtuais=atual&&typeof atual==='object'&&atual.dados&&typeof atual.dados==='object'?atual.dados:{};
+        const dadosNovos={...dadosAtuais};
+        // Aplica somente os campos alterados neste aparelho desde a última leitura.
+        // Campos diferentes gravados por outro aparelho/responsável são preservados.
+        for(const [campo,valor] of Object.entries(alteracoes)){
+          if(valor===null)delete dadosNovos[campo];
+          else dadosNovos[campo]=valor;
+        }
+        return {...(atual&&typeof atual==='object'?atual:{}),schemaVersion:1,dados:dadosNovos,atualizadoEm:Date.now(),migradoEm:atual?.migradoEm||null};
+      });
+      if(!resultado.committed)throw new Error('Não foi possível salvar os dados individuais.');
+      const dadosConfirmados=resultado.snapshot?.val()?.dados;
+      ultimoEstadoSincronizado=JSON.parse(JSON.stringify(dadosConfirmados&&typeof dadosConfirmados==='object'?dadosConfirmados:envelope.dados));
+    }
     ultimaSyncOkEm=Date.now();
     statusSyncAtual='online';
     marcarFilaSync(false);
