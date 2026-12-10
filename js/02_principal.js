@@ -5087,13 +5087,33 @@ function atualizarEstatisticas(){
   if(document.getElementById('stat-ofensiva-pais'))document.getElementById('stat-ofensiva-pais').textContent=estado.streak||0;
   document.getElementById('stat-conquistas').textContent=CONQUISTAS.filter(x=>estado.conquistas?.[x[0]]).length;
 }
-function recompensarMiniJogo(moedas,xp,msg){
-  estado.moedas+=moedas;
-  registrarNoRelatorioDiario(0,moedas);
-  ganharXP(xp);
-  dispararConfetes();
-  mostrarToast(`🎉 ${msg} +${moedas} 🪙 +${xp} XP`);
-  marcarConquistas();
+async function recompensarMiniJogo(gameType,msg){
+  if(acessoFamiliar?.role!=='child'||!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente){
+    mostrarToast('📶 Conecte o perfil infantil à internet para resgatar a recompensa com segurança.');
+    return false;
+  }
+  try{
+    const callable=firebase.app().functions('us-central1').httpsCallable('registrarRecompensaMinijogo');
+    const resposta=await callable({childId:acessoFamiliar.childId,gameType});
+    const envelopeSnap=await dbFirebase.ref(caminhoDadosCriancaVinculada()).once('value');
+    const envelope=envelopeSnap.val();
+    if(!envelope?.dados)throw new Error('A recompensa foi registrada, mas os dados não puderam ser atualizados. Reabra o app.');
+    aplicarEnvelopeDadosCrianca(envelope);
+    salvarLocalmente();
+    atualizarTela();
+    if(resposta?.data?.status==='already-claimed'){
+      mostrarToast('ℹ️ A recompensa deste minijogo já foi resgatada hoje.');
+      return false;
+    }
+    const coins=Number(resposta?.data?.coins)||0,xp=Number(resposta?.data?.xp)||0;
+    dispararConfetes();
+    mostrarToast(`🎉 ${msg} +${coins} 🪙 +${xp} XP`);
+    return true;
+  }catch(error){
+    console.error('Falha ao resgatar recompensa do minijogo:',error);
+    mostrarToast('⚠️ Não foi possível confirmar a recompensa na nuvem. Tente novamente.');
+    return false;
+  }
 }
 const TIPOS_JOGO_DESAFIO=['matematica','memoria','reacao','estrelas'];
 function jogosLiberadosHoje(){
@@ -5150,7 +5170,7 @@ function testarMath(v){
   if(v===contaCorreta){
     estado.desafiosMathAcertos=(estado.desafiosMathAcertos||0)+1;
     fecharModal('modal-desafio');
-    recompensarMiniJogo(1,1,'Acertou!');
+    recompensarMiniJogo('matematica','Acertou!');
   }else mostrarToast('❌ Tente novamente!');
 }
 const EMOJIS_MEMORIA=['🐱','🐶','🐐','🐔'];
@@ -5208,7 +5228,7 @@ function tocarTileMemoria(i){
     if(progressoMemoria>=sequenciaMemoria.length){
       memoriaTravada=true;
       fecharModal('modal-desafio');
-      recompensarMiniJogo(2,2,'Memória incrível!');
+      recompensarMiniJogo('memoria','Memória incrível!');
     }
   }else{
     memoriaTravada=true;
@@ -5248,7 +5268,7 @@ function iniciarJogoReacao(){
 function testarReacao(acertou){
   clearTimeout(reacaoTimer);
   fecharModal('modal-desafio');
-  if(acertou)recompensarMiniJogo(1,1,'Reflexo rápido!');
+  if(acertou)recompensarMiniJogo('reacao','Reflexo rápido!');
   else mostrarToast('❌ Não era esse! Tente de novo.');
 }
 let estrelasPegas=0,estrelaTimer=null;
@@ -5273,7 +5293,7 @@ function iniciarJogoEstrelas(){
       if(estrelasPegas>=alvo){
         clearTimeout(estrelaTimer);
         fecharModal('modal-desafio');
-        recompensarMiniJogo(3,3,'Caça às estrelas!');
+        recompensarMiniJogo('estrelas','Caça às estrelas!');
         renderizarColecao();
       }else colocar();
     };
