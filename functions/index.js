@@ -13,6 +13,7 @@ const { createTaskApprovalHandler } = require('./task-approval');
 const { createChildDataSyncHandler } = require('./child-data-sync');
 const { createMiniGameRewardHandler } = require('./minigame-rewards');
 const { createEconomyRewardHandler } = require('./economy-rewards');
+const { createParentEconomyHandler } = require('./parent-economy');
 const HttpsError = functions.https.HttpsError;
 
 const app = initializeApp();
@@ -29,6 +30,7 @@ const aprovarTarefaAtomica = createTaskApprovalHandler({ database, HttpsError })
 const sincronizarDadosCrianca = createChildDataSyncHandler({ database, HttpsError });
 const registrarRecompensaMinijogo = createMiniGameRewardHandler({ database, HttpsError });
 const registrarResgateEconomia = createEconomyRewardHandler({ database, HttpsError });
+const executarEconomiaPais = createParentEconomyHandler({ database, HttpsError });
 exports.solicitarAcessoFamilia = functions.region('us-central1').https.onCall(familyAccess.solicitarAcesso);
 exports.registrarResponsavelFamiliaNova = functions.region('us-central1').https.onCall(familyAccess.registrarResponsavelFamiliaNova);
 exports.listarSolicitacoesFamilia = functions.region('us-central1').https.onCall(familyAccess.listarSolicitacoes);
@@ -41,6 +43,7 @@ exports.aprovarTarefaAtomica = functions.region('us-central1').runWith({ memory:
 exports.sincronizarDadosCrianca = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(sincronizarDadosCrianca);
 exports.registrarRecompensaMinijogo = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(registrarRecompensaMinijogo);
 exports.registrarResgateEconomia = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(registrarResgateEconomia);
+exports.executarEconomiaPais = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(executarEconomiaPais);
 
 const DB_INSTANCE = 'rotinapet-624a9-default-rtdb';
 const QUEUE_PATH = '/rotinapet/familias/{familyId}/pushQueue/{pushId}';
