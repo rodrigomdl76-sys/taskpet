@@ -7,7 +7,7 @@ const CHILD_FIELDS = [
   'avisosRecompensas','acessorios','conquistas','habilidades','desafiosMathAcertos',
   'dinheiroAcumulado','mesadaAtiva','fundoAtual','fundosComprados','temaInterfaceAtual',
   'historicoConclusoes','idadeCrianca','dificuldadeJogos','nomePet','lembreteEnviadoData',
-  'metaMoedas','onboardingVistoCrianca','pausaAte','petAtual','pets','recompensas',
+  'metaMoedas','moedas','onboardingVistoCrianca','pausaAte','petAtual','pets','recompensas',
   'sonhos','registroDiario','solicitacoesPremios','streak','surpresaResgatadaData',
   'tarefas','tarefasHojeCount','timerFim','totalSacado','ultimoDiaAcesso',
   'ultimoDiaConcluido','ultimoStreakPremiado','vozSalva','ultimoAcaoPet','ultimoDecay',
