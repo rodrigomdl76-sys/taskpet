@@ -43,7 +43,19 @@ function createFamilyAccessHandlers({ database, auth, HttpsError, now = () => Da
     const user = await auth.getUser(sessao.uid);
     const claims = { ...(user.customClaims || {}), familyId, familyRole: 'parent' };
     await auth.setCustomUserClaims(sessao.uid, claims);
-    await database.ref(`${base}/security/members/${sessao.uid}`).set({ familyId, role: 'parent', approvedBy: 'self-bootstrap', approvedAt: now() });
+    try {
+      await database.ref(`${base}/security/members/${sessao.uid}`).set({ familyId, role: 'parent', approvedBy: 'self-bootstrap', approvedAt: now() });
+    } catch (error) {
+      // Evita deixar claims de responsável ativos sem o registro correspondente.
+      try {
+        await auth.setCustomUserClaims(sessao.uid, user.customClaims || {});
+        await database.ref(`${base}/security/bootstrap`).remove();
+      } catch (rollbackError) {
+        console.error('Falha ao reverter bootstrap de família:', rollbackError);
+        throw new HttpsError('internal', 'Não foi possível concluir a inicialização. O suporte precisa verificar o vínculo.');
+      }
+      throw new HttpsError('internal', 'Não foi possível concluir a inicialização da família. Tente novamente.');
+    }
     return { familyId, role: 'parent' };
   }
   async function listarSolicitacoes(_data, context) {
@@ -86,7 +98,18 @@ function createFamilyAccessHandlers({ database, auth, HttpsError, now = () => Da
     if (role === 'child') claims.childId = childId;
     else delete claims.childId;
     await auth.setCustomUserClaims(uid, claims);
-    await memberRef.set({ familyId, role, ...(role === 'child' ? { childId } : {}), approvedBy: sessao.uid, approvedAt: now() });
+    try {
+      await memberRef.set({ familyId, role, ...(role === 'child' ? { childId } : {}), approvedBy: sessao.uid, approvedAt: now() });
+    } catch (error) {
+      // Claims e membership são serviços distintos; reverte os claims se o vínculo não persistir.
+      try {
+        await auth.setCustomUserClaims(uid, user.customClaims || {});
+      } catch (rollbackError) {
+        console.error('Falha ao reverter claims após erro no vínculo familiar:', rollbackError);
+        throw new HttpsError('internal', 'Falha ao salvar o vínculo. O estado de autenticação precisa ser verificado.');
+      }
+      throw new HttpsError('internal', 'Não foi possível salvar o vínculo do aparelho. Tente novamente.');
+    }
     await database.ref(`rotinapet/familias/${familyId}/security/accessRequests/${uid}`).remove();
     return { uid, role };
   }
