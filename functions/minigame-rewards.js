@@ -113,13 +113,14 @@ function createMiniGameRewardHandler({database,HttpsError,now=()=>Date.now(),tod
         return {...current,_minigameSessions:sessions};
       }
       const applied=applyMiniGameReward(current,{gameType,day,timestamp});
-      if(applied.alreadyClaimed){outcome={alreadyClaimed:true};return;}
+      if(applied.alreadyClaimed){delete sessions[sessionId];outcome={alreadyClaimed:true};return {...current,_minigameSessions:sessions};}
       if(!applied.root){outcome={reason:applied.reason};return;}
       delete sessions[sessionId];
       outcome={reward:applied.reward};
       return {...applied.root,_minigameSessions:sessions};
     },undefined,false);
     if(outcome?.reason==='wrong-answer')throw new HttpsError('permission-denied','Resultado incorreto. Tentativas restantes: '+outcome.attemptsRemaining+'.');
+    if(outcome?.reason==='expired')throw new HttpsError('deadline-exceeded','A partida expirou. Inicie outra.');
     if(!tx.committed){
       if(outcome?.alreadyClaimed)return {status:'already-claimed',gameType,day};
       const errors={'missing-child':['not-found','Perfil infantil não encontrado.'],'invalid-session':['failed-precondition','Partida inválida ou já utilizada.'],'expired':['deadline-exceeded','A partida expirou. Inicie outra.'],'too-fast':['failed-precondition','Partida enviada rápido demais.']};
