@@ -104,8 +104,14 @@ function createMiniGameRewardHandler({database,HttpsError,now=()=>Date.now(),tod
       if(!session||session.gameType!==gameType){outcome={reason:'invalid-session'};return;}
       if(timestamp>session.expiresAt){delete sessions[sessionId];outcome={reason:'expired'};return {...current,_minigameSessions:sessions};}
       if(timestamp-session.createdAt<session.minDurationMs){outcome={reason:'too-fast'};return;}
-      const submitted=Array.isArray(answer)?answer:answer;
-      if(JSON.stringify(submitted)!==JSON.stringify(session.expected)){outcome={reason:'wrong-answer'};return;}
+      const submitted=answer;
+      if(JSON.stringify(submitted)!==JSON.stringify(session.expected)){
+        const attempts=(Number(session.attempts)||0)+1;
+        if(attempts>=5)delete sessions[sessionId];
+        else sessions[sessionId]={...session,attempts};
+        outcome={reason:'wrong-answer',attemptsRemaining:Math.max(0,5-attempts)};
+        return {...current,_minigameSessions:sessions};
+      }
       const applied=applyMiniGameReward(current,{gameType,day,timestamp});
       if(applied.alreadyClaimed){outcome={alreadyClaimed:true};return;}
       if(!applied.root){outcome={reason:applied.reason};return;}
@@ -113,12 +119,14 @@ function createMiniGameRewardHandler({database,HttpsError,now=()=>Date.now(),tod
       outcome={reward:applied.reward};
       return {...applied.root,_minigameSessions:sessions};
     },undefined,false);
+    if(outcome?.reason==='wrong-answer')throw new HttpsError('permission-denied','Resultado incorreto. Tentativas restantes: '+outcome.attemptsRemaining+'.');
     if(!tx.committed){
       if(outcome?.alreadyClaimed)return {status:'already-claimed',gameType,day};
-      const errors={'missing-child':['not-found','Perfil infantil não encontrado.'],'invalid-session':['failed-precondition','Partida inválida ou já utilizada.'],'expired':['deadline-exceeded','A partida expirou. Inicie outra.'],'too-fast':['failed-precondition','Partida enviada rápido demais.'],'wrong-answer':['permission-denied','Resultado da partida não confere.']};
+      const errors={'missing-child':['not-found','Perfil infantil não encontrado.'],'invalid-session':['failed-precondition','Partida inválida ou já utilizada.'],'expired':['deadline-exceeded','A partida expirou. Inicie outra.'],'too-fast':['failed-precondition','Partida enviada rápido demais.']};
       const [code,message]=errors[outcome?.reason]||['aborted','Não foi possível registrar a recompensa.'];
       throw new HttpsError(code,message);
     }
+    if(outcome?.alreadyClaimed)return {status:'already-claimed',gameType,day};
     return {status:'rewarded',gameType,day,...outcome.reward};
   };
 }
