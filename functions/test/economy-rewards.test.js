@@ -31,3 +31,13 @@ test('handler aceita apenas perfil infantil vinculado',async()=>{
  await assert.rejects(()=>handler({childId:'c2',operation:'surpresa'},ctx),e=>e.code==='permission-denied');
  await assert.rejects(()=>handler({childId:'c1',operation:'surpresa'},{auth:{uid:'u',token:{familyRole:'parent',familyId:'fam'}}}),e=>e.code==='permission-denied');
 });
+
+test('compras validam preço, saldo e posse no servidor',()=>{
+ const f=family();const bought=applyOperation(f,{childId:'c1',operation:'comprar',itemType:'fundo',itemId:'chuva',now:Date.parse('2026-12-10T12:00:00Z')});
+ assert.equal(bought.family.filhos.c1.dados.dados.moedas, -2);
+ assert.deepEqual(bought.family.filhos.c1.dados.dados.fundosComprados,['chuva']);
+ const duplicate=applyOperation(bought.family,{childId:'c1',operation:'comprar',itemType:'fundo',itemId:'chuva',now:Date.parse('2026-12-10T12:00:00Z')});
+ assert.equal(duplicate.alreadyClaimed,true);
+ const invalid=applyOperation(f,{childId:'c1',operation:'comprar',itemType:'fundo',itemId:'nao-existe',now:1});
+ assert.equal(invalid.reason,'invalid-item');
+});
