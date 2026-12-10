@@ -624,11 +624,11 @@ function soprarLinguaDeSogra(el){
 const firebaseConfig={apiKey:"AIzaSyCiDk3ERIe8_uVqBhRnFRD5Od8nyLNlLVQ",authDomain:"rotinapet-624a9.firebaseapp.com",databaseURL:"https://rotinapet-624a9-default-rtdb.firebaseio.com",projectId:"rotinapet-624a9",storageBucket:"rotinapet-624a9.firebasestorage.app",messagingSenderId:"218579871240",appId:"1:218579871240:web:c681389aacd70f677693bd"};
 // Chave pública do reCAPTCHA Enterprise registrada no Firebase App Check.
 // Substituir pelo site key do projeto antes de publicar a versão com enforcement.
-const APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY='CONFIGURAR_CHAVE_PUBLICA_RECAPTCHA_ENTERPRISE';
+const APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY='6LeKTkQuAAAAAPn3RqOmgzB-EMhFWVcR_i08vsye';
 let appCheckInicializado=false;
 function ativarAppCheckFirebase(){
   if(appCheckInicializado)return true;
-  if(!APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY || APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY==='CONFIGURAR_CHAVE_PUBLICA_RECAPTCHA_ENTERPRISE'){
+  if(!APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY || APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY.startsWith('CONFIGURAR_')){
     console.error('[TaskPet] App Check pendente: configure a chave pública reCAPTCHA Enterprise antes de publicar.');
     return false;
   }
