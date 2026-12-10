@@ -4311,7 +4311,7 @@ async function aprovarTarefaPais(id){
   if(typeof window.firebase?.functions!=='function'){mostrarToast('⚠️ O serviço seguro de aprovação não carregou. Atualize o app.');return false;}
   try{
     const callable=firebase.app().functions('us-central1').httpsCallable('aprovarTarefaAtomica');
-    const resposta=await callable({childId,taskId:String(id),day:hojeLocal(),allowanceRate:Number(estado.taxaCambio)||0.01});
+    const resposta=await callable({childId,taskId:String(id),day:hojeLocal()});
     const resultado=resposta?.data||{};
     const dadosSnap=await dbFirebase.ref('rotinapet/familias/'+codigoFamilia+'/filhos/'+childId+'/dados').once('value');
     const tarefasSnap=await dbFirebase.ref(caminhoTarefasV2(childId)).once('value');
