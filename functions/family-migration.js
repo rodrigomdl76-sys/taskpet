@@ -12,7 +12,8 @@ const CHILD_FIELDS = [
   'tarefas','tarefasHojeCount','timerFim','totalSacado','ultimoDiaAcesso',
   'ultimoDiaConcluido','ultimoStreakPremiado','vozSalva','ultimoAcaoPet','ultimoDecay',
   'desafioDiarioData','desafioDiarioFeitoData','bauDiarioAbertoData','escudosOfensiva',
-  'eventoSemanalData','missaoFamilia','mensagensPais','historicoEngajamento'
+  'eventoSemanalData','eventoBonusData','eventoBonusId','metaFamiliarResgatadaEm',
+  'metaFamiliarResgatadaStreak','metaFamiliarUltimoResgate','missaoFamilia','mensagensPais','historicoEngajamento'
 ];
 const CHILD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
