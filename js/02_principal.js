@@ -4518,16 +4518,13 @@ function creditoMesada(moedas){
   if(estado.mesadaAtiva===false)return;
   estado.dinheiroAcumulado=(Number(estado.dinheiroAcumulado)||0)+Number(moedas)*(Number(estado.taxaCambio)||.01);
 }
-function sacarDinheiro(){
+async function sacarDinheiro(){
   if(estado.mesadaAtiva===false)return;
   const v=Number(estado.dinheiroAcumulado)||0;
   if(v<=0)return mostrarAviso('💰','Sem saldo','Ainda não há saldo disponível.');
-  mostrarConfirmacao(`Registrar pagamento de R$ ${v.toFixed(2).replace('.',',')}?`,()=>{
-    estado.totalSacado=(estado.totalSacado||0)+v;
-    estado.dinheiroAcumulado=0;
-    salvar();
-    renderizarPainelPais();
-    atualizarTela();
+  mostrarConfirmacao(`Registrar pagamento de R$ ${v.toFixed(2).replace('.',',')}?`,async()=>{
+    const result=await executarEconomiaPais('withdraw');if(!result)return;
+    renderizarPainelPais();atualizarTela();
     mostrarAviso('💸','Pagamento registrado','O saldo disponível foi zerado.');
   });
 }
@@ -5486,30 +5483,41 @@ function resgatarRecompensa(id){
   const solicitacao={id:Date.now()+Math.floor(Math.random()*1000),recompensaId:r.id,texto:r.texto,custo:Number(r.custo)||0,tipo:r.tipo||'premio',minutos:Number(r.minutos)||0,status:'pendente',data:hojeLocal(),dataHora:Date.now()};
   estado.solicitacoesPremios.push(solicitacao);salvar();atualizarTela();renderizarSolicitacoesPremiosPais();
 }
-function aprovarSolicitacaoPremio(id){
-  const s=(estado.solicitacoesPremios||[]).find(x=>x.id===id);
+async function executarEconomiaPais(action,requestId){
+  if(acessoFamiliar?.role!=='parent'||!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente){
+    mostrarToast('📶 Conecte o painel dos responsáveis à internet para confirmar esta operação.');return null;
+  }
+  const childId=String(estado.criancaAtivaId||'');
+  try{
+    const callable=firebase.app().functions('us-central1').httpsCallable('executarEconomiaPais');
+    const resposta=await callable({childId,action,requestId});
+    const snap=await dbFirebase.ref('rotinapet/familias/'+codigoFamilia+'/filhos/'+childId+'/dados').once('value');
+    const dados=snap.val()?.dados;if(!dados||typeof dados!=='object')throw new Error('Operação registrada, mas os dados não foram atualizados.');
+    aplicarDadosCrianca(dados);estado.criancasDados=estado.criancasDados||{};estado.criancasDados[childId]=JSON.parse(JSON.stringify(dados));
+    salvarLocalmente();atualizarTela();
+    return resposta?.data||{status:'completed'};
+  }catch(error){
+    console.error('Falha na operação econômica dos responsáveis:',action,error);
+    mostrarToast('⚠️ Não foi possível confirmar a operação na nuvem. Atualize o painel e tente novamente.');
+    return null;
+  }
+}
+async function aprovarSolicitacaoPremio(id){
+  const s=(estado.solicitacoesPremios||[]).find(x=>String(x.id)===String(id));
   if(!s||s.status!=='pendente')return;
-  const sonho=s.sonhoId?(estado.sonhos||[]).find(x=>String(x.id)===String(s.sonhoId)):null;
-  if(s.sonhoId&&(!sonho||sonho.status!=='precificado'))return mostrarToast('⚠️ Este sonho não está mais disponível.');
-  if((Number(estado.moedas)||0)<(Number(s.custo)||0)){mostrarToast('⚠️ Saldo insuficiente.');return;}
-  estado.moedas-=Number(s.custo)||0;s.status='aprovado';s.aprovadoEm=Date.now();s.mensagem='Pedido aprovado pelos pais.';
-  if(sonho){sonho.status='realizado';sonho.realizadoEm=Date.now();}
+  const result=await executarEconomiaPais('approve',id);if(!result)return;
   registrarLogAtividade(`Pedido aprovado: ${s.texto} (−${Number(s.custo)||0}🪙)`);
-  salvar();atualizarTela();renderizarPainelPais();renderizarLojaRecompensas();
+  renderizarPainelPais();renderizarLojaRecompensas();
   const r=(estado.recompensas||[]).find(x=>x.id===s.recompensaId);
   if((s.tipo==='timer'||r?.tipo==='timer')&&s.minutos){iniciarTimerTela(s.minutos);}
-  else{dispararConfetes();somConquista();mostrarAviso(sonho?'💭':'🎁',sonho?'Sonho realizado!':'Prêmio aprovado!',sonho?`Combinado realizado: ${s.texto}`:`Liberado: ${s.texto}`);}
+  else{dispararConfetes();somConquista();mostrarAviso(s.sonhoId?'💭':'🎁',s.sonhoId?'Sonho realizado!':'Prêmio aprovado!',s.sonhoId?`Combinado realizado: ${s.texto}`:`Liberado: ${s.texto}`);}
 }
-function recusarSolicitacaoPremio(id){
-  const s=(estado.solicitacoesPremios||[]).find(x=>x.id===id);
+async function recusarSolicitacaoPremio(id){
+  const s=(estado.solicitacoesPremios||[]).find(x=>String(x.id)===String(id));
   if(!s||s.status!=='pendente')return;
-  s.status='recusado';
-  s.recusadoEm=Date.now();
-  s.mensagem='Converse com os pais para combinar outra recompensa.';
+  const result=await executarEconomiaPais('reject',id);if(!result)return;
   registrarLogAtividade(`Prêmio recusado: ${s.texto}`);
-  salvar();
-  renderizarPainelPais();
-  renderizarLojaRecompensas();
+  renderizarPainelPais();renderizarLojaRecompensas();
   mostrarToast('💬 Solicitação recusada. Converse com a criança.');
 }
 function adicionarPremioPais(){mostrarToast('💭 Agora a criança cria um sonho e os pais definem o valor em PetCoins.');}
