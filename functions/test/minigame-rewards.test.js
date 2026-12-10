@@ -1,8 +1,19 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {applyMiniGameReward,createMiniGameRewardHandler}=require('../minigame-rewards');
+const {applyMiniGameReward,createMiniGameChallengeHandler,createMiniGameRewardHandler}=require('../minigame-rewards');
 class HttpsError extends Error{constructor(code,message){super(message);this.code=code;}}
+function databaseWithChild(initial){
+ let stored=initial;
+ return {
+  get value(){return stored;},
+  ref(path){return {
+   child(sub){return {async set(value){const parts=sub.split('/');stored={...(stored||{})};stored[parts[0]]={...(stored[parts[0]]||{}),[parts[1]]:value};}};},
+   async transaction(update){const next=update(stored);if(next===undefined)return {committed:false};stored=next;return {committed:true};}
+  };}
+ };
+}
+const context={auth:{uid:'device',token:{familyRole:'child',familyId:'fam1',childId:'c1'}}};
 test('recompensa fixa e idempotente por minijogo e dia',()=>{
  const first=applyMiniGameReward({dados:{dados:{moedas:10,pets:{gato:{nivel:1,xp:0}},petAtual:'gato'}}},{gameType:'memoria',day:'2026-12-10',timestamp:1});
  assert.equal(first.reward.coins,2);assert.equal(first.reward.xp,2);
@@ -13,25 +24,39 @@ test('recompensa fixa e idempotente por minijogo e dia',()=>{
  const other=applyMiniGameReward(first.root,{gameType:'reacao',day:'2026-12-10',timestamp:3});
  assert.equal(other.reward.coins,1);
 });
-test('handler restringe identidade, tipo e gravação à família do token',async()=>{
- let path='',stored={dados:{dados:{moedas:0}}};
- const database={ref(p){path=p;return {async transaction(fn){const next=fn(stored);if(next===undefined)return {committed:false};stored=next;return {committed:true};}};}};
- const handler=createMiniGameRewardHandler({database,HttpsError,now:()=>7,today:()=>'2026-12-10'});
- const context={auth:{uid:'device',token:{familyRole:'child',familyId:'fam1',childId:'c1'}}};
- const result=await handler({childId:'c1',gameType:'estrelas'},context);
- assert.equal(path,'rotinapet/familias/fam1/filhos/c1');
- assert.equal(result.status,'rewarded');assert.equal(stored.dados.dados.moedas,3);
- await assert.rejects(()=>handler({childId:'c2',gameType:'estrelas'},context),e=>e.code==='permission-denied');
- await assert.rejects(()=>handler({childId:'c1',gameType:'invalido'},context),e=>e.code==='invalid-argument');
- const again=await handler({childId:'c1',gameType:'estrelas'},context);
- assert.equal(again.status,'already-claimed');
+test('somente partida iniciada no servidor e resposta correta geram recompensa',async()=>{
+ let clock=10000;
+ const db=databaseWithChild({dados:{dados:{moedas:0}}});
+ const start=createMiniGameChallengeHandler({database:db,HttpsError,now:()=>clock,random:()=>0.2});
+ const claim=createMiniGameRewardHandler({database:db,HttpsError,now:()=>clock,today:()=>'2026-12-10'});
+ const challenge=await start({childId:'c1',gameType:'matematica'},context);
+ assert.equal(challenge.status,'started');
+ await assert.rejects(()=>claim({childId:'c1',gameType:'matematica'},context),e=>e.code==='failed-precondition');
+ await assert.rejects(()=>claim({childId:'c1',gameType:'matematica',sessionId:challenge.sessionId,answer:-1},context),e=>e.code==='failed-precondition'||e.code==='permission-denied');
+ clock+=1500;
+ const answer=challenge.challenge.a+challenge.challenge.b;
+ const result=await claim({childId:'c1',gameType:'matematica',sessionId:challenge.sessionId,answer},context);
+ assert.equal(result.status,'rewarded');
+ assert.equal(db.value.dados.dados.moedas,1);
+ await assert.rejects(()=>claim({childId:'c1',gameType:'matematica',sessionId:challenge.sessionId,answer},context),e=>e.code==='failed-precondition');
+});
+test('sessão é vinculada ao perfil e ao tipo de jogo',async()=>{
+ let clock=5000;
+ const db=databaseWithChild({dados:{dados:{moedas:0}}});
+ const start=createMiniGameChallengeHandler({database:db,HttpsError,now:()=>clock});
+ const claim=createMiniGameRewardHandler({database:db,HttpsError,now:()=>clock,today:()=>'2026-12-10'});
+ const challenge=await start({childId:'c1',gameType:'memoria'},context);
+ clock+=3000;
+ await assert.rejects(()=>claim({childId:'c1',gameType:'estrelas',sessionId:challenge.sessionId,answer:challenge.challenge.sequence},context),e=>e.code==='failed-precondition');
+ await assert.rejects(()=>claim({childId:'c2',gameType:'memoria',sessionId:challenge.sessionId,answer:challenge.challenge.sequence},context),e=>e.code==='permission-denied');
+ const result=await claim({childId:'c1',gameType:'memoria',sessionId:challenge.sessionId,answer:challenge.challenge.sequence},context);
+ assert.equal(result.status,'rewarded');
 });
 test('nega sessão sem autenticação e perfil de responsável',async()=>{
  const handler=createMiniGameRewardHandler({database:{ref(){throw Error('não deveria gravar');}},HttpsError});
  await assert.rejects(()=>handler({childId:'c1',gameType:'matematica'},{auth:null}),e=>e.code==='unauthenticated');
  await assert.rejects(()=>handler({childId:'c1',gameType:'matematica'},{auth:{uid:'p',token:{familyRole:'parent',familyId:'f'}}}),e=>e.code==='permission-denied');
 });
-
 test('conquistas de minijogos são creditadas uma única vez no servidor',()=>{
  const first=applyMiniGameReward({dados:{dados:{moedas:99,desafiosMathAcertos:9,pets:{gato:{nivel:1,xp:0}},petAtual:'gato'}}},{gameType:'matematica',day:'2026-12-10',timestamp:1});
  assert.equal(first.reward.achievementCoins,60);
