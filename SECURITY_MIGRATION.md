@@ -28,9 +28,9 @@ Faça e guarde um backup do app antes de começar. As regras atuais ainda aceita
 
    `node scripts/grant-family-parent.js <codigoDaFamilia> <uidDoResponsavel>`
 
-5. Publique a versão web deste branch. Nos outros aparelhos, abra o convite; no painel do responsável, aprove cada aparelho que deve entrar como criança.
+5. Publique a versão web deste branch. O primeiro acesso autenticado do responsável chama automaticamente `migrarDadosInfantis`, que copia os perfis legados para `/filhos/{childId}/dados` sem sobrescrever destinos existentes e grava um marcador para não repetir a migração. Confirme no console que a chamada terminou com `copied_without_overwrite` ou `already-migrated`. Nos outros aparelhos, abra o convite; no painel do responsável, aprove cada aparelho que deve entrar como criança.
 
-6. Depois de conferir os membros e testar um aparelho de cada papel, revise e publique as regras:
+6. Depois de conferir os membros, confirmar a migração e testar um aparelho de cada papel, revise e publique as regras:
 
    `firebase deploy --only database,storage`
 
