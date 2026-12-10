@@ -39,6 +39,7 @@ exports.protegerFotosFamilia = functions.region('us-central1').runWith({ memory:
 exports.migrarDadosInfantis = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 120 }).https.onCall(migrarDadosInfantis);
 exports.aprovarTarefaAtomica = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(aprovarTarefaAtomica);
 exports.sincronizarDadosCrianca = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(sincronizarDadosCrianca);
+exports.registrarRecompensaMinijogo = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(registrarRecompensaMinijogo);
 exports.registrarResgateEconomia = functions.region('us-central1').runWith({ memory: '512MB', timeoutSeconds: 30 }).https.onCall(registrarResgateEconomia);
 
 const DB_INSTANCE = 'rotinapet-624a9-default-rtdb';
