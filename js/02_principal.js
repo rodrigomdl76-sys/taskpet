@@ -2667,13 +2667,25 @@ function statusTarefaAtual(t){
   return t.registros?.[hojeLocal()]?.status||t.status||'pendente';
 }
 async function persistirTarefaIndividualV2(t,criancaId=estado.criancaAtivaId){
-  if(!t)return;
+  if(!t)return false;
   const agora=Date.now();
   // O timestamp também fica no estado local para o merge entre aparelhos.
   t.atualizadoEm=Math.max(Number(t.atualizadoEm)||0,agora);
   if(!dbFirebase||!sincronizacaoNuvemAtiva||!navigator.onLine||cargaNuvemPendente)return false;
   const id=idTarefaSeguro(t.id);
-  await dbFirebase.ref(`${caminhoTarefasV2(criancaId)}/${id}`).set({...t,id,atualizadoEm:t.atualizadoEm});
+  const ref=dbFirebase.ref(`${caminhoTarefasV2(criancaId)}/${id}`);
+  const candidata={...t,id,atualizadoEm:t.atualizadoEm};
+  // Uma gravação atrasada não pode substituir uma versão mais recente já salva
+  // por outro aparelho. A transação compara a versão no servidor atomicamente.
+  const resultado=await ref.transaction(atual=>{
+    if(atual&&Number(atual.atualizadoEm)>Number(candidata.atualizadoEm))return;
+    return candidata;
+  });
+  if(!resultado.committed){
+    const atual=resultado.snapshot?.val();
+    if(atual&&Number(atual.atualizadoEm)>Number(candidata.atualizadoEm))return true;
+    throw new Error('Não foi possível sincronizar a tarefa.');
+  }
   return true;
 }
 function idsTarefasExcluidas(){
