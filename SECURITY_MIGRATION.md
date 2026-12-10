@@ -55,3 +55,19 @@ A nova implementação exige iniciar uma sessão no servidor (iniciarMinijogo) a
 O cliente foi atualizado para usar desafios emitidos pelo servidor nos quatro minijogos. Implante as Cloud Functions antes de publicar o cliente, para que o endpoint iniciarMinijogo já esteja disponível.
 
 **Limite de segurança:** como o cliente e as respostas do jogo rodam em um aparelho controlado pelo usuário, esse mecanismo bloqueia chamadas antigas/triviais e resgates sem sessão, mas não prova que uma pessoa real jogou; um cliente modificado pode automatizar a resolução de desafios que recebe. Para maior resistência a automação, habilite e aplique Firebase App Check (com App Attest/Play Integrity conforme os aparelhos) e monitore padrões anormais de sessões/resgates. Não trate a validação como prova absoluta de interação humana.
+
+## Firebase App Check (reCAPTCHA Enterprise)
+
+A branch inclui o SDK compat do App Check e inicialização antecipada com reCAPTCHA Enterprise. Os endpoints de minijogos `iniciarMinijogo` e `registrarRecompensaMinijogo` já exigem tokens App Check válidos por meio de `enforceAppCheck: true`.
+
+**Bloqueio antes de publicar:** a constante `APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY` em `js/02_principal.js` ainda contém o marcador `CONFIGURAR_CHAVE_PUBLICA_RECAPTCHA_ENTERPRISE`. Não mesclar nem implantar esta versão até substituir pelo site key público real do projeto. A chave secreta nunca deve ser colocada no repositório.
+
+Preparação necessária no projeto `rotinapet-624a9`:
+1. No Google Cloud Console, habilitar a API reCAPTCHA Enterprise e criar uma chave Web baseada em pontuação (sem checkbox), autorizando o domínio `rodrigomdl76-sys.github.io` e quaisquer domínios próprios realmente usados pelo app.
+2. No Firebase Console, abrir **App Check**, registrar o app Web com o provedor reCAPTCHA Enterprise e concluir a associação da chave.
+3. Copiar somente o site key público para `APP_CHECK_RECAPTCHA_ENTERPRISE_SITE_KEY` em `js/02_principal.js`.
+4. Fazer deploy das Cloud Functions com App Check obrigatório nos dois endpoints de minijogos.
+5. Publicar a nova versão do cliente e verificar, em aparelhos reais, que os quatro minijogos iniciam e resgatam recompensas sem erro.
+6. Acompanhar as métricas do App Check antes de habilitar enforcement em Realtime Database e Storage. Habilitar esses serviços em etapas, somente depois de confirmar que todos os clientes legítimos enviam tokens válidos.
+
+A chave pública é identificador de site e pode estar no código cliente; a chave secreta do provedor deve permanecer somente na configuração segura do Firebase/Google Cloud. O App Check reduz o abuso por clientes não registrados, mas não substitui autorização por família, validação de dados nem proteção contra automação em cliente modificado.
