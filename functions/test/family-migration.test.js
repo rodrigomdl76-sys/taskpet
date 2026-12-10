@@ -6,11 +6,16 @@ const { createFamilyMigrationHandler } = require('../family-migration');
 
 function makeHarness({ state, existing = {} } = {}) {
   const writes = {};
+  let currentState = state;
   const database = {
     ref(path) {
       return {
         async once() {
-          return { val: () => path.endsWith('/estado') ? state : null };
+          return { val: () => path.endsWith('/estado') ? currentState : null };
+        },
+        async update(values) {
+          if (path.endsWith('/estado')) currentState = { ...(currentState || {}), ...values };
+          writes[path] = { ...(writes[path] || {}), ...values };
         },
         async transaction(update) {
           const current = existing[path] ?? null;
@@ -67,6 +72,10 @@ test('copies each child profile and active top-level fields without overwriting 
   assert.equal(result.status, 'copied_without_overwrite');
   assert.equal(result.legacyStatePreserved, true);
   assert.equal(result.migrated.length, 2);
+  assert.equal(writes['rotinapet/familias/f1/estado'].migracaoDadosInfantisV1Em, 12345);
+  const again = await handler({}, { auth: { uid: 'parent1', token: { familyId: 'f1', familyRole: 'parent' } } });
+  assert.equal(again.status, 'already-migrated');
+  assert.equal(again.migrated.length, 0);
 });
 
 test('skips malformed child ids and fails when family state is missing', async () => {
