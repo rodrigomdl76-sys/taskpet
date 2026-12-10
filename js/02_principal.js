@@ -717,6 +717,14 @@ function calcularDiffParaNuvem(base,atual){
   }
   return mudancas;
 }
+function aplicarAlteracoesCamposIndividuais(dadosAtuais,alteracoes){
+  const proximo={...(dadosAtuais&&typeof dadosAtuais==='object'?dadosAtuais:{})};
+  for(const [campo,valor] of Object.entries(alteracoes||{})){
+    if(valor===null||valor===undefined)delete proximo[campo];
+    else proximo[campo]=valor;
+  }
+  return proximo;
+}
 const urlParams=new URLSearchParams(window.location.search);
 // IDs antigos continuam válidos; novos IDs usam 128 bits aleatórios via Web Crypto.
 function gerarCodigoFamiliaNovo(){
@@ -1203,8 +1211,7 @@ async function sincronizarDadosIndividuaisDosFilhos(snapshotAtual,baseAnterior){
     const ref=dbFirebase.ref(`rotinapet/familias/${codigoFamilia}/filhos/${childId}/dados`);
     gravacoes.push(ref.transaction(envelope=>{
       const existente=envelope&&typeof envelope==='object'&&envelope.dados&&typeof envelope.dados==='object'?envelope.dados:{};
-      const proximo={...existente};
-      for(const [campo,valor] of Object.entries(alteracoes))proximo[campo]=valor;
+      const proximo=aplicarAlteracoesCamposIndividuais(existente,alteracoes);
       return {schemaVersion:1,dados:proximo,atualizadoEm:Date.now(),migradoEm:envelope?.migradoEm||null};
     }).then(resultado=>{
       if(!resultado.committed)throw new Error(`Falha ao sincronizar perfil individual ${childId}.`);
@@ -1229,13 +1236,9 @@ async function persistirNuvemAgora(){
     if(Object.keys(alteracoes).length){
       const resultado=await refDados.transaction(atual=>{
         const dadosAtuais=atual&&typeof atual==='object'&&atual.dados&&typeof atual.dados==='object'?atual.dados:{};
-        const dadosNovos={...dadosAtuais};
         // Aplica somente os campos alterados neste aparelho desde a última leitura.
         // Campos diferentes gravados por outro aparelho/responsável são preservados.
-        for(const [campo,valor] of Object.entries(alteracoes)){
-          if(valor===null)delete dadosNovos[campo];
-          else dadosNovos[campo]=valor;
-        }
+        const dadosNovos=aplicarAlteracoesCamposIndividuais(dadosAtuais,alteracoes);
         return {...(atual&&typeof atual==='object'?atual:{}),schemaVersion:1,dados:dadosNovos,atualizadoEm:Date.now(),migradoEm:atual?.migradoEm||null};
       });
       if(!resultado.committed)throw new Error('Não foi possível salvar os dados individuais.');
