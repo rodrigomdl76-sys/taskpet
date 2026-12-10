@@ -5484,7 +5484,7 @@ function resgatarRecompensa(id){
   const solicitacao={id:Date.now()+Math.floor(Math.random()*1000),recompensaId:r.id,texto:r.texto,custo:Number(r.custo)||0,tipo:r.tipo||'premio',minutos:Number(r.minutos)||0,status:'pendente',data:hojeLocal(),dataHora:Date.now()};
   estado.solicitacoesPremios.push(solicitacao);salvar();atualizarTela();renderizarSolicitacoesPremiosPais();
 }
-async function executarEconomiaPais(action,requestId){
+async async function executarEconomiaPais(action,requestId){
   if(acessoFamiliar?.role!=='parent'||!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente){
     mostrarToast('📶 Conecte o painel dos responsáveis à internet para confirmar esta operação.');return null;
   }
@@ -5503,7 +5503,7 @@ async function executarEconomiaPais(action,requestId){
     return null;
   }
 }
-async function aprovarSolicitacaoPremio(id){
+async async function aprovarSolicitacaoPremio(id){
   const s=(estado.solicitacoesPremios||[]).find(x=>String(x.id)===String(id));
   if(!s||s.status!=='pendente')return;
   const result=await executarEconomiaPais('approve',id);if(!result)return;
@@ -5513,7 +5513,7 @@ async function aprovarSolicitacaoPremio(id){
   if((s.tipo==='timer'||r?.tipo==='timer')&&s.minutos){iniciarTimerTela(s.minutos);}
   else{dispararConfetes();somConquista();mostrarAviso(s.sonhoId?'💭':'🎁',s.sonhoId?'Sonho realizado!':'Prêmio aprovado!',s.sonhoId?`Combinado realizado: ${s.texto}`:`Liberado: ${s.texto}`);}
 }
-async function recusarSolicitacaoPremio(id){
+async async function recusarSolicitacaoPremio(id){
   const s=(estado.solicitacoesPremios||[]).find(x=>String(x.id)===String(id));
   if(!s||s.status!=='pendente')return;
   const result=await executarEconomiaPais('reject',id);if(!result)return;
