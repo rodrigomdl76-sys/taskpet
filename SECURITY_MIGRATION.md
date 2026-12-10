@@ -5,7 +5,7 @@
 - Cada aparelho autenticado recebe os claims `familyId` e `familyRole` (`parent` ou `child`). O código de convite passa a abrir uma solicitação; ele sozinho não dá acesso à nuvem.
 - Uma família nova usa um ID aleatório `fam_<32 hex>`. O primeiro aparelho pode reivindicá-la uma vez como responsável. Famílias legadas precisam ter o UID do responsável inicializado pelo Admin SDK.
 - O responsável aprova aparelhos pendentes no painel dos pais. O aparelho aprovado deve recarregar para buscar o token novo.
-- PIN, tentativas/bloqueio do PIN e e-mails de recuperação passam para `pais/segredos`. Os campos de progresso da criança são os únicos que o papel `child` pode atualizar diretamente no nó `estado`.
+- PIN, tentativas/bloqueio do PIN e e-mails de recuperação passam para `pais/segredos`. O perfil infantil não grava diretamente em `estado`: sincroniza somente campos permitidos pela callable `sincronizarDadosCrianca`, que valida o vínculo do aparelho e bloqueia campos financeiros, recompensas e progresso protegido.
 - Tokens FCM ficam legíveis só pelo próprio UID. `pushQueue` só aceita novos avisos pequenos para os responsáveis. O Storage limita uploads a JPEG de até 2 MiB no caminho da família do claim.
 
 ## Migração de uma família legada
