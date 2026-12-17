@@ -6,3 +6,5 @@ firebase-debug.*.log
 .env
 .env.*
 !functions/.env.example
+database-debug.log
+/backup-rotinapet.json
