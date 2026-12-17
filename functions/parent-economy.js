@@ -1,0 +1,54 @@
+'use strict';
+const CHILD_ID=/^[A-Za-z0-9_-]{1,64}$/;
+function applyParentEconomy(family,{childId,action,requestId,now}){
+ const child=family?.filhos?.[childId],envelope=child?.dados;
+ if(!envelope?.dados)return {reason:'missing-child'};
+ const data={...envelope.dados};
+ if(action==='withdraw'){
+  if(data.mesadaAtiva===false)return {reason:'allowance-disabled'};
+  const balance=Math.max(0,Number(data.dinheiroAcumulado)||0);
+  if(balance<=0)return {reason:'empty-balance'};
+  data.totalSacado=(Number(data.totalSacado)||0)+balance;data.dinheiroAcumulado=0;
+  return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},amount:balance};
+ }
+ const requests=Array.isArray(data.solicitacoesPremios)?data.solicitacoesPremios.slice():[];
+ const index=requests.findIndex(x=>String(x?.id)===String(requestId));
+ if(index<0)return {reason:'missing-request'};
+ const req={...requests[index]};
+ if(req.status!=='pendente')return {alreadyResolved:true};
+ if(action==='reject'){
+  req.status='recusado';req.recusadoEm=now;req.mensagem='Converse com os pais para combinar outra recompensa.';
+ }else if(action==='approve'){
+  const cost=Math.max(0,Number(req.custo)||0);
+  if((Number(data.moedas)||0)<cost)return {reason:'insufficient-funds'};
+  req.status='aprovado';req.aprovadoEm=now;req.mensagem='Pedido aprovado pelos pais.';
+  data.moedas=(Number(data.moedas)||0)-cost;
+  if(req.sonhoId){
+   const dreams=Array.isArray(data.sonhos)?data.sonhos.slice():[];
+   const dreamIndex=dreams.findIndex(x=>String(x?.id)===String(req.sonhoId));
+   if(dreamIndex<0||dreams[dreamIndex].status!=='precificado')return {reason:'dream-unavailable'};
+   dreams[dreamIndex]={...dreams[dreamIndex],status:'realizado',realizadoEm:now};data.sonhos=dreams;
+  }
+ }else return {reason:'invalid-action'};
+ requests[index]=req;data.solicitacoesPremios=requests;
+ return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},request:req,amount:Number(req.custo)||0};
+}
+function createParentEconomyHandler({database,HttpsError,now=()=>Date.now()}){
+ return async(payload,context)=>{
+  if(!context.auth?.uid)throw new HttpsError('unauthenticated','Faça login antes de continuar.');
+  const token=context.auth.token||{};if(token.familyRole!=='parent'||!token.familyId)throw new HttpsError('permission-denied','Somente responsáveis podem realizar esta operação.');
+  const {childId,action,requestId}=payload||{};
+  if(typeof childId!=='string'||!CHILD_ID.test(childId))throw new HttpsError('invalid-argument','Perfil inválido.');
+  if(!['approve','reject','withdraw'].includes(action))throw new HttpsError('invalid-argument','Ação inválida.');
+  if(action!=='withdraw'&&(requestId===undefined||requestId===null))throw new HttpsError('invalid-argument','Solicitação inválida.');
+  const ref=database.ref('rotinapet/familias/'+token.familyId);let outcome=null;
+  const tx=await ref.transaction(current=>{outcome=applyParentEconomy(current,{childId,action,requestId,now:now()});return outcome.family;},undefined,false);
+  if(!tx.committed){
+   if(outcome?.alreadyResolved)return {status:'already-resolved'};
+   const map={'missing-child':['not-found','Perfil não encontrado.'],'empty-balance':['failed-precondition','Não há saldo disponível.'],'allowance-disabled':['failed-precondition','A mesada está desativada.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.'],'missing-request':['not-found','Solicitação não encontrada.'],'dream-unavailable':['failed-precondition','Este sonho não está mais disponível.'],'invalid-action':['invalid-argument','Ação inválida.']};
+   const [code,message]=map[outcome?.reason]||['aborted','Não foi possível concluir a operação.'];throw new HttpsError(code,message);
+  }
+  return {status:'completed',action,amount:outcome.amount||0,request:outcome.request||null};
+ };
+}
+module.exports={applyParentEconomy,createParentEconomyHandler};
