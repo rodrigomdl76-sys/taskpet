@@ -229,7 +229,7 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
   if(requests.some(q=>String(q?.sonhoId)===String(itemId)&&q?.status==='pendente'))return {alreadyClaimed:true,operation};
   const cost=Math.max(1,Number(dream.custo)||0);if((Number(data.moedas)||0)<cost)return {reason:'insufficient-funds'};
   let id=now+Math.floor(random()*1000);while(requests.some(q=>String(q.id)===String(id)))id++;
-  requests.push({id,sonhoId:dream.id,texto:String(dream.texto||''),custo,tipo:'sonho',status:'pendente',data:day,dataHora:now});
+  requests.push({id,sonhoId:dream.id,texto:String(dream.texto||''),custo:cost,tipo:'sonho',status:'pendente',data:day,dataHora:now});
   data.solicitacoesPremios=requests;details.requestId=id;
  }else if(operation==='solicitar_recompensa'){
   const rewards=Array.isArray(data.recompensas)?data.recompensas:[],reward=rewards.find(r=>String(r?.id)===String(itemId));
@@ -238,7 +238,7 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
   if(requests.some(q=>String(q?.recompensaId)===String(itemId)&&q?.status==='pendente'))return {alreadyClaimed:true,operation};
   const cost=Math.max(0,Number(reward.custo)||0);if((Number(data.moedas)||0)<cost)return {reason:'insufficient-funds'};
   let id=now+Math.floor(random()*1000);while(requests.some(q=>String(q.id)===String(id)))id++;
-  requests.push({id,recompensaId:reward.id,texto:String(reward.texto||''),custo,tipo:reward.tipo||'premio',minutos:Number(reward.minutos)||0,status:'pendente',data:day,dataHora:now});
+  requests.push({id,recompensaId:reward.id,texto:String(reward.texto||''),custo:cost,tipo:reward.tipo||'premio',minutos:Number(reward.minutos)||0,status:'pendente',data:day,dataHora:now});
   data.solicitacoesPremios=requests;details.requestId=id;
  }else return {reason:'invalid-operation'};
  if(already)return {alreadyClaimed:true,operation};
