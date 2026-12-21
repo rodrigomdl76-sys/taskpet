@@ -145,3 +145,34 @@ test('daily chest accepts only a current eligible day or a server-pending notice
  const historical=applyOperation(f,{childId:'c1',operation:'abrir_bau_diario',chestDate:'2026-12-09',now:Date.parse('2026-12-10T12:00:00Z'),random:()=>0.9});
  assert.equal(historical.family.filhos.c1.dados.dados.bauDatasResgatadas.includes('2026-12-09'),true);
 });
+
+test('criação de sonho é normalizada e limita a um pedido de preço pendente',()=>{
+ const f=family();
+ const created=applyOperation(f,{childId:'c1',operation:'criar_sonho',text:'  Uma   viagem   especial ',now:1000,random:()=>0});
+ const dream=created.family.filhos.c1.dados.dados.sonhos[0];
+ assert.equal(dream.texto,'Uma viagem especial');assert.equal(dream.status,'aguardando_preco');
+ const second=applyOperation(created.family,{childId:'c1',operation:'criar_sonho',text:'Outro sonho',now:2000});
+ assert.equal(second.reason,'not-eligible');
+});
+test('solicitação de sonho verifica preço, saldo e duplicidade sem debitar antes da aprovação',()=>{
+ const f=family();f.filhos.c1.dados.dados.moedas=100;
+ f.filhos.c1.dados.dados.sonhos=[{id:9,texto:'Bicicleta',status:'precificado',custo:50}];
+ const result=applyOperation(f,{childId:'c1',operation:'solicitar_sonho',itemId:'9',now:2000,random:()=>0});
+ const data=result.family.filhos.c1.dados.dados;
+ assert.equal(data.moedas,100);assert.equal(data.solicitacoesPremios[0].custo,50);
+ const duplicate=applyOperation(result.family,{childId:'c1',operation:'solicitar_sonho',itemId:'9',now:3000});
+ assert.equal(duplicate.alreadyClaimed,true);
+});
+test('solicitação de sonho rejeita saldo insuficiente e sonho sem preço',()=>{
+ const f=family();f.filhos.c1.dados.dados.moedas=10;
+ f.filhos.c1.dados.dados.sonhos=[{id:9,texto:'Bicicleta',status:'precificado',custo:50},{id:10,status:'aguardando_preco'}];
+ assert.equal(applyOperation(f,{childId:'c1',operation:'solicitar_sonho',itemId:'9',now:1}).reason,'insufficient-funds');
+ assert.equal(applyOperation(f,{childId:'c1',operation:'solicitar_sonho',itemId:'10',now:1}).reason,'dream-unavailable');
+});
+test('solicitação de recompensa antiga também é criada no servidor',()=>{
+ const f=family();f.filhos.c1.dados.dados.moedas=40;
+ f.filhos.c1.dados.dados.recompensas=[{id:3,texto:'Tempo de tela',custo:20,ativo:true,tipo:'timer',minutos:15}];
+ const result=applyOperation(f,{childId:'c1',operation:'solicitar_recompensa',itemId:'3',now:1000});
+ const request=result.family.filhos.c1.dados.dados.solicitacoesPremios[0];
+ assert.equal(request.recompensaId,3);assert.equal(request.minutos,15);
+});
