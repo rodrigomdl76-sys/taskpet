@@ -32,13 +32,6 @@
   };
   function compras(){
     if(!Array.isArray(estado.axoloteReacoesCompradas))estado.axoloteReacoesCompradas=[];
-    const legado=estado.axoloteReacoes;
-    if(legado&&typeof legado==='object'){
-      const mapa={giro:'giro',magia:'brilho',risada:'risada',espiar:'espiar',carinho:'carinho'};
-      for(const [oldId,newId] of Object.entries(mapa)){
-        if(legado[oldId]&&!estado.axoloteReacoesCompradas.includes(newId))estado.axoloteReacoesCompradas.push(newId);
-      }
-    }
     return estado.axoloteReacoesCompradas;
   }
   const comprado=id=>compras().includes(id);
@@ -163,9 +156,11 @@
         if(comprado(r.id))return;
         const saldo=Number(estado.moedas)||0;
         if(saldo<r.preco)return mostrarToast('🪙 Faltam '+(r.preco-saldo)+' PetCoins.');
-        mostrarConfirmacao('Comprar “'+r.nome+'” por '+r.preco+' PetCoins?',()=>{
-          if(comprado(r.id)||(Number(estado.moedas)||0)<r.preco)return;
-          estado.moedas=Number(estado.moedas)-r.preco;compras().push(r.id);salvar();atualizarTela();
+        mostrarConfirmacao('Comprar “'+r.nome+'” por '+r.preco+' PetCoins?',async()=>{
+          if(comprado(r.id))return;
+          if(typeof window.executarResgateEconomia!=='function')return mostrarToast('Conecte o perfil infantil à internet para comprar a reação.');
+          const resultado=await window.executarResgateEconomia('comprar_reacao_axolote',{itemId:r.id});
+          if(!resultado)return;
           window.renderizarLojaGestos?.();mostrarToast('✨ Reação “'+r.nome+'” liberada para a Axolote!');
         });
       });
@@ -197,5 +192,6 @@
     if(ativa()){if(id==='comemoracao'&&comprado('brilho'))tocar('brilho');return}
     acaoGatoAnterior?.(id);
   };
+  setTimeout(()=>{if(typeof window.executarResgateEconomia==='function')window.executarResgateEconomia('migrar_reacoes_axolote_legadas').then(()=>sincronizar()).catch(()=>{});},650);
   setTimeout(sincronizar,350);
 })();
