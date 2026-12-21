@@ -94,7 +94,8 @@ test('gesture purchase checks server price, pet type and streak milestone',()=>{
  const paid=applyOperation(f,{childId:'c1',operation:'comprar_gesto',itemId:'pulinho',now:1});
  assert.equal(paid.family.filhos.c1.dados.dados.moedas,55);
  assert.ok(paid.family.filhos.c1.dados.dados.gestosDesbloqueados.includes('pulinho'));
- const free=applyOperation(f,{childId:'c1',operation:'comprar_gesto',itemId:'giro',now:1});
+ const freeFamily=family();freeFamily.filhos.c1.dados.dados.moedas=100;freeFamily.filhos.c1.dados.dados.streak=14;
+ const free=applyOperation(freeFamily,{childId:'c1',operation:'comprar_gesto',itemId:'giro',now:1});
  assert.equal(free.family.filhos.c1.dados.dados.moedas,100);
  const wrongPet=family();wrongPet.filhos.c1.dados.dados.petAtual='axolote';
  assert.equal(applyOperation(wrongPet,{childId:'c1',operation:'comprar_gesto',itemId:'pulinho',now:1}).reason,'pet-not-allowed');
