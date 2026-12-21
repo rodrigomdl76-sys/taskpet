@@ -17,17 +17,17 @@ Faça e guarde um backup do app antes de começar. As regras atuais ainda aceita
 
    `npm install --prefix functions --no-audit --no-fund`
 
-   `firebase deploy --only functions:sincronizarDadosCrianca,functions:registrarResgateEconomia,functions:executarEconomiaPais`
+   `firebase deploy --only functions`
 
 2. Configure credenciais Admin SDK e `FIREBASE_DATABASE_URL` para o RTDB `rotinapet-624a9-default-rtdb`. Use o UID real da conta do responsável, consultado em Authentication no Firebase Console. Não escolha um UID só pelo nome do aparelho.
 
 3. Mova os campos confidenciais para o nó privado:
 
-   `node scripts/migrate-private-parent-data.js <codigoDaFamilia>`
+   `node functions/scripts/migrate-private-parent-data.js <codigoDaFamilia>`
 
 4. Associe o primeiro responsável:
 
-   `node scripts/grant-family-parent.js <codigoDaFamilia> <uidDoResponsavel>`
+   `node functions/scripts/grant-family-parent.js <codigoDaFamilia> <uidDoResponsavel>`
 
 5. Publique a versão web deste branch. O primeiro acesso autenticado do responsável chama automaticamente `migrarDadosInfantis`, que copia os perfis legados para `/filhos/{childId}/dados` e as tarefas para `/filhos/{childId}/tarefas`, sem sobrescrever destinos existentes, e grava um marcador para não repetir a migração. Confirme no console que a chamada terminou com `copied_without_overwrite` ou `already-migrated`. Nos outros aparelhos, abra o convite; no painel do responsável, aprove cada aparelho que deve entrar como criança.
 
@@ -39,7 +39,7 @@ Antes do passo 6, confira no RTDB que `pinHash`, `emailsRecuperacao` e os campos
 
 ## Operações econômicas e sonhos
 
-Antes de publicar o cliente, confirme que as três Cloud Functions acima foram implantadas. O cliente novo depende delas para:
+Antes de publicar o cliente, confirme que todas as Cloud Functions do projeto foram implantadas, incluindo `migrarDadosInfantis`, as funções de acesso familiar, sincronização, economia, aprovação de tarefas e minijogos. O cliente novo depende delas para:
 - comprar/equipar itens do Ateliê, mini pets, gestos e reações da Axolote;
 - concluir o desafio diário e abrir o baú diário sem duplicar moedas, XP ou escudos;
 - criar sonhos e solicitar a realização de sonhos/recompensas;
