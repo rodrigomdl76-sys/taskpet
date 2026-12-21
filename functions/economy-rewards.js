@@ -10,6 +10,33 @@ const EVENTS=[
 const FUND_PRICES={chuva:12,noite:20,arcoiris:30,praia:25,floresta:22,arena_galactica:55,estadio_lunar:45,reino_dos_doces:40,festa:35,halloween:40,halloween_castelo:45,estadio:45,quarto:35,mario:50,dino:45,princesa:40,astronauta:50,pirata:45,fazenda:35,neve:40,castelo_noturno:40,deserto_cactos:30,quarto_gamer:50,floresta_blocos:45,floresta_encantada:40,cachoeira_florida:35};
 const STAGE_PRICES={floresta:20,nuvem:25,estrelas:35,doce:30,ouro:40};
 const ACCESSORY_PRICES={chapeu:15,oculos:18,laco:15,cachecol:20,gravata:16,coroa:28,fone:25,grinalda:22,bone:18,unicornio_estelar:32,dino_crista:30,capi_lotus:28,obj_bola:24,obj_caixas:32,obj_planta:20,obj_livro:28,obj_varinha:30,obj_balao:22,obj_cama:34,obj_bebedouro:26,obj_osso:24,obj_peixe:36,obj_pipa:29,obj_brinquedos:32,obj_microfone:38,obj_medalha:42};
+
+const ATELIER_ITEMS={
+ 'visual-ovo-gato-oculos':{price:75,slot:'pet:visual'},
+ 'visual-ovo-gato-samurai':{price:120,slot:'pet:visual'},
+ 'visual-ovo-gato-espacial':{price:120,slot:'pet:visual'},
+ 'visual-ovo-gato-armadura':{price:120,slot:'pet:visual'},
+ 'visual-gato-fase2-espacial':{price:120,slot:'pet:visual:fase2'},
+ 'visual-gato-fase2-armadura':{price:120,slot:'pet:visual:fase2'},
+ 'visual-gato-fase2-bruxinho-halloween':{price:120,slot:'pet:visual:fase2'},
+ 'visual-axolote-cachorrinho':{price:120,slot:'pet:visual:axolote'},
+ 'visual-axolote-disco-voador':{price:120,slot:'pet:visual:axolote'},
+ 'oculos-sol':{price:55,slot:'pet:eyes'},'coroa':{price:55,slot:'pet:crown'},
+ 'laco':{price:40,slot:'pet:neck'},'fala-quadrinhos':{price:25,slot:'fala:balao'},
+ 'fala-nuvem':{price:30,slot:'fala:balao'},'toque-estrelas':{price:35,slot:'toque:efeito'},
+ 'toque-bolhas':{price:35,slot:'toque:efeito'},'tapete-arcoiris':{price:45,slot:'cenario:chao'},
+ 'bola-cenario':{price:25,slot:'cenario:esquerda'},'ursinho-cenario':{price:35,slot:'cenario:direita'},
+ 'moldura-dourada':{price:40,slot:'perfil:moldura'},'tiara-flores':{price:45,slot:'pet:crown'},
+ 'curativo-estrelas':{price:30,slot:'pet:face'},'bochechas-rosadas':{price:35,slot:'pet:cheeks'},
+ 'fala-neon':{price:40,slot:'fala:balao'},'fala-pixel':{price:40,slot:'fala:balao'},
+ 'fonte-redonda':{price:30,slot:'fala:fonte'},'fonte-pixel':{price:35,slot:'fala:fonte'},
+ 'toque-arcoiris':{price:40,slot:'toque:efeito'},'toque-confetes':{price:45,slot:'toque:efeito'},
+ 'clima-manha':{price:45,slot:'cenario:clima'},'clima-entardecer':{price:45,slot:'cenario:clima'},
+ 'clima-vagalumes':{price:50,slot:'cenario:clima'},'clima-neve':{price:50,slot:'cenario:clima'},
+ 'planta-cenario':{price:30,slot:'cenario:centro'},'almofada-cenario':{price:35,slot:'cenario:frente'},
+ 'moldura-prateada':{price:40,slot:'perfil:moldura'},'moldura-arcoiris':{price:50,slot:'perfil:moldura'}
+};
+
 const PETS={gato:true,axolote:true};
 const DAY_REWARDS={surpresa:{minCoins:1,maxCoins:4,xpChance:.4,xp:3,happiness:8}};
 function brazilDay(date){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);}
@@ -84,6 +111,27 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
    if((Number(data.moedas)||0)<price)return {reason:'insufficient-funds'};
    data.moedas-=price;data[catalog.owned]=[...owned,itemId];data[catalog.selected]=itemId;
   }
+ }else if(operation==='comprar_atelie'){
+  const item=ATELIER_ITEMS[itemId];if(!item)return {reason:'invalid-item'};
+  const personal={...(data.personalizacao||{})};
+  const acquired=Array.isArray(personal.adquiridos)?personal.adquiridos.slice():[];
+  if(acquired.includes(itemId))return {alreadyClaimed:true,operation};
+  if((Number(data.moedas)||0)<item.price)return {reason:'insufficient-funds'};
+  data.moedas-=item.price;acquired.push(itemId);
+  personal.adquiridos=acquired;personal.equipados={...(personal.equipados||{}),[item.slot]:itemId};
+  data.personalizacao=personal;
+ }else if(operation==='equipar_atelie'){
+  const item=ATELIER_ITEMS[itemId];if(!item)return {reason:'invalid-item'};
+  const personal={...(data.personalizacao||{})};
+  const acquired=Array.isArray(personal.adquiridos)?personal.adquiridos:[];
+  if(!acquired.includes(itemId))return {reason:'not-owned'};
+  personal.equipados={...(personal.equipados||{}),[item.slot]:itemId};data.personalizacao=personal;
+ }else if(operation==='remover_atelie'){
+  const item=ATELIER_ITEMS[itemId];if(!item)return {reason:'invalid-item'};
+  const personal={...(data.personalizacao||{})};
+  personal.equipados={...(personal.equipados||{})};
+  if(personal.equipados[item.slot]===itemId)delete personal.equipados[item.slot];
+  data.personalizacao=personal;
  }else return {reason:'invalid-operation'};
  if(already)return {alreadyClaimed:true,operation};
  const achievement=awardAchievements(data);
@@ -94,16 +142,16 @@ function createEconomyRewardHandler({database,HttpsError,now=()=>Date.now(),rand
   if(!context.auth?.uid)throw new HttpsError('unauthenticated','Faça login antes de resgatar.');
   const token=context.auth.token||{};if(token.familyRole!=='child'||!token.familyId)throw new HttpsError('permission-denied','Somente o perfil infantil vinculado pode resgatar.');
   const {childId,operation,itemType,itemId}=payload||{};if(typeof childId!=='string'||childId!==token.childId||!/^[A-Za-z0-9_-]{1,64}$/.test(childId))throw new HttpsError('permission-denied','Perfil não corresponde ao vínculo deste aparelho.');
-  const allowed=['surpresa','evento','bau_semanal','bau_familiar','comprar'];if(!allowed.includes(operation))throw new HttpsError('invalid-argument','Operação inválida.');
-  if(operation==='comprar'&&(typeof itemType!=='string'||typeof itemId!=='string'))throw new HttpsError('invalid-argument','Item inválido.');
+  const allowed=['surpresa','evento','bau_semanal','bau_familiar','comprar','comprar_atelie','equipar_atelie','remover_atelie'];if(!allowed.includes(operation))throw new HttpsError('invalid-argument','Operação inválida.');
+  if((operation==='comprar'&&(typeof itemType!=='string'||typeof itemId!=='string'))||(['comprar_atelie','equipar_atelie','remover_atelie'].includes(operation)&&(typeof itemId!=='string'||itemId.length>100)))throw new HttpsError('invalid-argument','Item inválido.');
   const ref=database.ref('rotinapet/familias/'+token.familyId);let outcome=null;
   const tx=await ref.transaction(current=>{outcome=applyOperation(current,{childId,operation,itemType,itemId,now:now(),random});return outcome.family;},undefined,false);
   if(!tx.committed){
    if(outcome?.alreadyClaimed)return {status:'already-claimed',operation};
-   const map={'missing-child':['not-found','Perfil não encontrado.'],'no-event':['failed-precondition','Não há evento ativo.'],'not-eligible':['failed-precondition','Requisitos para resgate ainda não foram atendidos.'],'invalid-operation':['invalid-argument','Operação inválida.'],'invalid-item':['invalid-argument','Item não disponível na loja.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.']};
+   const map={'missing-child':['not-found','Perfil não encontrado.'],'no-event':['failed-precondition','Não há evento ativo.'],'not-eligible':['failed-precondition','Requisitos para resgate ainda não foram atendidos.'],'invalid-operation':['invalid-argument','Operação inválida.'],'invalid-item':['invalid-argument','Item não disponível na loja.'],'not-owned':['failed-precondition','Este item ainda não foi adquirido.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.']};
    const [code,message]=map[outcome?.reason]||['aborted','Não foi possível concluir o resgate.'];throw new HttpsError(code,message);
   }
   return {status:'rewarded',operation,coins:outcome.coins,xp:outcome.xp,day:outcome.day};
  };
 }
-module.exports={EVENTS,FUND_PRICES,STAGE_PRICES,ACCESSORY_PRICES,applyOperation,createEconomyRewardHandler};
+module.exports={EVENTS,FUND_PRICES,STAGE_PRICES,ACCESSORY_PRICES,ATELIER_ITEMS,applyOperation,createEconomyRewardHandler};
