@@ -5471,59 +5471,49 @@ function renderizarLojaRecompensas(){
 function sonhoTemSolicitacaoPendente(id){
   return (estado.solicitacoesPremios||[]).some(s=>String(s.sonhoId)===String(id)&&s.status==='pendente');
 }
-function criarSonhoCrianca(){
+async function criarSonhoCrianca(){
   if(perfilAtivo!=='crianca')return;
-  estado.sonhos=Array.isArray(estado.sonhos)?estado.sonhos:[];
-  if(estado.sonhos.some(s=>s.status==='aguardando_preco'))return mostrarToast('⏳ Espere seus pais responderem ao sonho que você já enviou.');
   const input=document.getElementById('input-sonho-novo'),texto=String(input?.value||'').trim().replace(/\s+/g,' ').slice(0,120);
   if(texto.length<3)return mostrarToast('Escreva um pouco mais sobre o seu sonho.');
-  const sonho={id:Date.now()+Math.floor(Math.random()*1000),texto,status:'aguardando_preco',criadoEm:Date.now(),data:hojeLocal()};
-  estado.sonhos.push(sonho);salvar();renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();
+  if(typeof window.executarResgateEconomia!=='function')return mostrarToast('Conecte o perfil infantil à internet para enviar o sonho.');
+  const resultado=await window.executarResgateEconomia('criar_sonho',{text:texto});
+  if(!resultado)return;
+  if(resultado.status==='already-claimed')return mostrarToast('⏳ Você já tem um sonho aguardando resposta dos seus pais.');
+  if(input)input.value='';
+  renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();
   mostrarToast('💭 Sonho enviado! Seus pais vão escolher o valor em PetCoins.');
   registrarLogAtividade(`Novo sonho enviado: ${texto}`);
   enviarNotificacaoLocal('💭 Novo sonho',texto,'rotinapet-sonho');
   enfileirarPushFamilia('💭 Novo sonho',texto,{tag:'rotinapet-sonho',onlyPerfil:'pais'});
 }
-function solicitarRealizacaoSonho(id){
-  // Retornos sempre informam o motivo; evita que o botão pareça não responder.
-  if(perfilAtivo!=='crianca'){
-    console.warn('[TaskPet] Resgate de sonho bloqueado: perfil ativo',perfilAtivo);
-    return mostrarToast('⚠️ Entre no perfil da criança para pedir a realização do sonho.');
-  }
+async function solicitarRealizacaoSonho(id){
+  if(perfilAtivo!=='crianca')return mostrarToast('⚠️ Entre no perfil da criança para pedir a realização do sonho.');
   const sonhos=Array.isArray(estado.sonhos)?estado.sonhos:[];
-  const s=sonhos.find(x=>String(x.id)===String(id));
-  if(!s){
-    console.warn('[TaskPet] Sonho não encontrado para resgate:',id);
-    return mostrarToast('⚠️ Não encontramos esse sonho. Atualize a loja e tente novamente.');
-  }
-  if(s.status!=='precificado'){
-    console.warn('[TaskPet] Sonho ainda não está disponível:',s.status,id);
-    return mostrarToast('⏳ Esse sonho ainda não está liberado pelos pais. Atualize a loja.');
-  }
-  if(sonhoTemSolicitacaoPendente(id)){
-    return mostrarToast('⏳ Seu pedido já foi enviado e está aguardando seus pais.');
-  }
-  const custo=Math.max(1,Number(s.custo)||0);
-  const saldo=Math.max(0,Number(estado.moedas)||0);
+  const sonho=sonhos.find(x=>String(x.id)===String(id));
+  if(!sonho)return mostrarToast('⚠️ Não encontramos esse sonho. Atualize a loja e tente novamente.');
+  if(sonho.status!=='precificado')return mostrarToast('⏳ Esse sonho ainda não está liberado pelos pais. Atualize a loja.');
+  if(sonhoTemSolicitacaoPendente(id))return mostrarToast('⏳ Seu pedido já foi enviado e está aguardando seus pais.');
+  const custo=Math.max(1,Number(sonho.custo)||0),saldo=Math.max(0,Number(estado.moedas)||0);
   if(saldo<custo)return mostrarToast(`🔒 Junte mais ${custo-saldo} PetCoins para pedir esse sonho.`);
-  estado.solicitacoesPremios=Array.isArray(estado.solicitacoesPremios)?estado.solicitacoesPremios:[];
-  const solicitacao={id:Date.now()+Math.floor(Math.random()*1000),sonhoId:s.id,texto:s.texto,custo,tipo:'sonho',status:'pendente',data:hojeLocal(),dataHora:Date.now()};
-  estado.solicitacoesPremios.push(solicitacao);
-  salvar();
-  atualizarTela();
-  renderizarLojaRecompensas();
-  renderizarSolicitacoesPremiosPais();
+  if(typeof window.executarResgateEconomia!=='function')return mostrarToast('Conecte o perfil infantil à internet para solicitar o sonho.');
+  const resultado=await window.executarResgateEconomia('solicitar_sonho',{itemId:String(id)});
+  if(!resultado)return;
+  if(resultado.status==='already-claimed')return mostrarToast('⏳ Seu pedido já foi enviado e está aguardando seus pais.');
+  atualizarTela();renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();
   mostrarToast('🎟️ Pedido enviado aos seus pais!');
-  registrarLogAtividade(`Pedido para realizar sonho: ${s.texto}`);
-  enviarNotificacaoLocal('🎟️ Pedido de sonho',`${s.texto} — ${custo}🪙`,'rotinapet-premio');
-  enfileirarPushFamilia('🎟️ Pedido de sonho',`${s.texto} (${custo}🪙)`,{tag:'rotinapet-premio',onlyPerfil:'pais'});
+  registrarLogAtividade(`Pedido para realizar sonho: ${sonho.texto}`);
+  enviarNotificacaoLocal('🎟️ Pedido de sonho',`${sonho.texto} — ${custo}🪙`,'rotinapet-premio');
+  enfileirarPushFamilia('🎟️ Pedido de sonho',`${sonho.texto} (${custo}🪙)`,{tag:'rotinapet-premio',onlyPerfil:'pais'});
 }
-function resgatarRecompensa(id){
-  // Mantida apenas para compatibilidade com links de versões antigas.
-  const r=(estado.recompensas||[]).find(x=>x.id===id);
-  if(!r||r.ativo===false||Number(estado.moedas)<Number(r.custo)||premioTemSolicitacaoPendente(id))return;
-  const solicitacao={id:Date.now()+Math.floor(Math.random()*1000),recompensaId:r.id,texto:r.texto,custo:Number(r.custo)||0,tipo:r.tipo||'premio',minutos:Number(r.minutos)||0,status:'pendente',data:hojeLocal(),dataHora:Date.now()};
-  estado.solicitacoesPremios.push(solicitacao);salvar();atualizarTela();renderizarSolicitacoesPremiosPais();
+async function resgatarRecompensa(id){
+  const reward=(estado.recompensas||[]).find(x=>String(x.id)===String(id));
+  if(!reward||reward.ativo===false||Number(estado.moedas)<Number(reward.custo)||premioTemSolicitacaoPendente(id))return;
+  if(typeof window.executarResgateEconomia!=='function')return mostrarToast('Conecte o perfil infantil à internet para solicitar a recompensa.');
+  const resultado=await window.executarResgateEconomia('solicitar_recompensa',{itemId:String(id)});
+  if(!resultado)return;
+  if(resultado.status==='already-claimed')return mostrarToast('⏳ Esse pedido já está aguardando seus pais.');
+  atualizarTela();renderizarSolicitacoesPremiosPais();
+  mostrarToast('🎟️ Pedido enviado aos seus pais!');
 }
 async function executarEconomiaPais(action,requestId,extra={}){
   if(acessoFamiliar?.role!=='parent'||!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente){
@@ -5613,28 +5603,31 @@ function renderizarGerenciamentoPremiosPais(){
   const ativos=estado.sonhos.filter(s=>s.status==='precificado');
   c.innerHTML=ativos.length?ativos.map(s=>`<div class="edit-row" style="gap:5px;align-items:center;flex-wrap:wrap"><span style="font-size:20px">💭</span><span style="flex:1;min-width:120px"><b>${esc(s.texto)}</b> • ${Number(s.custo)||0}🪙<small style="display:block;color:#64748b">Sonho ativo da criança</small></span><button class="primary-btn red-btn" onclick="removerSonhoPais(${Number(s.id)})">🗑️</button></div>`).join(''):'<span style="font-size:9px;color:#94a3b8">Ainda não há sonhos com preço definido.</span>';
 }
-function definirPrecoSonho(id,valor){
+async function definirPrecoSonho(id,valor){
   if(perfilAtivo!=='pais')return;
-  const s=(estado.sonhos||[]).find(x=>String(x.id)===String(id));
   const custo=Number(valor);
-  if(!s||s.status!=='aguardando_preco')return;
   if(!Number.isInteger(custo)||custo<1||custo>100000)return mostrarToast('Informe um valor inteiro de 1 a 100.000 PetCoins.');
-  s.custo=custo;s.status='precificado';s.precificadoEm=Date.now();
-  salvar();renderizarPainelPais();renderizarLojaRecompensas();
+  const resultado=await executarEconomiaPais('price_dream',String(id),{cost:custo});
+  if(!resultado)return;
+  renderizarPainelPais();renderizarLojaRecompensas();
   mostrarToast('✅ Valor definido. O sonho já está disponível para a criança.');
 }
-function recusarSonhoCrianca(id){
+async function recusarSonhoCrianca(id){
   if(perfilAtivo!=='pais')return;
-  const s=(estado.sonhos||[]).find(x=>String(x.id)===String(id));
-  if(!s||s.status!=='aguardando_preco')return;
-  s.status='recusado';s.respondidoEm=Date.now();salvar();renderizarPainelPais();renderizarLojaRecompensas();
+  const resultado=await executarEconomiaPais('reject_dream',String(id));
+  if(!resultado)return;
+  renderizarPainelPais();renderizarLojaRecompensas();
   mostrarToast('Sonho recusado. A criança pode enviar outra ideia.');
 }
 function removerSonhoPais(id){
   if(perfilAtivo!=='pais')return;
-  const s=(estado.sonhos||[]).find(x=>String(x.id)===String(id));
-  if(!s||s.status!=='precificado')return;
-  mostrarConfirmacao(`Remover o sonho “${s.texto}” da loja?`,()=>{estado.sonhos=estado.sonhos.filter(x=>String(x.id)!==String(id));salvar();renderizarPainelPais();renderizarLojaRecompensas();});
+  const sonho=(estado.sonhos||[]).find(x=>String(x.id)===String(id));
+  if(!sonho||sonho.status!=='precificado')return;
+  mostrarConfirmacao(`Remover o sonho “${sonho.texto}” da loja?`,async()=>{
+    const resultado=await executarEconomiaPais('remove_dream',String(id));
+    if(!resultado)return;
+    renderizarPainelPais();renderizarLojaRecompensas();
+  });
 }
 function renderizarSolicitacoesPremiosPais(){
   const c=document.getElementById('lista-solicitacoes-premios');if(!c)return;
