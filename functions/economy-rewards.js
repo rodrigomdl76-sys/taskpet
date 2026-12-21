@@ -214,7 +214,7 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
   }
   details.reward=reward;
  }else if(operation==='criar_sonho'){
-  const normalized=typeof text==='string'?text.trim().replace(/\\s+/g,' ').slice(0,120):'';
+  const normalized=typeof text==='string'?text.trim().replace(/\s+/g,' ').slice(0,120):'';
   if(normalized.length<3)return {reason:'invalid-item'};
   const dreams=Array.isArray(data.sonhos)?data.sonhos.slice():[];
   if(dreams.some(d=>d?.status==='aguardando_preco'))return {reason:'not-eligible'};
