@@ -11,6 +11,15 @@ const FUND_PRICES={chuva:12,noite:20,arcoiris:30,praia:25,floresta:22,arena_gala
 const STAGE_PRICES={floresta:20,nuvem:25,estrelas:35,doce:30,ouro:40};
 const ACCESSORY_PRICES={chapeu:15,oculos:18,laco:15,cachecol:20,gravata:16,coroa:28,fone:25,grinalda:22,bone:18,unicornio_estelar:32,dino_crista:30,capi_lotus:28,obj_bola:24,obj_caixas:32,obj_planta:20,obj_livro:28,obj_varinha:30,obj_balao:22,obj_cama:34,obj_bebedouro:26,obj_osso:24,obj_peixe:36,obj_pipa:29,obj_brinquedos:32,obj_microfone:38,obj_medalha:42};
 
+const MINI_PETS={
+ passarinho:{price:0},abelha:{price:25,achievement:'natureza'},drone:{price:45,achievement:'mestreMath'},
+ disco:{price:60,achievement:'streak7'},balao:{price:20,achievement:'primeira'},sapo:{price:80},
+ pato:{price:95},tartaruga:{price:120},vagalumes:{price:60},coelho:{price:110},hamster:{price:0}
+};
+const GESTURES={pulinho:{price:45,streak:7},giro:{price:75,streak:14}};
+const AXOLOTL_REACTIONS={giro:30,carinho:25,risada:25,brilho:30,espiar:25};
+
+
 const ATELIER_ITEMS={
  'visual-ovo-gato-oculos':{price:75,slot:'pet:visual'},
  'visual-ovo-gato-samurai':{price:120,slot:'pet:visual'},
@@ -72,10 +81,10 @@ function eventFor(date){
   return e.end[0]<e.start[0]?(after||before):(after&&before);
  })||null;
 }
-function applyOperation(family,{childId,operation,now,random=Math.random,itemType,itemId}){
+function applyOperation(family,{childId,operation,now,random=Math.random,itemType,itemId,chestDate}){
  const day=brazilDay(new Date(now));const child=family?.filhos?.[childId];
  if(!child?.dados?.dados)return {reason:'missing-child'};
- const envelope=child.dados,data={...envelope.dados};let coins=0,xp=0,already=false;
+ const envelope=child.dados,data={...envelope.dados};let coins=0,xp=0,already=false,details={};
  if(operation==='surpresa'){
   if(data.surpresaResgatadaData===day)already=true;
   else{const cfg=DAY_REWARDS.surpresa;coins=cfg.minCoins+Math.floor(random()*(cfg.maxCoins-cfg.minCoins+1));xp=random()<cfg.xpChance?cfg.xp:0;data.surpresaResgatadaData=day;credit(data,day,coins,xp);const id=PETS[data.petAtual]?data.petAtual:'gato';data.pets={...(data.pets||{})};data.pets[id]={...(data.pets[id]||{}),felicidade:Math.min(100,(Number(data.pets?.[id]?.felicidade)||0)+cfg.happiness)};}
@@ -132,26 +141,98 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
   personal.equipados={...(personal.equipados||{})};
   if(personal.equipados[item.slot]===itemId)delete personal.equipados[item.slot];
   data.personalizacao=personal;
+ }else if(operation==='usar_minipet'){
+  const item=MINI_PETS[itemId];if(!item)return {reason:'invalid-item'};
+  const owned=Array.isArray(data.miniPetsComprados)?data.miniPetsComprados.slice():[];
+  const achievement=item.achievement==='natureza'?Number(data.habilidades?.natureza)>=3:item.achievement?Boolean(data.conquistas?.[item.achievement]):false;
+  if(!owned.includes(itemId)){
+   if(!achievement&&(Number(data.moedas)||0)<item.price)return {reason:'insufficient-funds'};
+   if(!achievement)data.moedas=(Number(data.moedas)||0)-item.price;
+   owned.push(itemId);data.miniPetsComprados=owned;
+  }
+  data.miniPetAtivo=itemId;
+ }else if(operation==='guardar_minipet'){
+  data.miniPetAtivo=null;
+ }else if(operation==='comprar_gesto'){
+  const item=GESTURES[itemId];if(!item)return {reason:'invalid-item'};
+  if(data.petAtual!=='gato')return {reason:'pet-not-allowed'};
+  const owned=Array.isArray(data.gestosDesbloqueados)?data.gestosDesbloqueados.slice():[];
+  if(owned.includes(itemId))return {alreadyClaimed:true,operation};
+  const milestone=Math.max(0,Number(data.streak)||0,Number(data.ultimoStreakPremiado)||0);
+  if(milestone<item.streak){
+   if((Number(data.moedas)||0)<item.price)return {reason:'insufficient-funds'};
+   data.moedas=(Number(data.moedas)||0)-item.price;
+  }
+  owned.push(itemId);data.gestosDesbloqueados=owned;
+ }else if(operation==='desbloquear_gestos'){
+  const owned=Array.isArray(data.gestosDesbloqueados)?data.gestosDesbloqueados.slice():[];
+  const milestone=Math.max(0,Number(data.streak)||0,Number(data.ultimoStreakPremiado)||0);
+  const unlocked=Object.keys(GESTURES).filter(id=>milestone>=GESTURES[id].streak&&!owned.includes(id));
+  if(!unlocked.length)return {alreadyClaimed:true,operation};
+  data.gestosDesbloqueados=[...owned,...unlocked];details.unlockedIds=unlocked;
+ }else if(operation==='comprar_reacao_axolote'){
+  const price=AXOLOTL_REACTIONS[itemId];if(!Number.isInteger(price))return {reason:'invalid-item'};
+  if(data.petAtual!=='axolote')return {reason:'pet-not-allowed'};
+  const owned=Array.isArray(data.axoloteReacoesCompradas)?data.axoloteReacoesCompradas.slice():[];
+  if(owned.includes(itemId))return {alreadyClaimed:true,operation};
+  if((Number(data.moedas)||0)<price)return {reason:'insufficient-funds'};
+  data.moedas=(Number(data.moedas)||0)-price;owned.push(itemId);data.axoloteReacoesCompradas=owned;
+ }else if(operation==='migrar_reacoes_axolote_legadas'){
+  const legacy=data.axoloteReacoes&&typeof data.axoloteReacoes==='object'?data.axoloteReacoes:{};
+  const map={giro:'giro',magia:'brilho',risada:'risada',espiar:'espiar',carinho:'carinho'};
+  const owned=Array.isArray(data.axoloteReacoesCompradas)?data.axoloteReacoesCompradas.slice():[];
+  const migrated=Object.entries(map).filter(([oldId,newId])=>legacy[oldId]&&!owned.includes(newId)).map(([,newId])=>newId);
+  if(!migrated.length)return {alreadyClaimed:true,operation};
+  data.axoloteReacoesCompradas=[...owned,...migrated];details.migratedIds=migrated;
+ }else if(operation==='concluir_desafio_diario'){
+  if(data.desafioDiarioFeitoData===day)return {alreadyClaimed:true,operation};
+  data.desafioDiarioData=day;data.desafioDiarioFeitoData=day;coins=10;xp=20;credit(data,day,coins,xp);
+ }else if(operation==='abrir_bau_diario'){
+  const target=chestDate||day;
+  if(typeof target!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(target))return {reason:'invalid-item'};
+  const pending=Array.isArray(data.avisosRecompensas)&&data.avisosRecompensas.some(a=>a?.tipo==='bau'&&a.data===target);
+  const eligible=Number(data.tarefasHojeCount||0)>0||data.desafioDiarioFeitoData===day;
+  if(target!==day&&!pending)return {reason:'not-eligible'};
+  if(target===day&&!pending&&!eligible)return {reason:'not-eligible'};
+  const redeemed=Array.isArray(data.bauDatasResgatadas)?data.bauDatasResgatadas:[];
+  if(redeemed.includes(target)||data.bauDiarioAbertoData===target)return {alreadyClaimed:true,operation};
+  data.bauDatasResgatadas=[...redeemed,target].slice(-90);
+  if(target===day)data.bauDiarioAbertoData=day;
+  const roll=random();
+  let reward={kind:'shield'};
+  if(roll<0.55){
+   coins=8+Math.floor(random()*8);credit(data,target,coins,0);
+   if(data.mesadaAtiva!==false){const rate=Number(family.estado?.taxaCambio);data.dinheiroAcumulado=(Number(data.dinheiroAcumulado)||0)+coins*(Number.isFinite(rate)&&rate>=0?rate:0.01);}
+   reward={kind:'coins',coins};
+  }else if(roll<0.88){xp=20;addXp(data,xp);reward={kind:'xp',xp};}
+  else{data.escudosOfensiva=Math.min(2,(Number(data.escudosOfensiva)||0)+1);reward={kind:'shield',shields:data.escudosOfensiva};}
+  const queue=Array.isArray(data.avisosRecompensas)?data.avisosRecompensas.slice():[];
+  const index=queue.findIndex(a=>a?.tipo==='bau'&&a.data===target);
+  if(index>=0){
+   const notice=queue.splice(index,1)[0];data.historicoRecompensas=[...(Array.isArray(data.historicoRecompensas)?data.historicoRecompensas:[]),{...notice,abertaEm:now,premio:reward.kind==='coins'?'+'+coins+' moedas':reward.kind==='xp'?'+'+xp+' XP':'Escudo da ofensiva'}].slice(-40);
+   data.avisosRecompensas=queue;
+  }
+  details.reward=reward;
  }else return {reason:'invalid-operation'};
  if(already)return {alreadyClaimed:true,operation};
  const achievement=awardAchievements(data);
- return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},coins:coins+achievement.coins,xp:xp+achievement.xp,baseCoins:coins,baseXp:xp,achievementCoins:achievement.coins,achievementXp:achievement.xp,operation,day};
+ return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},coins:coins+achievement.coins,xp:xp+achievement.xp,details,baseCoins:coins,baseXp:xp,achievementCoins:achievement.coins,achievementXp:achievement.xp,operation,day};
 }
 function createEconomyRewardHandler({database,HttpsError,now=()=>Date.now(),random=Math.random}){
  return async(payload,context)=>{
   if(!context.auth?.uid)throw new HttpsError('unauthenticated','Faça login antes de resgatar.');
   const token=context.auth.token||{};if(token.familyRole!=='child'||!token.familyId)throw new HttpsError('permission-denied','Somente o perfil infantil vinculado pode resgatar.');
   const {childId,operation,itemType,itemId}=payload||{};if(typeof childId!=='string'||childId!==token.childId||!/^[A-Za-z0-9_-]{1,64}$/.test(childId))throw new HttpsError('permission-denied','Perfil não corresponde ao vínculo deste aparelho.');
-  const allowed=['surpresa','evento','bau_semanal','bau_familiar','comprar','comprar_atelie','equipar_atelie','remover_atelie'];if(!allowed.includes(operation))throw new HttpsError('invalid-argument','Operação inválida.');
-  if((operation==='comprar'&&(typeof itemType!=='string'||typeof itemId!=='string'))||(['comprar_atelie','equipar_atelie','remover_atelie'].includes(operation)&&(typeof itemId!=='string'||itemId.length>100)))throw new HttpsError('invalid-argument','Item inválido.');
+  const allowed=['surpresa','evento','bau_semanal','bau_familiar','comprar','comprar_atelie','equipar_atelie','remover_atelie','usar_minipet','guardar_minipet','comprar_gesto','desbloquear_gestos','comprar_reacao_axolote','migrar_reacoes_axolote_legadas','concluir_desafio_diario','abrir_bau_diario'];if(!allowed.includes(operation))throw new HttpsError('invalid-argument','Operação inválida.');
+  if((operation==='comprar'&&(typeof itemType!=='string'||typeof itemId!=='string'))||(['comprar_atelie','equipar_atelie','remover_atelie','usar_minipet','comprar_gesto','comprar_reacao_axolote'].includes(operation)&&(typeof itemId!=='string'||itemId.length>100))||(operation==='abrir_bau_diario'&&chestDate!==undefined&&(typeof chestDate!=='string'||chestDate.length!==10)))throw new HttpsError('invalid-argument','Item inválido.');
   const ref=database.ref('rotinapet/familias/'+token.familyId);let outcome=null;
   const tx=await ref.transaction(current=>{outcome=applyOperation(current,{childId,operation,itemType,itemId,now:now(),random});return outcome.family;},undefined,false);
   if(!tx.committed){
    if(outcome?.alreadyClaimed)return {status:'already-claimed',operation};
-   const map={'missing-child':['not-found','Perfil não encontrado.'],'no-event':['failed-precondition','Não há evento ativo.'],'not-eligible':['failed-precondition','Requisitos para resgate ainda não foram atendidos.'],'invalid-operation':['invalid-argument','Operação inválida.'],'invalid-item':['invalid-argument','Item não disponível na loja.'],'not-owned':['failed-precondition','Este item ainda não foi adquirido.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.']};
+   const map={'missing-child':['not-found','Perfil não encontrado.'],'no-event':['failed-precondition','Não há evento ativo.'],'not-eligible':['failed-precondition','Requisitos para resgate ainda não foram atendidos.'],'invalid-operation':['invalid-argument','Operação inválida.'],'invalid-item':['invalid-argument','Item não disponível na loja.'],'not-owned':['failed-precondition','Este item ainda não foi adquirido.'],'pet-not-allowed':['failed-precondition','Esta personalização não está disponível para o pet ativo.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.']};
    const [code,message]=map[outcome?.reason]||['aborted','Não foi possível concluir o resgate.'];throw new HttpsError(code,message);
   }
-  return {status:'rewarded',operation,coins:outcome.coins,xp:outcome.xp,day:outcome.day};
+  return {status:'rewarded',operation,coins:outcome.coins,xp:outcome.xp,day:outcome.day,...outcome.details};
  };
 }
 module.exports={EVENTS,FUND_PRICES,STAGE_PRICES,ACCESSORY_PRICES,ATELIER_ITEMS,applyOperation,createEconomyRewardHandler};
