@@ -85,6 +85,26 @@ test('criança atualiza envio da própria tarefa, mas não altera recompensa, XP
   }));
 });
 
+test('responsável pode gravar o envelope migrado e o timestamp deve ser numérico', async () => {
+  const parent = env.authenticatedContext('parent-1', {
+    familyId: family, familyRole: 'parent'
+  }).database();
+  const dados = ref(parent, `${root}/filhos/c1/dados`);
+
+  await assertSucceeds(set(dados, {
+    schemaVersion: 1,
+    dados: { moedas: 10, nomePet: 'Pipoca' },
+    atualizadoEm: 2,
+    migradoEm: 2
+  }));
+  await assertFails(set(dados, {
+    schemaVersion: 1,
+    dados: { moedas: 10 },
+    atualizadoEm: 3,
+    migradoEm: 'timestamp-inválido'
+  }));
+});
+
 test('responsável mantém acesso ao estado familiar e aos perfis individuais', async () => {
   const parent = env.authenticatedContext('parent-1', {
     familyId: family, familyRole: 'parent'
