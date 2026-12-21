@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {createChildDataSyncHandler,validateChanges,applyChanges}=require('../child-data-sync');
 class HttpsError extends Error { constructor(code,message){super(message);this.code=code;} }
 test('bloqueia alterações diretas aos campos econômicos e de progressão',()=>{
-  for(const field of ['moedas','dinheiroAcumulado','pets','conquistas','streak','registroDiario','recompensas','totalSacado','eventoBonusData','metaFamiliarResgatadaStreak','sonhos','acessorios','fundosComprados','palcosComprados','petAtual','fundoAtual','tarefas','mensagensPais'])
+  for(const field of ['moedas','dinheiroAcumulado','pets','conquistas','streak','registroDiario','recompensas','totalSacado','eventoBonusData','metaFamiliarResgatadaStreak','sonhos','acessorios','personalizacao','axoloteReacoes','axoloteReacoesCompradas','fundosComprados','palcosComprados','petAtual','fundoAtual','tarefas','mensagensPais'])
     assert.equal(validateChanges({[field]:{} }),'protected',field);
 });
 test('aceita alterações de personalização e preserva campos não enviados',()=>{
@@ -14,6 +14,7 @@ test('aceita alterações de personalização e preserva campos não enviados',(
   assert.equal(next.dados.nomePet,'Biscoito');
   assert.equal(next.dados.idadeCrianca,11);
   assert.equal(validateChanges({fundoAtual:'praia'}),'protected');
+  assert.equal(validateChanges({personalizacao:{adquiridos:['visual-ovo-gato-samurai']}}),'protected');
 });
 test('handler só aceita o childId vinculado e grava via transação',async()=>{
   let pathSeen='',committed=false,stored=null;

@@ -16,16 +16,18 @@
   window.gestoPetLiberado=id=>adquiridos().includes(id);
   window.obterGestosPet=()=>catalogo.map(({id,nome,icone})=>({id,nome,icone}));
 
-  window.verificarMarcosGestos=()=>{
-    const maiorMarco=Math.max(0,Number(estado.streak)||0,Number(estado.ultimoStreakPremiado)||0);
-    const novos=catalogo.filter(g=>maiorMarco>=g.marco&&!adquiridos().includes(g.id));
-    if(!novos.length)return;
-    estado.gestosDesbloqueados=[...adquiridos(),...novos.map(g=>g.id)];
-    novos.forEach(aquecerImagem);
-    salvar();
-    if(perfilAtivo==='crianca')mostrarToast(`🔥 ${novos.map(g=>g.nome).join(' e ')} liberado${novos.length>1?'s':''} pela ofensiva!`);
-    window.atualizarAcoesGato?.();
-    window.renderizarLojaGestos?.();
+  let verificandoMarcosGestos=false;
+  window.verificarMarcosGestos=async()=>{
+    if(verificandoMarcosGestos||typeof window.executarResgateEconomia!=='function')return;
+    verificandoMarcosGestos=true;
+    try{
+      const resultado=await window.executarResgateEconomia('desbloquear_gestos');
+      if(!resultado||resultado.status==='already-claimed')return;
+      const novos=(resultado.unlockedIds||[]).map(itemPorId).filter(Boolean);
+      novos.forEach(aquecerImagem);
+      if(novos.length&&perfilAtivo==='crianca')mostrarToast(`🔥 ${novos.map(g=>g.nome).join(' e ')} liberado${novos.length>1?'s':''} pela ofensiva!`);
+      window.atualizarAcoesGato?.();window.renderizarLojaGestos?.();
+    }finally{verificandoMarcosGestos=false;}
   };
 
   function abrirPrevia(g){
@@ -47,14 +49,14 @@
   function comprar(g){
     if(window.gestoPetLiberado(g.id))return;
     if(!petGato())return;
-    if(saldo()<g.preco)return mostrarToast(`🪙 Faltam ${g.preco-saldo()} PetCoins.`);
-    mostrarConfirmacao(`Desbloquear ${g.nome} por ${g.preco} PetCoins? A mesada acumulada não muda.`,()=>{
-      if(window.gestoPetLiberado(g.id)||!petGato()||saldo()<g.preco)return;
-      estado.moedas=saldo()-g.preco;
-      estado.gestosDesbloqueados=[...adquiridos(),g.id];
-      aquecerImagem(g);
-      salvar();atualizarTela();window.renderizarLojaGestos();
-      mostrarToast(`✨ ${g.nome} liberado! Deslize as ações na tela inicial.`);
+    if(saldo()<g.preco&&Math.max(Number(estado.streak)||0,Number(estado.ultimoStreakPremiado)||0)<g.marco)return mostrarToast(`🪙 Faltam ${g.preco-saldo()} PetCoins.`);
+    mostrarConfirmacao(`Desbloquear ${g.nome} por ${g.preco} PetCoins ou pela ofensiva? A mesada acumulada não muda.`,async()=>{
+      if(window.gestoPetLiberado(g.id)||!petGato())return;
+      if(typeof window.executarResgateEconomia!=='function')return mostrarToast('Conecte o perfil infantil à internet para desbloquear o gesto.');
+      const resultado=await window.executarResgateEconomia('comprar_gesto',{itemId:g.id});
+      if(!resultado)return;
+      aquecerImagem(g);atualizarTela();window.renderizarLojaGestos();
+      mostrarToast(`✨ ${g.nome} liberado!`);
     });
   }
 

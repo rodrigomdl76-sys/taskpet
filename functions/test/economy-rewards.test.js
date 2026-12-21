@@ -52,3 +52,127 @@ test('compra de acessório valida catálogo e registra conquista no servidor',()
  assert.equal(result.family.filhos.c1.dados.dados.acessorios.comprados.includes('chapeu'),true);
  assert.equal(result.family.filhos.c1.dados.dados.conquistas.acessorio,true);
 });
+
+test('compras do ateliê usam catálogo do servidor, debitam uma vez e equipam o item',()=>{
+ const f=family();f.filhos.c1.dados.dados.moedas=200;
+ const bought=applyOperation(f,{childId:'c1',operation:'comprar_atelie',itemId:'visual-ovo-gato-samurai',now:Date.parse('2026-12-10T12:00:00Z')});
+ const data=bought.family.filhos.c1.dados.dados;
+ assert.equal(data.moedas,80);
+ assert.deepEqual(data.personalizacao.adquiridos,['visual-ovo-gato-samurai']);
+ assert.equal(data.personalizacao.equipados['pet:visual'],'visual-ovo-gato-samurai');
+ const duplicate=applyOperation(bought.family,{childId:'c1',operation:'comprar_atelie',itemId:'visual-ovo-gato-samurai',now:Date.parse('2026-12-10T12:01:00Z')});
+ assert.equal(duplicate.alreadyClaimed,true);
+ assert.equal(duplicate.family,undefined);
+});
+test('ateliê só permite equipar itens adquiridos e remover não altera saldo',()=>{
+ const f=family();f.filhos.c1.dados.dados.personalizacao={adquiridos:['oculos-sol'],equipados:{}};
+ const equipped=applyOperation(f,{childId:'c1',operation:'equipar_atelie',itemId:'oculos-sol',now:1});
+ assert.equal(equipped.family.filhos.c1.dados.dados.personalizacao.equipados['pet:eyes'],'oculos-sol');
+ const rejected=applyOperation(f,{childId:'c1',operation:'equipar_atelie',itemId:'coroa',now:1});
+ assert.equal(rejected.reason,'not-owned');
+ const removed=applyOperation(equipped.family,{childId:'c1',operation:'remover_atelie',itemId:'oculos-sol',now:2});
+ assert.equal(removed.family.filhos.c1.dados.dados.personalizacao.equipados['pet:eyes'],undefined);
+ assert.equal(removed.family.filhos.c1.dados.dados.moedas,10);
+});
+
+test('mini pets debit once and activate on the server',()=>{
+ const f=family();f.filhos.c1.dados.dados.moedas=100;
+ const bought=applyOperation(f,{childId:'c1',operation:'usar_minipet',itemId:'sapo',now:Date.parse('2026-12-10T12:00:00Z')});
+ const data=bought.family.filhos.c1.dados.dados;
+ assert.equal(data.moedas,20);assert.equal(data.miniPetAtivo,'sapo');assert.ok(data.miniPetsComprados.includes('sapo'));
+ const again=applyOperation(bought.family,{childId:'c1',operation:'usar_minipet',itemId:'sapo',now:Date.parse('2026-12-10T12:01:00Z')});
+ assert.equal(again.family.filhos.c1.dados.dados.moedas,20);
+});
+test('mini pet achievement unlock bypasses price but still stores ownership',()=>{
+ const f=family();f.filhos.c1.dados.dados.moedas=100;f.filhos.c1.dados.dados.conquistas={primeira:true,streak7:true,cem:true};
+ const result=applyOperation(f,{childId:'c1',operation:'usar_minipet',itemId:'balao',now:1});
+ assert.equal(result.family.filhos.c1.dados.dados.moedas,100);
+ assert.ok(result.family.filhos.c1.dados.dados.miniPetsComprados.includes('balao'));
+});
+test('gesture purchase checks server price, pet type and streak milestone',()=>{
+ const f=family();f.filhos.c1.dados.dados.moedas=100;f.filhos.c1.dados.dados.streak=0;
+ const paid=applyOperation(f,{childId:'c1',operation:'comprar_gesto',itemId:'pulinho',now:1});
+ assert.equal(paid.family.filhos.c1.dados.dados.moedas,55);
+ assert.ok(paid.family.filhos.c1.dados.dados.gestosDesbloqueados.includes('pulinho'));
+ const freeFamily=family();freeFamily.filhos.c1.dados.dados.moedas=100;freeFamily.filhos.c1.dados.dados.streak=14;freeFamily.filhos.c1.dados.dados.conquistas.cem=true;
+ const free=applyOperation(freeFamily,{childId:'c1',operation:'comprar_gesto',itemId:'giro',now:1});
+ assert.equal(free.family.filhos.c1.dados.dados.moedas,100);
+ const wrongPet=family();wrongPet.filhos.c1.dados.dados.petAtual='axolote';
+ assert.equal(applyOperation(wrongPet,{childId:'c1',operation:'comprar_gesto',itemId:'pulinho',now:1}).reason,'pet-not-allowed');
+});
+test('gesture streak milestones are granted only by server state',()=>{
+ const f=family();f.filhos.c1.dados.dados.streak=14;
+ const result=applyOperation(f,{childId:'c1',operation:'desbloquear_gestos',now:1});
+ assert.deepEqual(result.details.unlockedIds,['pulinho','giro']);
+ assert.deepEqual(result.family.filhos.c1.dados.dados.gestosDesbloqueados,['pulinho','giro']);
+});
+test('axolotl reactions are purchased on server and bound to active axolotl',()=>{
+ const f=family();f.filhos.c1.dados.dados.petAtual='axolote';f.filhos.c1.dados.dados.moedas=50;
+ const result=applyOperation(f,{childId:'c1',operation:'comprar_reacao_axolote',itemId:'giro',now:1});
+ assert.equal(result.family.filhos.c1.dados.dados.moedas,20);
+ assert.ok(result.family.filhos.c1.dados.dados.axoloteReacoesCompradas.includes('giro'));
+ const wrong=family();wrong.filhos.c1.dados.dados.petAtual='gato';
+ assert.equal(applyOperation(wrong,{childId:'c1',operation:'comprar_reacao_axolote',itemId:'giro',now:1}).reason,'pet-not-allowed');
+});
+test('legacy axolotl reactions migrate once from server-stored legacy fields',()=>{
+ const f=family();f.filhos.c1.dados.dados.axoloteReacoes={giro:true,magia:true};
+ const result=applyOperation(f,{childId:'c1',operation:'migrar_reacoes_axolote_legadas',now:1});
+ assert.deepEqual(result.family.filhos.c1.dados.dados.axoloteReacoesCompradas,['giro','brilho']);
+});
+test('daily challenge pays once and records server-side completion',()=>{
+ const f=family();
+ const result=applyOperation(f,{childId:'c1',operation:'concluir_desafio_diario',now:Date.parse('2026-12-10T12:00:00Z')});
+ const data=result.family.filhos.c1.dados.dados;
+ assert.equal(data.moedas,20);assert.equal(data.desafioDiarioFeitoData,'2026-12-10');
+ assert.equal(data.pets.gato.xp,20);
+ const duplicate=applyOperation(result.family,{childId:'c1',operation:'concluir_desafio_diario',now:Date.parse('2026-12-10T13:00:00Z')});
+ assert.equal(duplicate.alreadyClaimed,true);
+});
+test('daily chest reward is server-randomized, idempotent and applies allowance rate',()=>{
+ const f=family();f.estado.taxaCambio=0.02;
+ const d=f.filhos.c1.dados.dados;d.tarefasHojeCount=1;d.mesadaAtiva=true;d.dinheiroAcumulado=5;
+ const result=applyOperation(f,{childId:'c1',operation:'abrir_bau_diario',now:Date.parse('2026-12-10T12:00:00Z'),random:()=>0});
+ const data=result.family.filhos.c1.dados.dados;
+ assert.equal(data.moedas,18);assert.equal(data.dinheiroAcumulado,5.16);
+ assert.deepEqual(result.details.reward,{kind:'coins',coins:8});
+ const duplicate=applyOperation(result.family,{childId:'c1',operation:'abrir_bau_diario',now:Date.parse('2026-12-10T13:00:00Z'),random:()=>0});
+ assert.equal(duplicate.alreadyClaimed,true);
+});
+test('daily chest accepts only a current eligible day or a server-pending notice',()=>{
+ const f=family();f.filhos.c1.dados.dados.tarefasHojeCount=0;
+ assert.equal(applyOperation(f,{childId:'c1',operation:'abrir_bau_diario',chestDate:'2026-12-10',now:Date.parse('2026-12-10T12:00:00Z')}).reason,'not-eligible');
+ f.filhos.c1.dados.dados.avisosRecompensas=[{tipo:'bau',data:'2026-12-09'}];
+ const historical=applyOperation(f,{childId:'c1',operation:'abrir_bau_diario',chestDate:'2026-12-09',now:Date.parse('2026-12-10T12:00:00Z'),random:()=>0.9});
+ assert.equal(historical.family.filhos.c1.dados.dados.bauDatasResgatadas.includes('2026-12-09'),true);
+});
+
+test('criação de sonho é normalizada e limita a um pedido de preço pendente',()=>{
+ const f=family();
+ const created=applyOperation(f,{childId:'c1',operation:'criar_sonho',text:'  Uma   viagem   especial ',now:1000,random:()=>0});
+ const dream=created.family.filhos.c1.dados.dados.sonhos[0];
+ assert.equal(dream.texto,'Uma viagem especial');assert.equal(dream.status,'aguardando_preco');
+ const second=applyOperation(created.family,{childId:'c1',operation:'criar_sonho',text:'Outro sonho',now:2000});
+ assert.equal(second.reason,'not-eligible');
+});
+test('solicitação de sonho verifica preço, saldo e duplicidade sem debitar antes da aprovação',()=>{
+ const f=family();f.filhos.c1.dados.dados.moedas=100;f.filhos.c1.dados.dados.conquistas.cem=true;
+ f.filhos.c1.dados.dados.sonhos=[{id:9,texto:'Bicicleta',status:'precificado',custo:50}];
+ const result=applyOperation(f,{childId:'c1',operation:'solicitar_sonho',itemId:'9',now:2000,random:()=>0});
+ const data=result.family.filhos.c1.dados.dados;
+ assert.equal(data.moedas,100);assert.equal(data.solicitacoesPremios[0].custo,50);
+ const duplicate=applyOperation(result.family,{childId:'c1',operation:'solicitar_sonho',itemId:'9',now:3000});
+ assert.equal(duplicate.alreadyClaimed,true);
+});
+test('solicitação de sonho rejeita saldo insuficiente e sonho sem preço',()=>{
+ const f=family();f.filhos.c1.dados.dados.moedas=10;
+ f.filhos.c1.dados.dados.sonhos=[{id:9,texto:'Bicicleta',status:'precificado',custo:50},{id:10,status:'aguardando_preco'}];
+ assert.equal(applyOperation(f,{childId:'c1',operation:'solicitar_sonho',itemId:'9',now:1}).reason,'insufficient-funds');
+ assert.equal(applyOperation(f,{childId:'c1',operation:'solicitar_sonho',itemId:'10',now:1}).reason,'dream-unavailable');
+});
+test('solicitação de recompensa antiga também é criada no servidor',()=>{
+ const f=family();f.filhos.c1.dados.dados.moedas=40;
+ f.filhos.c1.dados.dados.recompensas=[{id:3,texto:'Tempo de tela',custo:20,ativo:true,tipo:'timer',minutos:15}];
+ const result=applyOperation(f,{childId:'c1',operation:'solicitar_recompensa',itemId:'3',now:1000});
+ const request=result.family.filhos.c1.dados.dados.solicitacoesPremios[0];
+ assert.equal(request.recompensaId,3);assert.equal(request.minutos,15);
+});

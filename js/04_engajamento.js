@@ -36,9 +36,15 @@ function renderizarEngajamento(){
   const msg=estado.mensagensPais?.[estado.mensagensPais.length-1];
   if(msg&&msg.lida!==true&&document.getElementById('balao-fala')){mostrarBalaoFala('💌 '+msg.texto,3600);msg.lida=true;salvar();}
 }
-function concluirDesafioDiario(){
-  garantirEngajamento();if(estado.desafioDiarioFeitoData===hojeLocal())return;
-  estado.desafioDiarioFeitoData=hojeLocal();estado.moedas=(Number(estado.moedas)||0)+10;ganharXP(20);registrarEngajamento('Desafio diário concluído');dispararConfetes();mostrarAviso('🌟','Desafio concluído!','+10 moedas e +20 XP foram adicionados.');atualizarTela();
+async function concluirDesafioDiario(){
+  garantirEngajamento();
+  if(estado.desafioDiarioFeitoData===hojeLocal())return;
+  if(typeof window.executarResgateEconomia!=='function')return mostrarToast('Conecte o perfil infantil à internet para registrar o desafio.');
+  const resultado=await window.executarResgateEconomia('concluir_desafio_diario');
+  if(!resultado)return;
+  if(resultado.status==='already-claimed')return mostrarToast('✅ O desafio de hoje já foi concluído.');
+  registrarEngajamento('Desafio diário concluído');dispararConfetes();
+  mostrarAviso('🌟','Desafio concluído!','+10 moedas e +20 XP foram adicionados.');atualizarTela();
 }
 let bauDataEmAbertura=null;
 function bauJaResgatado(data){return estado.bauDiarioAbertoData===data||(estado.bauDatasResgatadas||[]).includes(data)}
@@ -53,23 +59,17 @@ function abrirBauDiario(dataSolicitada){
   if(c)c.innerHTML='<div style="font-size:48px;margin:8px">🎁</div><p style="font-size:10px;color:#64748b">Uma surpresa pela missão concluída!</p><button class="primary-btn pink-btn" style="width:100%;margin-top:8px" onclick="abrirPremioBauDiario()">✨ Abrir agora</button>';
   abrirModal('modal-bau-diario');
 }
-function abrirPremioBauDiario(){
-  const data=bauDataEmAbertura||hojeLocal(),hoje=hojeLocal();
-  if(bauJaResgatado(data))return;
-  const pendente=(estado.avisosRecompensas||[]).some(a=>a.tipo==='bau'&&a.data===data);
-  if(!pendente&&(data!==hoje||Number(estado.tarefasHojeCount||0)<=0&&estado.desafioDiarioFeitoData!==hoje))return;
-  estado.bauDatasResgatadas=Array.isArray(estado.bauDatasResgatadas)?estado.bauDatasResgatadas:[];
-  estado.bauDatasResgatadas.push(data);
-  estado.bauDatasResgatadas=estado.bauDatasResgatadas.slice(-90);
-  if(data===hoje)estado.bauDiarioAbertoData=hoje;
-  const n=Math.random();let texto,valor;
-  if(n<.55){valor=8+Math.floor(Math.random()*8);estado.moedas+=valor;creditoMesada(valor);texto=`+${valor} moedas`;}
-  else if(n<.88){valor=20;ganharXP(valor);texto=`+${valor} XP`;}
-  else{estado.escudosOfensiva=Math.min(2,(Number(estado.escudosOfensiva)||0)+1);texto='🛡️ Escudo da ofensiva';}
-  const fila=estado.avisosRecompensas||[],indice=fila.findIndex(a=>a.tipo==='bau'&&a.data===data);
-  if(indice>=0){const aviso=fila.splice(indice,1)[0];estado.historicoRecompensas=Array.isArray(estado.historicoRecompensas)?estado.historicoRecompensas:[];estado.historicoRecompensas.push({...aviso,abertaEm:Date.now(),premio:texto});estado.historicoRecompensas=estado.historicoRecompensas.slice(-40)}
+async function abrirPremioBauDiario(){
+  const data=bauDataEmAbertura||hojeLocal();
+  if(typeof window.executarResgateEconomia!=='function')return mostrarToast('Conecte o perfil infantil à internet para abrir o baú.');
+  const resultado=await window.executarResgateEconomia('abrir_bau_diario',{chestDate:data});
+  if(!resultado)return;
+  if(resultado.status==='already-claimed')return mostrarToast('✅ Este baú já foi aberto.');
+  const reward=resultado.reward||{};
+  const texto=reward.kind==='coins'?'+ '+reward.coins+' moedas':reward.kind==='xp'?'+ '+reward.xp+' XP':'🛡️ Escudo da ofensiva';
   bauDataEmAbertura=null;
-  atualizarCaixaConquistas();registrarEngajamento('Baú diário aberto');salvar();fecharModal('modal-bau-diario');dispararConfetes();mostrarAviso('🎁','Baú aberto!',texto);atualizarTela();
+  registrarEngajamento('Baú diário aberto');atualizarCaixaConquistas();
+  fecharModal('modal-bau-diario');dispararConfetes();mostrarAviso('🎁','Baú aberto!',texto);atualizarTela();
 }
 function abrirCentralAventuras(){
   garantirEngajamento();const c=document.getElementById('central-aventuras-conteudo');if(!c)return;

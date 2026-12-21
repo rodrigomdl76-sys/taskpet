@@ -7,8 +7,8 @@ const PROTECTED_FIELDS = new Set([
   'bauDiarioAbertoData','surpresaResgatadaData','eventoSemanalData','missaoFamilia',
   'avisosRecompensas','historicoRecompensas','recompensas','solicitacoesPremios',
   'metaMoedas','ultimoDiaAcesso','tarefas','mensagensPais','eventoBonusData','eventoBonusId','metaFamiliarResgatadaEm',
-  'metaFamiliarResgatadaStreak','metaFamiliarUltimoResgate','sonhos','acessorios','fundosComprados',
-  'palcosComprados','gestosDesbloqueados','miniPetsComprados','miniPetAtivo','bauDiarioAbertoData',
+  'metaFamiliarResgatadaStreak','metaFamiliarUltimoResgate','sonhos','acessorios','personalizacao','fundosComprados',
+  'palcosComprados','gestosDesbloqueados','axoloteReacoes','axoloteReacoesCompradas','miniPetsComprados','miniPetAtivo','bauDiarioAbertoData',
   'surpresaResgatadaData','historicoEngajamento','historicoConclusoes','ultimoAcaoPet','ultimoDecay',
   'desafioDiarioData','desafioDiarioFeitoData','eventoSemanalData','avisosMissao','tarefasHojeCount',
   'petAtual','fundoAtual','temaInterfaceAtual','palcoAtual'
