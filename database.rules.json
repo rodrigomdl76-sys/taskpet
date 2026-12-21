@@ -67,6 +67,9 @@
                 ".validate": " newData.hasChildren(['schemaVersion', 'dados', 'atualizadoEm']) && newData.child('schemaVersion').isNumber() && newData.child('dados').hasChildren() && newData.child('atualizadoEm').isNumber()",
                 "$other": {
                   ".validate": false
+                },
+                "migradoEm": {
+                  ".validate": "newData.isNumber()"
                 }
               }
             }
