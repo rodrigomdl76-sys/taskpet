@@ -189,7 +189,7 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
   data.desafioDiarioData=day;data.desafioDiarioFeitoData=day;coins=10;xp=20;credit(data,day,coins,xp);
  }else if(operation==='abrir_bau_diario'){
   const target=chestDate||day;
-  if(typeof target!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(target))return {reason:'invalid-item'};
+  if(typeof target!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(target))return {reason:'invalid-item'};
   const pending=Array.isArray(data.avisosRecompensas)&&data.avisosRecompensas.some(a=>a?.tipo==='bau'&&a.data===target);
   const eligible=Number(data.tarefasHojeCount||0)>0||data.desafioDiarioFeitoData===day;
   if(target!==day&&!pending)return {reason:'not-eligible'};
