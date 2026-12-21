@@ -142,7 +142,17 @@
   }
   window.acaoAxolote=tocar;
   window.iniciarEvolucaoAxolote=iniciarEvolucao;
+  let migracaoReacoesLegadasConcluida=false,migracaoReacoesLegadasEmAndamento=false;
+  async function migrarReacoesLegadasSePossivel(){
+    if(migracaoReacoesLegadasConcluida||migracaoReacoesLegadasEmAndamento||typeof window.executarResgateEconomia!=='function')return;
+    migracaoReacoesLegadasEmAndamento=true;
+    try{
+      const resultado=await window.executarResgateEconomia('migrar_reacoes_axolote_legadas');
+      if(resultado){migracaoReacoesLegadasConcluida=true;window.renderizarLojaAxolote?.();}
+    }finally{migracaoReacoesLegadasEmAndamento=false;}
+  }
   window.renderizarLojaAxolote=()=>{
+    if(!migracaoReacoesLegadasConcluida&&!migracaoReacoesLegadasEmAndamento)migrarReacoesLegadasSePossivel();
     const grid=document.getElementById('grid-reacoes-axolote');if(!grid)return;
     grid.replaceChildren();
     for(const r of reacoes){
@@ -192,6 +202,6 @@
     if(ativa()){if(id==='comemoracao'&&comprado('brilho'))tocar('brilho');return}
     acaoGatoAnterior?.(id);
   };
-  setTimeout(()=>{if(typeof window.executarResgateEconomia==='function')window.executarResgateEconomia('migrar_reacoes_axolote_legadas').then(()=>sincronizar()).catch(()=>{});},650);
+  setTimeout(migrarReacoesLegadasSePossivel,650);
   setTimeout(sincronizar,350);
 })();
