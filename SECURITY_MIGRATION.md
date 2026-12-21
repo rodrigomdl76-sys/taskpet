@@ -5,7 +5,8 @@
 - Cada aparelho autenticado recebe os claims `familyId` e `familyRole` (`parent` ou `child`). O código de convite passa a abrir uma solicitação; ele sozinho não dá acesso à nuvem.
 - Uma família nova usa um ID aleatório `fam_<32 hex>`. O primeiro aparelho pode reivindicá-la uma vez como responsável. Famílias legadas precisam ter o UID do responsável inicializado pelo Admin SDK.
 - O responsável aprova aparelhos pendentes no painel dos pais. O aparelho aprovado deve recarregar para buscar o token novo.
-- PIN, tentativas/bloqueio do PIN e e-mails de recuperação passam para `pais/segredos`. O perfil infantil não grava diretamente em `estado`: sincroniza somente campos permitidos pela callable `sincronizarDadosCrianca`, que valida o vínculo do aparelho e bloqueia campos financeiros, recompensas e progresso protegido.
+- PIN, tentativas/bloqueio do PIN e e-mails de recuperação passam para `pais/segredos`. O perfil infantil não grava diretamente em `estado`: sincroniza somente campos permitidos pela callable `sincronizarDadosCrianca`, que valida o vínculo do aparelho e bloqueia campos financeiros, recompensas, inventário, sonhos, solicitações e progresso protegido.
+- Compras, recompensas diárias, baús, mini pets, gestos, reações da Axolote, Ateliê e pedidos de sonhos passam por `registrarResgateEconomia`; preços, elegibilidade e prevenção de duplicidade são verificados no servidor. A mesada, precificação de sonhos e aprovação/recusa de pedidos passam por `executarEconomiaPais`.
 - Tokens FCM ficam legíveis só pelo próprio UID. `pushQueue` só aceita novos avisos pequenos para os responsáveis. O Storage limita uploads a JPEG de até 2 MiB no caminho da família do claim.
 
 ## Migração de uma família legada
@@ -14,9 +15,9 @@ Faça e guarde um backup do app antes de começar. As regras atuais ainda aceita
 
 1. Instale as dependências de `functions` e publique primeiro as Cloud Functions:
 
-   `cd functions && npm ci`
+   `npm install --prefix functions --no-audit --no-fund`
 
-   `firebase deploy --only functions`
+   `firebase deploy --only functions:sincronizarDadosCrianca,functions:registrarResgateEconomia,functions:executarEconomiaPais`
 
 2. Configure credenciais Admin SDK e `FIREBASE_DATABASE_URL` para o RTDB `rotinapet-624a9-default-rtdb`. Use o UID real da conta do responsável, consultado em Authentication no Firebase Console. Não escolha um UID só pelo nome do aparelho.
 
@@ -35,6 +36,16 @@ Faça e guarde um backup do app antes de começar. As regras atuais ainda aceita
    `firebase deploy --only database,storage`
 
 Antes do passo 6, confira no RTDB que `pinHash`, `emailsRecuperacao` e os campos do PIN não aparecem mais dentro de `estado`, e que o responsável lê `pais/segredos`.
+
+## Operações econômicas e sonhos
+
+Antes de publicar o cliente, confirme que as três Cloud Functions acima foram implantadas. O cliente novo depende delas para:
+- comprar/equipar itens do Ateliê, mini pets, gestos e reações da Axolote;
+- concluir o desafio diário e abrir o baú diário sem duplicar moedas, XP ou escudos;
+- criar sonhos e solicitar a realização de sonhos/recompensas;
+- alternar a mesada, definir/recusar/remover sonhos e aprovar/recusar solicitações pelo painel dos responsáveis.
+
+Após o deploy das Functions e antes de publicar o cliente, faça um teste controlado com um perfil infantil e um responsável: compre um item de loja, tente repetir a compra, conclua o desafio diário, abra um baú, crie um sonho, defina o preço e solicite sua realização. Confirme que o saldo e os inventários só mudam uma vez e que a aprovação dos pais desconta o custo uma única vez.
 
 ## Escopo e pontos a validar
 
