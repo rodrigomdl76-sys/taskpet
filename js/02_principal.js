@@ -2093,6 +2093,7 @@ async function executarResgateEconomia(operation,extra={}){
     return null;
   }
 }
+window.executarResgateEconomia=executarResgateEconomia;
 async function abrirSurpresaDia(){
   const resultado=await executarResgateEconomia('surpresa');if(!resultado)return;
   if(resultado.status==='already-claimed')return mostrarToast('🎁 Você já resgatou a surpresa de hoje.');
