@@ -84,7 +84,7 @@ test('mini pets debit once and activate on the server',()=>{
  assert.equal(again.family.filhos.c1.dados.dados.moedas,20);
 });
 test('mini pet achievement unlock bypasses price but still stores ownership',()=>{
- const f=family();f.filhos.c1.dados.dados.moedas=100;f.filhos.c1.dados.dados.conquistas={primeira:true};
+ const f=family();f.filhos.c1.dados.dados.moedas=100;f.filhos.c1.dados.dados.conquistas={primeira:true,streak7:true,cem:true};
  const result=applyOperation(f,{childId:'c1',operation:'usar_minipet',itemId:'balao',now:1});
  assert.equal(result.family.filhos.c1.dados.dados.moedas,100);
  assert.ok(result.family.filhos.c1.dados.dados.miniPetsComprados.includes('balao'));
@@ -94,7 +94,7 @@ test('gesture purchase checks server price, pet type and streak milestone',()=>{
  const paid=applyOperation(f,{childId:'c1',operation:'comprar_gesto',itemId:'pulinho',now:1});
  assert.equal(paid.family.filhos.c1.dados.dados.moedas,55);
  assert.ok(paid.family.filhos.c1.dados.dados.gestosDesbloqueados.includes('pulinho'));
- const freeFamily=family();freeFamily.filhos.c1.dados.dados.moedas=100;freeFamily.filhos.c1.dados.dados.streak=14;
+ const freeFamily=family();freeFamily.filhos.c1.dados.dados.moedas=100;freeFamily.filhos.c1.dados.dados.streak=14;freeFamily.filhos.c1.dados.dados.conquistas.cem=true;
  const free=applyOperation(freeFamily,{childId:'c1',operation:'comprar_gesto',itemId:'giro',now:1});
  assert.equal(free.family.filhos.c1.dados.dados.moedas,100);
  const wrongPet=family();wrongPet.filhos.c1.dados.dados.petAtual='axolote';
