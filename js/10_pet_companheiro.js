@@ -70,21 +70,14 @@
       const amostra = document.createElement('span');
       amostra.innerHTML = desenhos[item.id] || desenhoPassarinho;
       card.append(amostra, titulo, descricao, preco);
-      card.onclick = () => {
+      card.onclick = async () => {
         if (estado.miniPetAtivo === item.id) return;
-        if (!liberado(item)) {
-          const saldo = Number(estado.moedas) || 0;
-          if (saldo < item.preco) return mostrarToast(`🪙 Faltam ${item.preco - saldo} moedas.`);
-          if (item.preco > 0 && !window.confirm(`Comprar ${item.nome} por ${item.preco} moedas virtuais?`)) return;
-          // Checagem repetida no momento da compra para evitar gastos duplicados.
-          if (liberado(item) || Number(estado.moedas) < item.preco) return renderizarLoja();
-          estado.moedas -= item.preco;
-          estado.miniPetsComprados = Array.isArray(estado.miniPetsComprados) ? estado.miniPetsComprados : ['passarinho'];
-          estado.miniPetsComprados.push(item.id);
-        }
-        estado.miniPetAtivo = item.id;
-        salvar();
-        atualizarTela();
+        const possui = liberado(item);
+        if (!possui && Number(estado.moedas||0) < item.preco) return mostrarToast(`🪙 Faltam ${item.preco - (Number(estado.moedas)||0)} moedas.`);
+        if (!possui && item.preco > 0 && !window.confirm(`Comprar ${item.nome} por ${item.preco} moedas virtuais?`)) return;
+        if (typeof window.executarResgateEconomia !== 'function') return mostrarToast('Conecte o perfil infantil à internet para usar a loja.');
+        const resultado = await window.executarResgateEconomia('usar_minipet',{itemId:item.id});
+        if (!resultado) return;
         renderizarLoja();
         mostrarToast(`🐾 ${item.nome} vai acompanhar seu pet!`);
       };
@@ -94,9 +87,10 @@
   }
   window.atualizarMiniPetCompanheiro = atualizarCompanheiro;
   window.abrirLojaMiniPets = () => { atualizarCompanheiro(); renderizarLoja(); abrirModal('modal-mini-pets'); };
-  window.guardarMiniPet = () => {
-    estado.miniPetAtivo = null;
-    salvar();
+  window.guardarMiniPet = async () => {
+    if (typeof window.executarResgateEconomia !== 'function') return;
+    const resultado = await window.executarResgateEconomia('guardar_minipet');
+    if (!resultado) return;
     atualizarCompanheiro();
     renderizarLoja();
     mostrarToast('Seu companheiro está descansando.');
