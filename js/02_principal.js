@@ -4544,11 +4544,10 @@ function verificarLembreteTarde(){
   const texto=`Faltam ${pend.length} missão(ões) obrigatória(s). Ainda dá tempo! ⚡`;
   enviarNotificacaoLocal('🐾 Lembrete da tarde',texto,'rotinapet-tarde');
 }
-function alternarMesada(ativa){
+async function alternarMesada(ativa){
   if(perfilAtivo!=='pais')return;
-  estado.mesadaAtiva=!!ativa;
-  salvar();
-  atualizarTela();
+  const resultado=await executarEconomiaPais('set_allowance',null,{enabled:!!ativa});
+  if(!resultado)return;
   mostrarToast(ativa?'💰 Mesada ativada.':'🪙 Mesada desativada; moedas virtuais continuam.');
 }
 function creditoMesada(moedas){
@@ -5526,14 +5525,14 @@ function resgatarRecompensa(id){
   const solicitacao={id:Date.now()+Math.floor(Math.random()*1000),recompensaId:r.id,texto:r.texto,custo:Number(r.custo)||0,tipo:r.tipo||'premio',minutos:Number(r.minutos)||0,status:'pendente',data:hojeLocal(),dataHora:Date.now()};
   estado.solicitacoesPremios.push(solicitacao);salvar();atualizarTela();renderizarSolicitacoesPremiosPais();
 }
-async function executarEconomiaPais(action,requestId){
+async function executarEconomiaPais(action,requestId,extra={}){
   if(acessoFamiliar?.role!=='parent'||!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente){
     mostrarToast('📶 Conecte o painel dos responsáveis à internet para confirmar esta operação.');return null;
   }
   const childId=String(estado.criancaAtivaId||'');
   try{
     const callable=firebase.app().functions('us-central1').httpsCallable('executarEconomiaPais');
-    const resposta=await callable({childId,action,requestId});
+    const resposta=await callable({childId,action,requestId,...extra});
     const snap=await dbFirebase.ref('rotinapet/familias/'+codigoFamilia+'/filhos/'+childId+'/dados').once('value');
     const dados=snap.val()?.dados;if(!dados||typeof dados!=='object')throw new Error('Operação registrada, mas os dados não foram atualizados.');
     aplicarDadosCrianca(dados);estado.criancasDados=estado.criancasDados||{};estado.criancasDados[childId]=JSON.parse(JSON.stringify(dados));
