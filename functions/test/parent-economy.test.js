@@ -21,3 +21,18 @@ test('handler exige responsável autenticado',async()=>{
  const ok=await h({childId:'c1',action:'withdraw'},{auth:{uid:'p',token:{familyRole:'parent',familyId:'f'}}});
  assert.equal(ok.amount,12.5);
 });
+
+test('toggle de mesada é validado e gravado pelo servidor',()=>{
+ const enabled=applyParentEconomy(family(),{childId:'c1',action:'set_allowance',enabled:false,now:20});
+ assert.equal(enabled.family.filhos.c1.dados.dados.mesadaAtiva,false);
+ const reenabled=applyParentEconomy(enabled.family,{childId:'c1',action:'set_allowance',enabled:true,now:21});
+ assert.equal(reenabled.family.filhos.c1.dados.dados.mesadaAtiva,true);
+});
+test('handler exige booleano para alternar mesada',async()=>{
+ const db={ref(){return {async transaction(fn){const next=fn(family());return {committed:!!next,snapshot:{val:()=>next}};}};}};
+ const h=createParentEconomyHandler({database:db,HttpsError,now:()=>1});
+ const ctx={auth:{uid:'p',token:{familyRole:'parent',familyId:'f'}}};
+ await assert.rejects(()=>h({childId:'c1',action:'set_allowance',enabled:'false'},ctx),e=>e.code==='invalid-argument');
+ const result=await h({childId:'c1',action:'set_allowance',enabled:false},ctx);
+ assert.equal(result.enabled,false);
+});
