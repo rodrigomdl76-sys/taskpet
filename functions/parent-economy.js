@@ -1,6 +1,6 @@
 'use strict';
 const CHILD_ID=/^[A-Za-z0-9_-]{1,64}$/;
-function applyParentEconomy(family,{childId,action,requestId,enabled,now}){
+function applyParentEconomy(family,{childId,action,requestId,enabled,cost,now}){
  const child=family?.filhos?.[childId],envelope=child?.dados;
  if(!envelope?.dados)return {reason:'missing-child'};
  const data={...envelope.dados};
@@ -14,6 +14,28 @@ function applyParentEconomy(family,{childId,action,requestId,enabled,now}){
  if(action==='set_allowance'){
   data.mesadaAtiva=enabled;
   return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},enabled};
+ }
+ if(action==='price_dream'||action==='reject_dream'||action==='remove_dream'){
+  const dreams=Array.isArray(data.sonhos)?data.sonhos.slice():[];
+  const index=dreams.findIndex(d=>String(d?.id)===String(requestId));
+  if(index<0)return {reason:'dream-not-found'};
+  const dream={...dreams[index]};
+  if(action==='price_dream'){
+   if(dream.status!=='aguardando_preco')return {reason:'dream-not-awaiting-price'};
+   if(!Number.isInteger(cost)||cost<1||cost>100000)return {reason:'invalid-cost'};
+   dream.custo=cost;dream.status='precificado';dream.precificadoEm=now;
+  }else if(action==='reject_dream'){
+   if(dream.status!=='aguardando_preco')return {reason:'dream-not-awaiting-price'};
+   dream.status='recusado';dream.respondidoEm=now;
+  }else{
+   if(dream.status!=='precificado')return {reason:'dream-not-available'};
+   const pending=(Array.isArray(data.solicitacoesPremios)?data.solicitacoesPremios:[]).some(q=>String(q?.sonhoId)===String(requestId)&&q?.status==='pendente');
+   if(pending)return {reason:'dream-has-pending-request'};
+   dreams.splice(index,1);
+  }
+  if(action!=='remove_dream')dreams[index]=dream;
+  data.sonhos=dreams;
+  return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},dream:action==='remove_dream'?null:dream};
  }
  const requests=Array.isArray(data.solicitacoesPremios)?data.solicitacoesPremios.slice():[];
  const index=requests.findIndex(x=>String(x?.id)===String(requestId));
@@ -41,19 +63,20 @@ function createParentEconomyHandler({database,HttpsError,now=()=>Date.now()}){
  return async(payload,context)=>{
   if(!context.auth?.uid)throw new HttpsError('unauthenticated','Faça login antes de continuar.');
   const token=context.auth.token||{};if(token.familyRole!=='parent'||!token.familyId)throw new HttpsError('permission-denied','Somente responsáveis podem realizar esta operação.');
-  const {childId,action,requestId,enabled}=payload||{};
+  const {childId,action,requestId,enabled,cost}=payload||{};
   if(typeof childId!=='string'||!CHILD_ID.test(childId))throw new HttpsError('invalid-argument','Perfil inválido.');
-  if(!['approve','reject','withdraw','set_allowance'].includes(action))throw new HttpsError('invalid-argument','Ação inválida.');
+  if(!['approve','reject','withdraw','set_allowance','price_dream','reject_dream','remove_dream'].includes(action))throw new HttpsError('invalid-argument','Ação inválida.');
   if(action==='set_allowance'&&typeof enabled!=='boolean')throw new HttpsError('invalid-argument','Estado da mesada inválido.');
+  if(action==='price_dream'&&(!Number.isInteger(cost)||cost<1||cost>100000))throw new HttpsError('invalid-argument','Valor do sonho inválido.');
   if(!['withdraw','set_allowance'].includes(action)&&(requestId===undefined||requestId===null))throw new HttpsError('invalid-argument','Solicitação inválida.');
   const ref=database.ref('rotinapet/familias/'+token.familyId);let outcome=null;
-  const tx=await ref.transaction(current=>{outcome=applyParentEconomy(current,{childId,action,requestId,enabled,now:now()});return outcome.family;},undefined,false);
+  const tx=await ref.transaction(current=>{outcome=applyParentEconomy(current,{childId,action,requestId,enabled,cost,now:now()});return outcome.family;},undefined,false);
   if(!tx.committed){
    if(outcome?.alreadyResolved)return {status:'already-resolved'};
-   const map={'missing-child':['not-found','Perfil não encontrado.'],'empty-balance':['failed-precondition','Não há saldo disponível.'],'allowance-disabled':['failed-precondition','A mesada está desativada.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.'],'missing-request':['not-found','Solicitação não encontrada.'],'dream-unavailable':['failed-precondition','Este sonho não está mais disponível.'],'invalid-action':['invalid-argument','Ação inválida.']};
+   const map={'missing-child':['not-found','Perfil não encontrado.'],'empty-balance':['failed-precondition','Não há saldo disponível.'],'allowance-disabled':['failed-precondition','A mesada está desativada.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.'],'missing-request':['not-found','Solicitação não encontrada.'],'dream-unavailable':['failed-precondition','Este sonho não está mais disponível.'],'dream-not-found':['not-found','Sonho não encontrado.'],'dream-not-awaiting-price':['failed-precondition','Este sonho não está aguardando resposta.'],'dream-not-available':['failed-precondition','Este sonho não está disponível para remoção.'],'dream-has-pending-request':['failed-precondition','Este sonho possui um pedido pendente.'],'invalid-cost':['invalid-argument','Valor do sonho inválido.'],'invalid-action':['invalid-argument','Ação inválida.']};
    const [code,message]=map[outcome?.reason]||['aborted','Não foi possível concluir a operação.'];throw new HttpsError(code,message);
   }
-  return {status:'completed',action,amount:outcome.amount||0,request:outcome.request||null,enabled:outcome.enabled};
+  return {status:'completed',action,amount:outcome.amount||0,request:outcome.request||null,dream:outcome.dream||null,enabled:outcome.enabled};
  };
 }
 module.exports={applyParentEconomy,createParentEconomyHandler};
