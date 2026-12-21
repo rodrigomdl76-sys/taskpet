@@ -175,31 +175,27 @@
     const coleção = p.adquiridos.length + ' de ' + catalogo.length + ' itens';
     el.querySelector('[data-atelier-content]').innerHTML = '<h4 class="atelier-section-title">' + abas.find(a => a.id === abaAtual).emoji + ' ' + abas.find(a => a.id === abaAtual).nome + ' · ' + coleção + '</h4><div class="atelier-items">' + (cards || '<div class="atelier-empty">Novas ideias chegam em breve!</div>') + '</div>';
   }
-  function executarAcao(acao, id) {
+  async function executarAcao(acao, id) {
     const x = item(id);
     if (!x) return;
-    const p = personalizacao();
-    if (acao === 'buy') {
-      const saldo = Math.max(0, Number(obterEstado()?.moedas) || 0);
-      if (saldo < x.preco) { avisar('Faltam ' + (x.preco - saldo) + ' PetCoins para esse item.'); return; }
-      obterEstado().moedas = saldo - x.preco;
-      if (!p.adquiridos.includes(id)) p.adquiridos.push(id);
-      p.equipados[x.slot] = id;
-      salvarEstado();
-      atualizar();
-      avisar(x.slot.startsWith('pet:visual') ? 'Visual comprado e equipado! ✨' : x.nome + ' já está com você! ✨');
-    } else if (acao === 'equip') {
-      if (!p.adquiridos.includes(id)) return;
-      p.equipados[x.slot] = id;
-      salvarEstado();
-      atualizar();
-      avisar(x.nome + ' equipado!');
-    } else if (acao === 'remove') {
-      if (p.equipados[x.slot] === id) delete p.equipados[x.slot];
-      salvarEstado();
-      atualizar();
-      avisar('Item guardado.');
+    const operation = acao === 'buy' ? 'comprar_atelie' : acao === 'equip' ? 'equipar_atelie' : acao === 'remove' ? 'remover_atelie' : null;
+    if (!operation) return;
+    if (acao === 'equip' && !personalizacao().adquiridos.includes(id)) return;
+    if (typeof window.executarResgateEconomia !== 'function') {
+      avisar('Conecte o perfil infantil à internet para usar o Ateliê com segurança.');
+      return;
     }
+    const result = await window.executarResgateEconomia(operation, {itemId:id});
+    if (!result) return;
+    if (result.status === 'already-claimed') {
+      avisar('Este item já está na sua coleção.');
+      atualizar();
+      return;
+    }
+    atualizar();
+    if (acao === 'buy') avisar(x.slot.startsWith('pet:visual') ? 'Visual comprado e equipado! ✨' : x.nome + ' já está com você! ✨');
+    else if (acao === 'equip') avisar(x.nome + ' equipado!');
+    else avisar('Item guardado.');
   }
 
   const posicoes = {
