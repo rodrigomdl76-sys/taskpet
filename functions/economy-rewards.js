@@ -81,7 +81,7 @@ function eventFor(date){
   return e.end[0]<e.start[0]?(after||before):(after&&before);
  })||null;
 }
-function applyOperation(family,{childId,operation,now,random=Math.random,itemType,itemId,chestDate}){
+function applyOperation(family,{childId,operation,now,random=Math.random,itemType,itemId,chestDate,text}){
  const day=brazilDay(new Date(now));const child=family?.filhos?.[childId];
  if(!child?.dados?.dados)return {reason:'missing-child'};
  const envelope=child.dados,data={...envelope.dados};let coins=0,xp=0,already=false,details={};
@@ -213,6 +213,33 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
    data.avisosRecompensas=queue;
   }
   details.reward=reward;
+ }else if(operation==='criar_sonho'){
+  const normalized=typeof text==='string'?text.trim().replace(/\\s+/g,' ').slice(0,120):'';
+  if(normalized.length<3)return {reason:'invalid-item'};
+  const dreams=Array.isArray(data.sonhos)?data.sonhos.slice():[];
+  if(dreams.some(d=>d?.status==='aguardando_preco'))return {reason:'not-eligible'};
+  let id=now+Math.floor(random()*1000);while(dreams.some(d=>String(d.id)===String(id)))id++;
+  dreams.push({id,texto:normalized,status:'aguardando_preco',criadoEm:now,data:day});data.sonhos=dreams;
+  details.dreamId=id;
+ }else if(operation==='solicitar_sonho'){
+  const dreams=Array.isArray(data.sonhos)?data.sonhos:[],dream=dreams.find(d=>String(d?.id)===String(itemId));
+  if(!dream)return {reason:'dream-not-found'};
+  if(dream.status!=='precificado')return {reason:'dream-unavailable'};
+  const requests=Array.isArray(data.solicitacoesPremios)?data.solicitacoesPremios.slice():[];
+  if(requests.some(q=>String(q?.sonhoId)===String(itemId)&&q?.status==='pendente'))return {alreadyClaimed:true,operation};
+  const cost=Math.max(1,Number(dream.custo)||0);if((Number(data.moedas)||0)<cost)return {reason:'insufficient-funds'};
+  let id=now+Math.floor(random()*1000);while(requests.some(q=>String(q.id)===String(id)))id++;
+  requests.push({id,sonhoId:dream.id,texto:String(dream.texto||''),custo,tipo:'sonho',status:'pendente',data:day,dataHora:now});
+  data.solicitacoesPremios=requests;details.requestId=id;
+ }else if(operation==='solicitar_recompensa'){
+  const rewards=Array.isArray(data.recompensas)?data.recompensas:[],reward=rewards.find(r=>String(r?.id)===String(itemId));
+  if(!reward||reward.ativo===false)return {reason:'invalid-item'};
+  const requests=Array.isArray(data.solicitacoesPremios)?data.solicitacoesPremios.slice():[];
+  if(requests.some(q=>String(q?.recompensaId)===String(itemId)&&q?.status==='pendente'))return {alreadyClaimed:true,operation};
+  const cost=Math.max(0,Number(reward.custo)||0);if((Number(data.moedas)||0)<cost)return {reason:'insufficient-funds'};
+  let id=now+Math.floor(random()*1000);while(requests.some(q=>String(q.id)===String(id)))id++;
+  requests.push({id,recompensaId:reward.id,texto:String(reward.texto||''),custo,tipo:reward.tipo||'premio',minutos:Number(reward.minutos)||0,status:'pendente',data:day,dataHora:now});
+  data.solicitacoesPremios=requests;details.requestId=id;
  }else return {reason:'invalid-operation'};
  if(already)return {alreadyClaimed:true,operation};
  const achievement=awardAchievements(data);
@@ -222,14 +249,14 @@ function createEconomyRewardHandler({database,HttpsError,now=()=>Date.now(),rand
  return async(payload,context)=>{
   if(!context.auth?.uid)throw new HttpsError('unauthenticated','Faça login antes de resgatar.');
   const token=context.auth.token||{};if(token.familyRole!=='child'||!token.familyId)throw new HttpsError('permission-denied','Somente o perfil infantil vinculado pode resgatar.');
-  const {childId,operation,itemType,itemId,chestDate}=payload||{};if(typeof childId!=='string'||childId!==token.childId||!/^[A-Za-z0-9_-]{1,64}$/.test(childId))throw new HttpsError('permission-denied','Perfil não corresponde ao vínculo deste aparelho.');
-  const allowed=['surpresa','evento','bau_semanal','bau_familiar','comprar','comprar_atelie','equipar_atelie','remover_atelie','usar_minipet','guardar_minipet','comprar_gesto','desbloquear_gestos','comprar_reacao_axolote','migrar_reacoes_axolote_legadas','concluir_desafio_diario','abrir_bau_diario'];if(!allowed.includes(operation))throw new HttpsError('invalid-argument','Operação inválida.');
-  if((operation==='comprar'&&(typeof itemType!=='string'||typeof itemId!=='string'))||(['comprar_atelie','equipar_atelie','remover_atelie','usar_minipet','comprar_gesto','comprar_reacao_axolote'].includes(operation)&&(typeof itemId!=='string'||itemId.length>100))||(operation==='abrir_bau_diario'&&chestDate!==undefined&&(typeof chestDate!=='string'||chestDate.length!==10)))throw new HttpsError('invalid-argument','Item inválido.');
+  const {childId,operation,itemType,itemId,chestDate,text}=payload||{};if(typeof childId!=='string'||childId!==token.childId||!/^[A-Za-z0-9_-]{1,64}$/.test(childId))throw new HttpsError('permission-denied','Perfil não corresponde ao vínculo deste aparelho.');
+  const allowed=['surpresa','evento','bau_semanal','bau_familiar','comprar','comprar_atelie','equipar_atelie','remover_atelie','usar_minipet','guardar_minipet','comprar_gesto','desbloquear_gestos','comprar_reacao_axolote','migrar_reacoes_axolote_legadas','concluir_desafio_diario','abrir_bau_diario','criar_sonho','solicitar_sonho','solicitar_recompensa'];if(!allowed.includes(operation))throw new HttpsError('invalid-argument','Operação inválida.');
+  if((operation==='comprar'&&(typeof itemType!=='string'||typeof itemId!=='string'))||(['comprar_atelie','equipar_atelie','remover_atelie','usar_minipet','comprar_gesto','comprar_reacao_axolote','solicitar_sonho','solicitar_recompensa'].includes(operation)&&(typeof itemId!=='string'||itemId.length>100))||(operation==='criar_sonho'&&(typeof text!=='string'||text.trim().length<3||text.length>120))||(operation==='abrir_bau_diario'&&chestDate!==undefined&&(typeof chestDate!=='string'||chestDate.length!==10)))throw new HttpsError('invalid-argument','Item inválido.');
   const ref=database.ref('rotinapet/familias/'+token.familyId);let outcome=null;
-  const tx=await ref.transaction(current=>{outcome=applyOperation(current,{childId,operation,itemType,itemId,chestDate,now:now(),random});return outcome.family;},undefined,false);
+  const tx=await ref.transaction(current=>{outcome=applyOperation(current,{childId,operation,itemType,itemId,chestDate,text,now:now(),random});return outcome.family;},undefined,false);
   if(!tx.committed){
    if(outcome?.alreadyClaimed)return {status:'already-claimed',operation};
-   const map={'missing-child':['not-found','Perfil não encontrado.'],'no-event':['failed-precondition','Não há evento ativo.'],'not-eligible':['failed-precondition','Requisitos para resgate ainda não foram atendidos.'],'invalid-operation':['invalid-argument','Operação inválida.'],'invalid-item':['invalid-argument','Item não disponível na loja.'],'not-owned':['failed-precondition','Este item ainda não foi adquirido.'],'pet-not-allowed':['failed-precondition','Esta personalização não está disponível para o pet ativo.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.']};
+   const map={'missing-child':['not-found','Perfil não encontrado.'],'no-event':['failed-precondition','Não há evento ativo.'],'not-eligible':['failed-precondition','Requisitos para resgate ainda não foram atendidos.'],'invalid-operation':['invalid-argument','Operação inválida.'],'invalid-item':['invalid-argument','Item não disponível na loja.'],'not-owned':['failed-precondition','Este item ainda não foi adquirido.'],'pet-not-allowed':['failed-precondition','Esta personalização não está disponível para o pet ativo.'],'dream-not-found':['not-found','Sonho não encontrado.'],'dream-unavailable':['failed-precondition','Este sonho ainda não está disponível.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.']};
    const [code,message]=map[outcome?.reason]||['aborted','Não foi possível concluir o resgate.'];throw new HttpsError(code,message);
   }
   return {status:'rewarded',operation,coins:outcome.coins,xp:outcome.xp,day:outcome.day,...outcome.details};
