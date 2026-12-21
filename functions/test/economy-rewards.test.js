@@ -155,7 +155,7 @@ test('criação de sonho é normalizada e limita a um pedido de preço pendente'
  assert.equal(second.reason,'not-eligible');
 });
 test('solicitação de sonho verifica preço, saldo e duplicidade sem debitar antes da aprovação',()=>{
- const f=family();f.filhos.c1.dados.dados.moedas=100;
+ const f=family();f.filhos.c1.dados.dados.moedas=100;f.filhos.c1.dados.dados.conquistas.cem=true;
  f.filhos.c1.dados.dados.sonhos=[{id:9,texto:'Bicicleta',status:'precificado',custo:50}];
  const result=applyOperation(f,{childId:'c1',operation:'solicitar_sonho',itemId:'9',now:2000,random:()=>0});
  const data=result.family.filhos.c1.dados.dados;
