@@ -80,6 +80,26 @@ test('approves a recurring task marked awaiting today when it has older day reco
   assert.equal(saved.registros['2026-12-28'].status, 'aprovada');
 });
 
+test('rebuilds a missing individual child node from that child family cache and preserves balances', async () => {
+  const legacy = initial();
+  const familyState = {
+    taxaCambio: 0.01,
+    criancas: { 'child-1': { nome: 'Bernardo', emoji: '🐾' } },
+    criancasDados: { 'child-1': structuredClone(legacy.dados.dados) }
+  };
+  const h = harness(null, familyState);
+  const result = await h.approve(request, parent);
+  const root = h.read();
+  assert.equal(result.status, 'approved');
+  assert.equal(root.dados.dados.moedas, 28);
+  assert.equal(root.dados.dados.dinheiroAcumulado, 2.08);
+  assert.equal(root.dados.dados.pets.gato.nivel, 2);
+  assert.equal(root.tarefas['task-1'].registros['2026-12-10'].status, 'aprovada');
+  const second = await h.approve(request, parent);
+  assert.equal(second.status, 'already-paid');
+  assert.equal(h.read().dados.dados.moedas, 28);
+});
+
 test('recovers an awaiting task from the child data envelope and approves it once', async () => {
   const child = initial();
   delete child.tarefas['task-1'];
