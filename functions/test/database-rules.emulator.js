@@ -103,6 +103,12 @@ test('responsável pode gravar o envelope migrado e o timestamp deve ser numéri
     atualizadoEm: 3,
     migradoEm: 'timestamp-inválido'
   }));
+  await assertFails(set(dados, {
+    schemaVersion: 1,
+    dados: { moedas: 10 },
+    atualizadoEm: 4,
+    campoNaoPermitido: true
+  }));
 });
 
 test('responsável mantém acesso ao estado familiar e aos perfis individuais', async () => {
