@@ -51,10 +51,18 @@ function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanc
   // Compatibilidade segura com tarefas ainda presentes no estado legado da família.
   // Só recupera a tarefa exata solicitada; o status e o pagamento continuam validados abaixo.
   const individual = tasks[key];
+  // Compatibilidade com o envelope V1: alguns perfis ainda guardam tarefas
+  // em /filhos/{id}/dados/dados/tarefas (array), não no mapa /filhos/{id}/tarefas.
+  const envelopeData = current.dados && typeof current.dados === 'object' &&
+    current.dados.dados && typeof current.dados.dados === 'object'
+      ? current.dados.dados : {};
+  const envelopeTasks = Array.isArray(envelopeData.tarefas) ? envelopeData.tarefas : [];
+  const envelopeTask = envelopeTasks.find(item => item && String(item.id) === String(taskId)) || null;
   const legacy = fallbackTask && typeof fallbackTask === 'object' && String(fallbackTask.id) === String(taskId)
     ? fallbackTask : null;
   const source = individual && typeof individual === 'object' && String(individual.id) === String(taskId)
-    ? individual : legacy;
+    ? individual
+    : (envelopeTask || legacy);
   if (!source) return {reason:'missing-task'};
   const task = {...source};
   const records = {...(task.registros || {})};
@@ -138,7 +146,7 @@ function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanc
   };
 }
 
-function createTaskApprovalHandler({database,HttpsError,now=()=>Date.now(),random=Math.random}) {
+function createTaskApprovalHandler({database,HttpsError,now=()=>Date.now(),random=Math.random,logger=null}) {
   return async function approveTask(data, context) {
     if (!context.auth?.uid) throw new HttpsError('unauthenticated','Faça login antes de aprovar tarefas.');
     const token = context.auth.token || {};
@@ -171,8 +179,17 @@ function createTaskApprovalHandler({database,HttpsError,now=()=>Date.now(),rando
     }, undefined, false);
     if (!transaction.committed) {
       if (outcome?.alreadyPaid) return {status:'already-paid',paymentId:'tarefa:'+String(taskId)+':'+day};
-      const errors = {'missing-child':['not-found','Perfil da criança não encontrado.'],'missing-task':['not-found','Tarefa não encontrada no perfil individual.'],'not-awaiting':['failed-precondition','A tarefa não está aguardando aprovação.']};
+      const errors = {'missing-child':['not-found','Perfil da criança não encontrado.'],'missing-task':['not-found','Tarefa não encontrada no perfil individual nem no envelope legado.'],'not-awaiting':['failed-precondition','A tarefa não está aguardando aprovação.']};
       const [code,message] = errors[outcome?.reason] || ['aborted','A tarefa mudou durante a aprovação. Atualize o painel e tente novamente.'];
+      if (logger && typeof logger.error === 'function') logger.error('task-approval-rejected', {
+        reason: outcome?.reason || 'transaction-not-committed',
+        childNodeExists: Boolean(transaction.snapshot?.val()),
+        individualTaskFound: Boolean(transaction.snapshot?.val()?.tarefas?.[safeKey(taskId)]),
+        envelopeTaskFound: Array.isArray(transaction.snapshot?.val()?.dados?.dados?.tarefas) &&
+          transaction.snapshot.val().dados.dados.tarefas.some(item => item && String(item.id) === String(taskId)),
+        familyFallbackFound: Boolean(fallbackTask),
+        transactionCommitted: transaction.committed
+      });
       throw new HttpsError(code,message);
     }
     const result = {...outcome.result,childId};
