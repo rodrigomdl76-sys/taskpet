@@ -64,12 +64,21 @@
               "dados": {
                 ".read": "auth != null && auth.token.familyId === $familyId && ((auth.token.familyRole === 'parent') || (auth.token.familyRole === 'child' && auth.token.childId === $childId))",
                 ".write": "auth != null && auth.token.familyId === $familyId && auth.token.familyRole === 'parent'",
-                ".validate": " newData.hasChildren(['schemaVersion', 'dados', 'atualizadoEm']) && newData.child('schemaVersion').isNumber() && newData.child('dados').hasChildren() && newData.child('atualizadoEm').isNumber()",
-                "$other": {
-                  ".validate": false
+                ".validate": "newData.hasChildren(['schemaVersion', 'dados', 'atualizadoEm']) && newData.child('schemaVersion').isNumber() && newData.child('dados').hasChildren() && newData.child('atualizadoEm').isNumber()",
+                "schemaVersion": {
+                  ".validate": "newData.isNumber()"
+                },
+                "dados": {
+                  ".validate": "newData.hasChildren()"
+                },
+                "atualizadoEm": {
+                  ".validate": "newData.isNumber()"
                 },
                 "migradoEm": {
                   ".validate": "newData.isNumber()"
+                },
+                "$other": {
+                  ".validate": false
                 }
               }
             }
