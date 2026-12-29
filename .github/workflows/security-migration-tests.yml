@@ -3,6 +3,7 @@ name: Security migration tests
 on:
   push:
     branches:
+      - main
       - auditoria/seguranca-perfis
   pull_request:
     branches:
