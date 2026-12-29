@@ -65,6 +65,25 @@ test('a recurring task approval applies only to its own day', () => {
   assert.equal(saved.registros['2026-12-11'].pagamentoId, 'tarefa:task-1:2026-12-11');
 });
 
+test('recovers an awaiting task from the family legacy cache and approves it once', async () => {
+  const childWithoutIndividualTask = initial();
+  delete childWithoutIndividualTask.tarefas['task-1'];
+  const familyState = {
+    taxaCambio: 0.01,
+    criancasDados: { 'child-1': { tarefas: [structuredClone(task)] } }
+  };
+  const h = harness(childWithoutIndividualTask, familyState);
+  const result = await h.approve(request, parent);
+  const root = h.read();
+  assert.equal(result.status, 'approved');
+  assert.equal(root.tarefas['task-1'].registros['2026-12-10'].status, 'aprovada');
+  assert.equal(root.tarefas['task-1'].registros['2026-12-10'].pagamentoId, 'tarefa:task-1:2026-12-10');
+  assert.equal(root.dados.dados.moedas, 28);
+  const second = await h.approve(request, parent);
+  assert.equal(second.status, 'already-paid');
+  assert.equal(h.read().dados.dados.moedas, 28);
+});
+
 test('rejects child callers and unauthenticated callers', async () => {
   const h = harness(initial());
   await assert.rejects(h.approve(request, {}), e => e.code === 'unauthenticated');
