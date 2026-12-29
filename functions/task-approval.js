@@ -1,6 +1,7 @@
 'use strict';
 
 const CHILD_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const { CHILD_FIELDS } = require('./family-migration');
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ACHIEVEMENTS = [['primeira',10],['diaCheio',25],['mestreMath',30],['cem',30],['streak7',50],['nivel10',60],['pet5',80],['tarefas10',45],['acessorio',20],['objeto',35],['streak30',100]];
 const SKILLS = new Set(['organizacao','leitura','natureza']);
@@ -169,11 +170,31 @@ function createTaskApprovalHandler({database,HttpsError,now=()=>Date.now(),rando
       ? cachedTasks
       : (String(familyState.criancaAtivaId || '') === childId && Array.isArray(familyState.tarefas) ? familyState.tarefas : []);
     const fallbackTask = legacyTasks.find(item => item && String(item.id) === String(taskId)) || null;
+    const cachedChildData = familyState.criancasDados?.[childId] &&
+      typeof familyState.criancasDados[childId] === 'object'
+        ? { ...familyState.criancasDados[childId] } : null;
+    // If the individual node is missing, rebuild its transaction base only from
+    // this child's own family cache. For the active child, include top-level
+    // fields exactly as the migration routine does. Never seed from another child.
+    let seedData = cachedChildData ? { ...cachedChildData } : null;
+    if (seedData && String(familyState.criancaAtivaId || '') === childId) {
+      for (const field of CHILD_FIELDS) {
+        if (familyState[field] !== undefined) seedData[field] = familyState[field];
+      }
+    }
+    if (seedData && !Array.isArray(seedData.tarefas) && legacyTasks.length) seedData.tarefas = legacyTasks;
+    if (seedData && !seedData.perfil && familyState.criancas?.[childId]) {
+      seedData.perfil = familyState.criancas[childId];
+    }
+    const seedChild = seedData ? {
+      dados: { schemaVersion: 1, dados: seedData, atualizadoEm: timestamp, migradoEm: timestamp }
+    } : null;
     const allowanceRate = Number.isFinite(configuredRate) && configuredRate >= 0 ? configuredRate : 0.01;
     const ref = database.ref('rotinapet/familias/'+token.familyId+'/filhos/'+childId);
     let outcome = null;
     const transaction = await ref.transaction(current => {
-      const applied = applyApproval(current,{taskId,day},{timestamp,weeklyCoins,allowanceRate,fallbackTask});
+      const base = current && typeof current === 'object' ? current : seedChild;
+      const applied = applyApproval(base,{taskId,day},{timestamp,weeklyCoins,allowanceRate,fallbackTask});
       outcome = applied;
       return applied.root;
     }, undefined, false);
