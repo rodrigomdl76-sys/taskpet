@@ -100,6 +100,27 @@ test('rebuilds a missing individual child node from that child family cache and 
   assert.equal(h.read().dados.dados.moedas, 18);
 });
 
+test('prefers the awaiting envelope task over a stale pending individual copy', async () => {
+  const child = initial();
+  child.tarefas['task-1'] = {
+    ...structuredClone(task),
+    status: 'pendente',
+    atualizadoEm: 9000,
+    registros: { '2026-12-10': { status: 'pendente' } }
+  };
+  child.dados.dados.tarefas = [{
+    ...structuredClone(task),
+    atualizadoEm: 8000,
+    registros: { '2026-12-10': { status: 'aguardando_aprovacao', enviadaEm: 7000 } }
+  }];
+  const h = harness(child);
+  const result = await h.approve(request, parent);
+  assert.equal(result.status, 'approved');
+  assert.equal(result.reward, 8);
+  assert.equal(h.read().dados.dados.moedas, 18);
+  assert.equal(h.read().tarefas['task-1'].registros['2026-12-10'].status, 'aprovada');
+});
+
 test('recovers an awaiting task from the child data envelope and approves it once', async () => {
   const child = initial();
   delete child.tarefas['task-1'];
