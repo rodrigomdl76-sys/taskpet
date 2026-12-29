@@ -32,7 +32,11 @@ function statusOn(task, day) {
   // Em tarefas recorrentes, o status global é apenas legado; um dia sem registro
   // próprio começa pendente e não herda a aprovação de um dia anterior.
   if (records && typeof records === 'object' && Object.keys(records).length) {
-    return records[day]?.status || 'pendente';
+    // Um status explícito para a data sempre prevalece. Sem registro do dia,
+    // só o estado global de envio pode indicar uma aprovação ainda pendente;
+    // aprovações antigas não se propagam para dias futuros.
+    if (records[day]?.status) return records[day].status;
+    return task?.status === 'aguardando_aprovacao' ? 'aguardando_aprovacao' : 'pendente';
   }
   return task?.status || 'pendente';
 }
@@ -67,11 +71,15 @@ function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanc
   // As mesmas regras de sincronização do app: pagamento confirmado é terminal;
   // envio para aprovação não pode ser apagado por uma cópia pendente atrasada.
   // Nos demais conflitos, vence a cópia com atualização mais recente.
-  const taskStatus = item => item.registros?.[day]?.status || item.status || 'pendente';
+  const taskStatus = item => statusOn(item, day);
+  const hasDayRecord = item => Boolean(item.registros && Object.prototype.hasOwnProperty.call(item.registros, day));
   const taskPaid = item => taskStatus(item) === 'aprovada' &&
     Boolean(item.registros?.[day]?.recompensaPagaEm || item.registros?.[day]?.pagamentoId);
   const chooseTask = (current, candidate) => {
     if (taskPaid(current) !== taskPaid(candidate)) return taskPaid(current) ? current : candidate;
+    // Uma cópia com registro explícito do dia é mais confiável que uma cópia
+    // cujo status global pode pertencer a outro dia.
+    if (hasDayRecord(current) !== hasDayRecord(candidate)) return hasDayRecord(current) ? current : candidate;
     const a = taskStatus(current), b = taskStatus(candidate);
     if (a !== b) {
       if (a === 'aguardando_aprovacao' && b === 'pendente') {
