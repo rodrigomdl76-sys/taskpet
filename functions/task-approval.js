@@ -91,7 +91,7 @@ function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanc
           (Number(candidate.registros?.[day]?.enviadaEm) || 0) ? current : candidate;
       }
     }
-    return (Number(candidate.atualizadoEm) || 0) >= (Number(current.atualizadoEm) || 0)
+    return (Number(candidate.atualizadoEm) || 0) > (Number(current.atualizadoEm) || 0)
       ? candidate : current;
   };
   const source = candidates.slice(1).reduce(chooseTask, candidates[0]);
