@@ -3062,7 +3062,21 @@ async function executarAcaoAprovacaoDeCrianca(criancaId,id,acao){
     const perfil=familiaAprovacoesPaisCache?.criancasDados?.[criancaId]?.tarefas||estado.criancasDados?.[criancaId]?.tarefas||[];
     estado.criancasDados=estado.criancasDados||{};
     estado.criancasDados[criancaId]={...(estado.criancasDados[criancaId]||{}),tarefas:mergeTarefasPorVersao(perfil,tarefasRemotas)};
+    // A lista de aprovações pode vir do cache familiar mesmo quando o cadastro
+    // da criança ainda não está no estado local deste aparelho responsável.
+    // Garanta o cadastro mínimo antes da troca; sem isso trocarCriancaAtiva()
+    // retorna silenciosamente e a aprovação usa o childId antigo.
+    estado.criancas=estado.criancas||{};
+    if(!estado.criancas[criancaId]){
+      const cadastro=familiaAprovacoesPaisCache?.criancas?.[criancaId];
+      estado.criancas[criancaId]=cadastro&&typeof cadastro==='object'
+        ?{...cadastro}
+        :{nome:'Criança',emoji:'🐾'};
+    }
     trocarCriancaAtiva(criancaId);
+    if(String(estado.criancaAtivaId||'')!==criancaId){
+      throw new Error('Não foi possível selecionar o perfil correto para esta aprovação. Atualize o painel.');
+    }
   }
   if(dbFirebase&&navigator.onLine){
     try{const snap=await dbFirebase.ref(caminhoTarefasV2(criancaId)).once('value');estado.tarefas=mergeTarefasPorVersao(estado.tarefas,Object.values(snap.val()||{}))}
