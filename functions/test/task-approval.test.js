@@ -65,6 +65,21 @@ test('a recurring task approval applies only to its own day', () => {
   assert.equal(saved.registros['2026-12-11'].pagamentoId, 'tarefa:task-1:2026-12-11');
 });
 
+test('approves a recurring task marked awaiting today when it has older day records', () => {
+  const value = initial();
+  const recurring = value.tarefas['task-1'];
+  recurring.dias = ['seg', 'ter', 'qua', 'qui', 'sex'];
+  recurring.registros = { '2026-12-28': { status: 'aprovada', pagamentoId: 'tarefa:task-1:2026-12-28' } };
+  recurring.status = 'aguardando_aprovacao';
+  const result = applyApproval(value, { taskId: 'task-1', day: '2026-12-29' },
+    { timestamp: 7000, weeklyCoins: 15, allowanceRate: 0.01 });
+  assert.ok(result.root);
+  const saved = result.root.tarefas['task-1'];
+  assert.equal(saved.registros['2026-12-29'].status, 'aprovada');
+  assert.equal(saved.registros['2026-12-29'].pagamentoId, 'tarefa:task-1:2026-12-29');
+  assert.equal(saved.registros['2026-12-28'].status, 'aprovada');
+});
+
 test('recovers an awaiting task from the family legacy cache and approves it once', async () => {
   const childWithoutIndividualTask = initial();
   delete childWithoutIndividualTask.tarefas['task-1'];
