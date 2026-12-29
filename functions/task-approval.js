@@ -44,12 +44,18 @@ function addXp(data, amount) {
   while (pet.xp >= 100) { pet.xp -= 100; pet.nivel += 1; }
   data.pets[petId] = pet;
 }
-function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanceRate = 0.01}) {
+function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanceRate = 0.01, fallbackTask = null}) {
   if (!current || typeof current !== 'object') return {reason:'missing-child'};
   const tasks = current.tarefas && typeof current.tarefas === 'object' ? current.tarefas : {};
   const key = safeKey(taskId);
-  const source = tasks[key];
-  if (!source || typeof source !== 'object' || String(source.id) !== String(taskId)) return {reason:'missing-task'};
+  // Compatibilidade segura com tarefas ainda presentes no estado legado da família.
+  // Só recupera a tarefa exata solicitada; o status e o pagamento continuam validados abaixo.
+  const individual = tasks[key];
+  const legacy = fallbackTask && typeof fallbackTask === 'object' && String(fallbackTask.id) === String(taskId)
+    ? fallbackTask : null;
+  const source = individual && typeof individual === 'object' && String(individual.id) === String(taskId)
+    ? individual : legacy;
+  if (!source) return {reason:'missing-task'};
   const task = {...source};
   const records = {...(task.registros || {})};
   const record = {...(records[day] || {status:Object.keys(records).length ? 'pendente' : (task.status || 'pendente')})};
@@ -150,11 +156,16 @@ function createTaskApprovalHandler({database,HttpsError,now=()=>Date.now(),rando
     const familyStateSnap = await database.ref('rotinapet/familias/'+token.familyId+'/estado').once('value');
     const familyState = familyStateSnap.val() || {};
     const configuredRate = Number(familyState.taxaCambio);
+    const cachedTasks = familyState.criancasDados?.[childId]?.tarefas;
+    const legacyTasks = Array.isArray(cachedTasks)
+      ? cachedTasks
+      : (String(familyState.criancaAtivaId || '') === childId && Array.isArray(familyState.tarefas) ? familyState.tarefas : []);
+    const fallbackTask = legacyTasks.find(item => item && String(item.id) === String(taskId)) || null;
     const allowanceRate = Number.isFinite(configuredRate) && configuredRate >= 0 ? configuredRate : 0.01;
     const ref = database.ref('rotinapet/familias/'+token.familyId+'/filhos/'+childId);
     let outcome = null;
     const transaction = await ref.transaction(current => {
-      const applied = applyApproval(current,{taskId,day},{timestamp,weeklyCoins,allowanceRate});
+      const applied = applyApproval(current,{taskId,day},{timestamp,weeklyCoins,allowanceRate,fallbackTask});
       outcome = applied;
       return applied.root;
     }, undefined, false);
