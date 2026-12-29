@@ -61,10 +61,32 @@ function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanc
   const envelopeTask = envelopeTasks.find(item => item && String(item.id) === String(taskId)) || null;
   const legacy = fallbackTask && typeof fallbackTask === 'object' && String(fallbackTask.id) === String(taskId)
     ? fallbackTask : null;
-  const source = individual && typeof individual === 'object' && String(individual.id) === String(taskId)
-    ? individual
-    : (envelopeTask || legacy);
-  if (!source) return {reason:'missing-task'};
+  const candidates = [individual, envelopeTask, legacy]
+    .filter(item => item && typeof item === 'object' && String(item.id) === String(taskId));
+  if (!candidates.length) return {reason:'missing-task'};
+  // As mesmas regras de sincronização do app: pagamento confirmado é terminal;
+  // envio para aprovação não pode ser apagado por uma cópia pendente atrasada.
+  // Nos demais conflitos, vence a cópia com atualização mais recente.
+  const taskStatus = item => item.registros?.[day]?.status || item.status || 'pendente';
+  const taskPaid = item => taskStatus(item) === 'aprovada' &&
+    Boolean(item.registros?.[day]?.recompensaPagaEm || item.registros?.[day]?.pagamentoId);
+  const chooseTask = (current, candidate) => {
+    if (taskPaid(current) !== taskPaid(candidate)) return taskPaid(current) ? current : candidate;
+    const a = taskStatus(current), b = taskStatus(candidate);
+    if (a !== b) {
+      if (a === 'aguardando_aprovacao' && b === 'pendente') {
+        return (Number(candidate.registros?.[day]?.recusadaEm) || 0) >
+          (Number(current.registros?.[day]?.enviadaEm) || 0) ? candidate : current;
+      }
+      if (b === 'aguardando_aprovacao' && a === 'pendente') {
+        return (Number(current.registros?.[day]?.recusadaEm) || 0) >
+          (Number(candidate.registros?.[day]?.enviadaEm) || 0) ? current : candidate;
+      }
+    }
+    return (Number(candidate.atualizadoEm) || 0) >= (Number(current.atualizadoEm) || 0)
+      ? candidate : current;
+  };
+  const source = candidates.slice(1).reduce(chooseTask, candidates[0]);
   const task = {...source};
   const records = {...(task.registros || {})};
   const record = {...(records[day] || {status:task.status === 'aguardando_aprovacao' ? 'aguardando_aprovacao' : (Object.keys(records).length ? 'pendente' : (task.status || 'pendente'))})};
