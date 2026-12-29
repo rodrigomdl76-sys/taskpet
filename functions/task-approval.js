@@ -130,13 +130,14 @@ function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanc
   for (const [id, coins] of ACHIEVEMENTS) if (!data.conquistas[id] && conditions[id]) {
     data.conquistas[id] = true; achievementCoins += coins; achievementXp += 30;
   }
-  data.moedas += achievementCoins;
+  // A aprovação credita somente a recompensa definida na tarefa.
+  // Bônus de conquistas não são somados silenciosamente ao pagamento da missão.
   if (achievementXp) addXp(data, achievementXp);
 
   let weeklyReward = null;
   const streak = Number(data.streak) || 0;
   if (streakAdvanced && streak > 0 && streak % 7 === 0 && (Number(data.ultimoStreakPremiado)||0) < streak) {
-    data.moedas += weeklyCoins; addXp(data, 50); data.ultimoStreakPremiado = streak;
+    addXp(data, 50); data.ultimoStreakPremiado = streak;
     weeklyReward = {id:'bau-semanal:'+streak,tipo:'semanal',streak,moedas:weeklyCoins,xp:50,criadaEm:timestamp};
     data.avisosRecompensas = append(data.avisosRecompensas, weeklyReward, 90);
   }
