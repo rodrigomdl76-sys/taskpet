@@ -2,7 +2,7 @@
 const CHILD_ID=/^[A-Za-z0-9_-]{1,64}$/;
 function applyParentEconomy(family,{childId,action,requestId,enabled,cost,now}){
  const child=family?.filhos?.[childId],envelope=child?.dados;
- if(!envelope?.dados)return {reason:'missing-child'};
+ if(!envelope?.dados)return {reason:'missing-child',requestedChildId:childId,availableChildIds:Object.keys(family?.filhos||{}),childNodeExists:!!child,envelopeExists:!!envelope};
  const data={...envelope.dados};
  if(action==='withdraw'){
   if(data.mesadaAtiva===false)return {reason:'allowance-disabled'};
@@ -74,7 +74,9 @@ function createParentEconomyHandler({database,HttpsError,now=()=>Date.now()}){
   if(!tx.committed){
    if(outcome?.alreadyResolved)return {status:'already-resolved'};
    const map={'missing-child':['not-found','Perfil não encontrado.'],'empty-balance':['failed-precondition','Não há saldo disponível.'],'allowance-disabled':['failed-precondition','A mesada está desativada.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.'],'missing-request':['not-found','Solicitação não encontrada.'],'dream-unavailable':['failed-precondition','Este sonho não está mais disponível.'],'dream-not-found':['not-found','Sonho não encontrado.'],'dream-not-awaiting-price':['failed-precondition','Este sonho não está aguardando resposta.'],'dream-not-available':['failed-precondition','Este sonho não está disponível para remoção.'],'dream-has-pending-request':['failed-precondition','Este sonho possui um pedido pendente.'],'invalid-cost':['invalid-argument','Valor do sonho inválido.'],'invalid-action':['invalid-argument','Ação inválida.']};
-   const [code,message]=map[outcome?.reason]||['aborted','Não foi possível concluir a operação.'];throw new HttpsError(code,message);
+   const [code,message]=map[outcome?.reason]||['aborted','Não foi possível concluir a operação.'];
+    if(outcome?.reason==='missing-child')throw new HttpsError(code,`${message} ID solicitado: ${outcome.requestedChildId}. IDs disponíveis: ${(outcome.availableChildIds||[]).join(', ')||'(nenhum)'}. Nó da criança: ${outcome.childNodeExists?'existe':'não existe'}; envelope de dados: ${outcome.envelopeExists?'existe':'não existe'}.`);
+    throw new HttpsError(code,message);
   }
   return {status:'completed',action,amount:outcome.amount||0,request:outcome.request||null,dream:outcome.dream||null,enabled:outcome.enabled};
  };
