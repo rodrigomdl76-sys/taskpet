@@ -33,6 +33,14 @@ function applyParentEconomy(family,{childId,action,requestId,enabled,cost,now}){
   data.mesadaAtiva=enabled;
   return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},enabled};
  }
+ if(action==='reset_dreams'){
+  const oldDreams=Array.isArray(data.sonhos)?data.sonhos.length:0;
+  const oldRequests=Array.isArray(data.solicitacoesPremios)?data.solicitacoesPremios:[];
+  const removedRequests=oldRequests.filter(q=>(q?.sonhoId!==undefined&&q?.sonhoId!==null)||q?.tipo==='sonho').length;
+  data.sonhos=[];
+  data.solicitacoesPremios=oldRequests.filter(q=>(q?.sonhoId===undefined||q?.sonhoId===null)&&q?.tipo!=='sonho');
+  return {family:{...family,filhos:{...(family.filhos||{}),[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},reset:{dreams:oldDreams,requests:removedRequests}};
+ }
  if(action==='price_dream'||action==='reject_dream'||action==='remove_dream'){
   const dreams=Array.isArray(data.sonhos)?data.sonhos.slice():[];
   const index=dreams.findIndex(d=>String(d?.id)===String(requestId));
@@ -83,10 +91,10 @@ function createParentEconomyHandler({database,HttpsError,now=()=>Date.now()}){
   const token=context.auth.token||{};if(token.familyRole!=='parent'||!token.familyId)throw new HttpsError('permission-denied','Somente responsáveis podem realizar esta operação.');
   const {childId,action,requestId,enabled,cost}=payload||{};
   if(typeof childId!=='string'||!CHILD_ID.test(childId))throw new HttpsError('invalid-argument','Perfil inválido.');
-  if(!['approve','reject','withdraw','set_allowance','price_dream','reject_dream','remove_dream'].includes(action))throw new HttpsError('invalid-argument','Ação inválida.');
+  if(!['approve','reject','withdraw','set_allowance','price_dream','reject_dream','remove_dream','reset_dreams'].includes(action))throw new HttpsError('invalid-argument','Ação inválida.');
   if(action==='set_allowance'&&typeof enabled!=='boolean')throw new HttpsError('invalid-argument','Estado da mesada inválido.');
   if(action==='price_dream'&&(!Number.isInteger(cost)||cost<1||cost>100000))throw new HttpsError('invalid-argument','Valor do sonho inválido.');
-  if(!['withdraw','set_allowance'].includes(action)&&(requestId===undefined||requestId===null))throw new HttpsError('invalid-argument','Solicitação inválida.');
+  if(!['withdraw','set_allowance','reset_dreams'].includes(action)&&(requestId===undefined||requestId===null))throw new HttpsError('invalid-argument','Solicitação inválida.');
   const ref=database.ref('rotinapet/familias/'+token.familyId);let outcome=null;
   const tx=await ref.transaction(current=>{outcome=applyParentEconomy(current,{childId,action,requestId,enabled,cost,now:now()});return outcome.family;},undefined,false);
   if(!tx.committed){
