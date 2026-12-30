@@ -5491,20 +5491,32 @@ function sonhoTemSolicitacaoPendente(id){
   return (estado.solicitacoesPremios||[]).some(s=>String(s.sonhoId)===String(id)&&s.status==='pendente');
 }
 async function criarSonhoCrianca(){
-  if(perfilAtivo!=='crianca')return mostrarToast('Envio bloqueado. Perfil ativo: '+String(perfilAtivo));
+  const botao=document.querySelector('#input-sonho-novo')?.parentElement?.querySelector('button');
+  if(botao?.dataset.enviando==='1')return;
+  if(perfilAtivo!=='crianca'){mostrarToast('Envio bloqueado: entre no perfil da criança.');return;}
   const input=document.getElementById('input-sonho-novo'),texto=String(input?.value||'').trim().replace(/\s+/g,' ').slice(0,120);
-  if(texto.length<3)return mostrarToast('Escreva um pouco mais sobre o seu sonho.');
-  if(typeof window.executarResgateEconomia!=='function')return mostrarToast('Conecte o perfil infantil à internet para enviar o sonho.');
-  const resultado=await window.executarResgateEconomia('criar_sonho',{text:texto});
-  if(!resultado)return;
-  if(resultado.status==='already-claimed')return mostrarToast('⏳ Você já tem um sonho aguardando resposta dos seus pais.');
-  if(input)input.value='';
-  renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();
-  mostrarToast('💭 Sonho enviado! Seus pais vão escolher o valor em PetCoins.');
-  registrarLogAtividade(`Novo sonho enviado: ${texto}`);
-  enviarNotificacaoLocal('💭 Novo sonho',texto,'rotinapet-sonho');
-  enfileirarPushFamilia('💭 Novo sonho',texto,{tag:'rotinapet-sonho',onlyPerfil:'pais'});
+  if(texto.length<3){mostrarToast('Escreva pelo menos 3 caracteres para enviar seu sonho.');input?.focus();return;}
+  if(typeof window.executarResgateEconomia!=='function'){mostrarToast('O serviço de sonhos não carregou. Atualize a página e tente novamente.');return;}
+  if(!navigator.onLine||!sincronizacaoNuvemAtiva||acessoFamiliar?.role!=='child'){mostrarToast('Conecte este aparelho ao perfil infantil da família e tente novamente.');return;}
+  if(botao){botao.dataset.enviando='1';botao.disabled=true;botao.textContent='⏳ Enviando sonho...';}
+  try{
+    const resultado=await window.executarResgateEconomia('criar_sonho',{text:texto});
+    if(!resultado)return;
+    if(resultado.status==='already-claimed'){mostrarToast('⏳ Já existe um sonho aguardando o valor dos responsáveis.');return;}
+    if(input)input.value='';
+    renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();
+    mostrarToast('💭 Sonho enviado! Agora ele deve aparecer no painel dos responsáveis.');
+    registrarLogAtividade(`Novo sonho enviado: ${texto}`);
+    enviarNotificacaoLocal('💭 Novo sonho',texto,'rotinapet-sonho');
+    enfileirarPushFamilia('💭 Novo sonho',texto,{tag:'rotinapet-sonho',onlyPerfil:'pais'});
+  }catch(error){
+    console.error('[TaskPet] Falha ao enviar sonho:',error);
+    mostrarToast('Não foi possível enviar o sonho: '+String(error?.code||error?.message||'erro inesperado').slice(0,100));
+  }finally{
+    if(botao?.isConnected){delete botao.dataset.enviando;botao.disabled=false;botao.textContent='💭 Enviar meu sonho aos pais';}
+  }
 }
+window.criarSonhoCrianca=criarSonhoCrianca;
 async function solicitarRealizacaoSonho(id){
   if(perfilAtivo!=='crianca')return mostrarToast('⚠️ Entre no perfil da criança para pedir a realização do sonho.');
   const sonhos=Array.isArray(estado.sonhos)?estado.sonhos:[];
