@@ -167,6 +167,8 @@ test('rejects missing and non-pending tasks without changing any data', async ()
   await assert.rejects(h.approve({ ...request, taskId: 'missing' }, parent), e => e.code === 'not-found');
   const changed = initial(); changed.tarefas['task-1'].status = 'pendente';
   changed.tarefas['task-1'].registros['2026-12-10'].status = 'pendente';
+  changed.dados.dados.tarefas[0].status = 'pendente';
+  changed.dados.dados.tarefas[0].registros['2026-12-10'].status = 'pendente';
   const h2 = harness(changed), before2 = h2.read();
   await assert.rejects(h2.approve(request, parent), e => e.code === 'failed-precondition');
   assert.deepEqual(h2.read(), before2);
