@@ -1,15 +1,33 @@
 'use strict';
 const CHILD_ID=/^[A-Za-z0-9_-]{1,64}$/;
 function applyParentEconomy(family,{childId,action,requestId,enabled,cost,now}){
- const child=family?.filhos?.[childId],envelope=child?.dados;
- if(!envelope?.dados)return {reason:'missing-child',requestedChildId:childId,availableChildIds:Object.keys(family?.filhos||{}),childNodeExists:!!child,envelopeExists:!!envelope};
+ let child=family?.filhos?.[childId],envelope=child?.dados;
+ // Compatibilidade com famílias ainda no formato legado: recupera somente o ID
+ // solicitado, a partir do cadastro e dos dados da própria família.
+ if(!envelope?.dados){
+  const state=family?.estado;
+  const profile=state?.criancas?.[childId];
+  if(profile&&typeof profile==='object'){
+   const legacy=state?.criancasDados?.[childId]&&typeof state.criancasDados[childId]==='object'
+    ?{...state.criancasDados[childId]}:{};
+   if(state?.criancaAtivaId===childId){
+    for(const key of ['dinheiroAcumulado','totalSacado','mesadaAtiva','moedas','sonhos','solicitacoesPremios']){
+     if(state[key]!==undefined)legacy[key]=state[key];
+    }
+   }
+   legacy.perfil=profile;
+   child=child||{};
+   envelope={schemaVersion:1,dados:legacy,atualizadoEm:now};
+  }
+ }
+ if(!envelope?.dados)return {reason:'missing-child',requestedChildId:childId,availableChildIds:Object.keys(family?.filhos||{}),legacyProfileExists:!!family?.estado?.criancas?.[childId],childNodeExists:!!child,envelopeExists:!!envelope};
  const data={...envelope.dados};
  if(action==='withdraw'){
   if(data.mesadaAtiva===false)return {reason:'allowance-disabled'};
   const balance=Math.max(0,Number(data.dinheiroAcumulado)||0);
   if(balance<=0)return {reason:'empty-balance'};
   data.totalSacado=(Number(data.totalSacado)||0)+balance;data.dinheiroAcumulado=0;
-  return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},amount:balance};
+  return {family:{...family,filhos:{...(family.filhos||{}),[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},amount:balance};
  }
  if(action==='set_allowance'){
   data.mesadaAtiva=enabled;
