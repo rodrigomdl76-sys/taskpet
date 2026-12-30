@@ -5650,12 +5650,22 @@ function removerSonhoPais(id){
     renderizarPainelPais();renderizarLojaRecompensas();
   });
 }
+async function reiniciarSistemaSonhosPais(){
+  if(perfilAtivo!=='pais')return mostrarToast('Somente os responsáveis podem reiniciar os sonhos.');
+  mostrarConfirmacao('Apagar todos os sonhos antigos e somente os pedidos ligados a sonhos? As moedas, tarefas e outros prêmios serão mantidos.',async()=>{
+    const resultado=await executarEconomiaPais('reset_dreams',null);
+    if(!resultado)return;
+    renderizarPainelPais();renderizarLojaRecompensas();
+    const removidos=resultado.reset||{};
+    mostrarToast(`✅ Sistema de sonhos reiniciado. ${Number(removidos.dreams)||0} sonho(s) e ${Number(removidos.requests)||0} pedido(s) antigo(s) removido(s).`);
+  });
+}
 function renderizarSolicitacoesPremiosPais(){
   const c=document.getElementById('lista-solicitacoes-premios');if(!c)return;
   estado.sonhos=Array.isArray(estado.sonhos)?estado.sonhos:[];
   const todos=(estado.solicitacoesPremios||[]).slice().sort((a,b)=>(Number(b.dataHora)||Number(b.id)||0)-(Number(a.dataHora)||Number(a.id)||0));
   const ideias=estado.sonhos.filter(s=>s.status==='aguardando_preco').sort((a,b)=>(Number(a.criadoEm)||0)-(Number(b.criadoEm)||0));
-  c.innerHTML='';
+  c.innerHTML='<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button type="button" class="primary-btn red-btn" onclick="reiniciarSistemaSonhosPais()">🧹 Reiniciar sonhos antigos</button></div>';
   if(ideias.length){
     c.innerHTML+='<div style="font-size:9px;font-weight:900;color:#7c3aed;margin-bottom:5px">💭 Sonhos aguardando seu valor</div>';
     ideias.forEach(s=>{c.innerHTML+=`<div class="approval-row"><div class="approval-top"><span>💭 <b>${esc(s.texto)}</b></span><small>${esc(s.data||'')}</small></div><div style="display:flex;gap:5px;align-items:center;margin-top:6px"><label for="preco-sonho-${Number(s.id)}" style="font-size:8px">PetCoins</label><input class="field" id="preco-sonho-${Number(s.id)}" type="number" min="1" max="100000" step="1" value="50" style="width:85px"><button class="primary-btn green-btn" onclick="definirPrecoSonho(${Number(s.id)},document.getElementById('preco-sonho-${Number(s.id)}').value)">Definir valor</button><button class="primary-btn red-btn" onclick="recusarSonhoCrianca(${Number(s.id)})">Recusar</button></div></div>`;});
