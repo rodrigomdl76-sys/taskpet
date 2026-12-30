@@ -5462,14 +5462,19 @@ function renderizarLojaRecompensas(){
     if(botaoPedido){
       botaoPedido.style.cssText+=';position:relative;z-index:20;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent';
       let pedidoDisparado=false;
-      botaoPedido.addEventListener('pointerup',evento=>{
-        if(pedidoDisparado)return;
-        pedidoDisparado=true;
+      botaoPedido.addEventListener('click',async evento=>{
         evento.preventDefault();
         evento.stopPropagation();
-        console.info('[TaskPet] Toque recebido no pedido de sonho:',s.id);
-        solicitarRealizacaoSonho(s.id);
-        setTimeout(()=>{pedidoDisparado=false;},700);
+        if(pedidoDisparado||botaoPedido.disabled)return;
+        pedidoDisparado=true;
+        botaoPedido.disabled=true;
+        console.info('[TaskPet] Clique recebido no pedido de sonho:',s.id);
+        try{
+          await solicitarRealizacaoSonho(s.id);
+        }finally{
+          pedidoDisparado=false;
+          if(botaoPedido.isConnected)botaoPedido.disabled=false;
+        }
       });
     }
     c.appendChild(card);
