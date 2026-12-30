@@ -104,7 +104,7 @@ function createParentEconomyHandler({database,HttpsError,now=()=>Date.now()}){
     if(outcome?.reason==='missing-child')throw new HttpsError(code,`${message} Família autenticada: ${token.familyId}. Caminho consultado: rotinapet/familias/${token.familyId}. ID solicitado: ${outcome.requestedChildId}. IDs disponíveis: ${(outcome.availableChildIds||[]).join(', ')||'(nenhum)'}. Perfil legado: ${outcome.legacyProfileExists?'existe':'não existe'}. Nó da criança: ${outcome.childNodeExists?'existe':'não existe'}; envelope de dados: ${outcome.envelopeExists?'existe':'não existe'}.`);
     throw new HttpsError(code,message);
   }
-  return {status:'completed',action,amount:outcome.amount||0,request:outcome.request||null,dream:outcome.dream||null,enabled:outcome.enabled};
+  return {status:'completed',action,amount:outcome.amount||0,request:outcome.request||null,dream:outcome.dream||null,enabled:outcome.enabled,reset:outcome.reset||null};
  };
 }
 module.exports={applyParentEconomy,createParentEconomyHandler};
