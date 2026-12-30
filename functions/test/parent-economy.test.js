@@ -61,3 +61,16 @@ test('saque migra o perfil legado solicitado sem zerar outro filho',()=>{
  assert.equal(a.family.filhos.c1.dados.dados.totalSacado,55.2);
  assert.equal(a.family.filhos.c2,undefined);
 });
+
+test('reiniciar sonhos apaga somente sonhos e pedidos ligados a sonhos, preservando economia e outros prêmios',()=>{
+ const f=family();const d=f.filhos.c1.dados.dados;d.moedas=123;d.sonhos=[{id:'a',status:'aguardando_preco'},{id:'b',status:'precificado'}];d.solicitacoesPremios=[{id:1,sonhoId:'a',tipo:'sonho',status:'pendente'},{id:2,recompensaId:'r1',tipo:'premio',status:'pendente'}];
+ const result=applyParentEconomy(f,{childId:'c1',action:'reset_dreams',now:99});const next=result.family.filhos.c1.dados.dados;
+ assert.deepEqual(next.sonhos,[]);assert.deepEqual(next.solicitacoesPremios,[{id:2,recompensaId:'r1',tipo:'premio',status:'pendente'}]);assert.equal(next.moedas,123);assert.deepEqual(result.reset,{dreams:2,requests:1});
+});
+test('handler aceita reinício de sonhos sem requestId e mantém autenticação de responsável',async()=>{
+ const db={ref(){return {async transaction(fn){const next=fn(family());return {committed:!!next,snapshot:{val:()=>next}};}};}};
+ const h=createParentEconomyHandler({database:db,HttpsError,now:()=>1});
+ await assert.rejects(()=>h({childId:'c1',action:'reset_dreams'},{auth:{uid:'c',token:{familyRole:'child',familyId:'f'}}}),e=>e.code==='permission-denied');
+ const result=await h({childId:'c1',action:'reset_dreams'},{auth:{uid:'p',token:{familyRole:'parent',familyId:'f'}}});
+ assert.equal(result.status,'completed');assert.deepEqual(result.reset,{dreams:0,requests:0});
+});
