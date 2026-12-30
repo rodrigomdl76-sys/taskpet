@@ -52,3 +52,12 @@ test('responsável pode recusar ou remover sonho, mas não remove sonho com pedi
  const blocked=applyParentEconomy({filhos:{c1:{dados:{dados:{sonhos:[{id:6,status:'precificado'}],solicitacoesPremios:[{sonhoId:6,status:'pendente'}]}}}}},{childId:'c1',action:'remove_dream',requestId:6,now:32});
  assert.equal(blocked.reason,'dream-has-pending-request');
 });
+
+test('saque migra o perfil legado solicitado sem zerar outro filho',()=>{
+ const f={estado:{criancas:{c1:{nome:'Bernardo'},c2:{nome:'Outro'}},criancasDados:{c1:{dinheiroAcumulado:55.2,totalSacado:0,mesadaAtiva:true},c2:{dinheiroAcumulado:9}},criancaAtivaId:'c1',dinheiroAcumulado:55.2}};
+ const a=applyParentEconomy(f,{childId:'c1',action:'withdraw',now:40});
+ assert.equal(a.amount,55.2);
+ assert.equal(a.family.filhos.c1.dados.dados.dinheiroAcumulado,0);
+ assert.equal(a.family.filhos.c1.dados.dados.totalSacado,55.2);
+ assert.equal(a.family.filhos.c2,undefined);
+});
