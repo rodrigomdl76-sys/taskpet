@@ -5549,7 +5549,9 @@ async function executarEconomiaPais(action,requestId,extra={}){
     return resposta?.data||{status:'completed'};
   }catch(error){
     console.error('Falha na operação econômica dos responsáveis:',action,error);
-    mostrarToast('⚠️ Não foi possível confirmar a operação na nuvem. Atualize o painel e tente novamente.');
+    const codigo=String(error?.code||'').replace(/^functions\//,'');
+    const detalhe=error?.message||'Erro sem descrição retornado pelo Firebase.';
+    mostrarAviso('⚠️','Falha no pagamento',`A operação "${action}" não foi concluída. ${codigo?codigo+': ':''}${detalhe}`);
     return null;
   }
 }
