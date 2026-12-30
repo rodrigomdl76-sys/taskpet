@@ -5491,7 +5491,7 @@ function sonhoTemSolicitacaoPendente(id){
   return (estado.solicitacoesPremios||[]).some(s=>String(s.sonhoId)===String(id)&&s.status==='pendente');
 }
 async function criarSonhoCrianca(){
-  if(perfilAtivo!=='crianca')return;
+  if(perfilAtivo!=='crianca')return mostrarToast('Envio bloqueado. Perfil ativo: '+String(perfilAtivo));
   const input=document.getElementById('input-sonho-novo'),texto=String(input?.value||'').trim().replace(/\s+/g,' ').slice(0,120);
   if(texto.length<3)return mostrarToast('Escreva um pouco mais sobre o seu sonho.');
   if(typeof window.executarResgateEconomia!=='function')return mostrarToast('Conecte o perfil infantil à internet para enviar o sonho.');
