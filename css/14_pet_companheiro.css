@@ -97,3 +97,14 @@ body .xp-text { color: #172033; text-shadow: 0 1px 2px #fff; }
   .pet-companheiro[data-mini-pet="coelho"] .passarinho-flutua,
   .mini-vagalume { animation: none; }
 }
+
+/* Novos mini pets (joaninha, corujinha, dragãozinho): só respirar e piscar. */
+.minipet-respira { transform-box: fill-box; transform-origin: center bottom; animation: minipetRespira 3.2s ease-in-out infinite; }
+.minipet-olhos { transform-box: fill-box; transform-origin: center; animation: minipetPisca 4.4s ease-in-out infinite; }
+.minipet-coracao { transform-box: fill-box; transform-origin: center; animation: minipetCoracao 3.2s ease-in-out infinite; }
+@keyframes minipetRespira { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.025,1.04); } }
+@keyframes minipetPisca { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+@keyframes minipetCoracao { 0%,100% { opacity: .55; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.08); } }
+@media (prefers-reduced-motion: reduce) {
+  .minipet-respira, .minipet-olhos, .minipet-coracao { animation: none; }
+}

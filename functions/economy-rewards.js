@@ -14,7 +14,7 @@ const ACCESSORY_PRICES={chapeu:15,oculos:18,laco:15,cachecol:20,gravata:16,coroa
 const MINI_PETS={
  passarinho:{price:0},abelha:{price:25,achievement:'natureza'},drone:{price:45,achievement:'mestreMath'},
  disco:{price:60,achievement:'streak7'},balao:{price:20,achievement:'primeira'},sapo:{price:80},
- pato:{price:95},tartaruga:{price:120},vagalumes:{price:60},coelho:{price:110},hamster:{price:0}
+ pato:{price:95},tartaruga:{price:120},vagalumes:{price:60},coelho:{price:110},hamster:{price:0},joaninha:{price:30},corujinha:{price:70},dragaozinho:{price:180}
 };
 const GESTURES={pulinho:{price:45,streak:7},giro:{price:75,streak:14}};
 const AXOLOTL_REACTIONS={giro:30,carinho:25,risada:25,brilho:30,espiar:25};

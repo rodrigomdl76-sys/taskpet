@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotinapet-cache-v169';
+const CACHE_NAME = 'rotinapet-cache-v170';
 const RUNTIME_CACHE_NAME = 'rotinapet-media-v17';
 const KEEP_CACHES = new Set([CACHE_NAME, RUNTIME_CACHE_NAME]);
 const MAX_RUNTIME_ENTRIES = 100;
@@ -43,7 +43,7 @@ const ASSETS = [
   "./icon-192.png?v=cat-crown-v2",
   "./icon-512.webp?v=cat-crown-v1",
   "./icon-512-maskable.webp?v=cat-crown-v1",
-  "./css/14_pet_companheiro.css?v=6",
+  "./css/14_pet_companheiro.css?v=minipets-novos-v1",
   "./css/01_base.css?v=pets-loja-v1",
   "./js/01_menu.js?v=back-3",
   "./css/02_menu.css",
@@ -64,7 +64,7 @@ const ASSETS = [
 
   "./js/08_meu_pet.js?v=pets-loja-v1",
   "./js/09_gato_laranja.js?v=pets-loja-v1",
-  "./js/10_pet_companheiro.js?v=7",
+  "./js/10_pet_companheiro.js?v=minipets-novos-v1",
   "./css/17_pet_no_chao.css?v=pets-loja-v1",
   "./css/18_topo_limpo.css?v=seletor-pet-v1",
   "./css/19_plataforma_pet.css?v=1",
