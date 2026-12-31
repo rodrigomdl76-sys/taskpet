@@ -33,6 +33,16 @@ function applyParentEconomy(family,{childId,action,requestId,enabled,cost,now}){
   data.mesadaAtiva=enabled;
   return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},enabled};
  }
+ if(action==='create_dream'){
+  const normalized=typeof text==='string'?text.trim().replace(/\\s+/g,' ').slice(0,120):'';
+  if(normalized.length<3)return {reason:'invalid-dream'};
+  const dreams=Array.isArray(data.sonhos)?data.sonhos.slice():[];
+  if(dreams.some(d=>d?.status==='aguardando_preco'))return {reason:'dream-pending'};
+  let id=now;while(dreams.some(d=>String(d.id)===String(id)))id++;
+  const dream={id,texto:normalized,status:'aguardando_preco',criadoEm:now,data:new Date(now).toISOString().slice(0,10)};
+  dreams.push(dream);data.sonhos=dreams;
+  return {family:{...family,filhos:{...(family.filhos||{}),[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},dream};
+ }
  if(action==='reset_dreams'){
   const oldDreams=Array.isArray(data.sonhos)?data.sonhos.length:0;
   const oldRequests=Array.isArray(data.solicitacoesPremios)?data.solicitacoesPremios:[];
@@ -89,17 +99,18 @@ function createParentEconomyHandler({database,HttpsError,now=()=>Date.now()}){
  return async(payload,context)=>{
   if(!context.auth?.uid)throw new HttpsError('unauthenticated','Faça login antes de continuar.');
   const token=context.auth.token||{};if(token.familyRole!=='parent'||!token.familyId)throw new HttpsError('permission-denied','Somente responsáveis podem realizar esta operação.');
-  const {childId,action,requestId,enabled,cost}=payload||{};
+  const {childId,action,requestId,enabled,cost,text}=payload||{};
   if(typeof childId!=='string'||!CHILD_ID.test(childId))throw new HttpsError('invalid-argument','Perfil inválido.');
-  if(!['approve','reject','withdraw','set_allowance','price_dream','reject_dream','remove_dream','reset_dreams'].includes(action))throw new HttpsError('invalid-argument','Ação inválida.');
+  if(!['approve','reject','withdraw','set_allowance','price_dream','reject_dream','remove_dream','reset_dreams','create_dream'].includes(action))throw new HttpsError('invalid-argument','Ação inválida.');
+  if(action==='create_dream'&&(typeof text!=='string'||text.trim().length<3||text.trim().length>120))throw new HttpsError('invalid-argument','Sonho inválido.');
   if(action==='set_allowance'&&typeof enabled!=='boolean')throw new HttpsError('invalid-argument','Estado da mesada inválido.');
   if(action==='price_dream'&&(!Number.isInteger(cost)||cost<1||cost>100000))throw new HttpsError('invalid-argument','Valor do sonho inválido.');
   if(!['withdraw','set_allowance','reset_dreams'].includes(action)&&(requestId===undefined||requestId===null))throw new HttpsError('invalid-argument','Solicitação inválida.');
   const ref=database.ref('rotinapet/familias/'+token.familyId);let outcome=null;
-  const tx=await ref.transaction(current=>{outcome=applyParentEconomy(current,{childId,action,requestId,enabled,cost,now:now()});return outcome.family;},undefined,false);
+  const tx=await ref.transaction(current=>{outcome=applyParentEconomy(current,{childId,action,requestId,enabled,cost,text,now:now()});return outcome.family;},undefined,false);
   if(!tx.committed){
    if(outcome?.alreadyResolved)return {status:'already-resolved'};
-   const map={'missing-child':['not-found','Perfil não encontrado.'],'empty-balance':['failed-precondition','Não há saldo disponível.'],'allowance-disabled':['failed-precondition','A mesada está desativada.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.'],'missing-request':['not-found','Solicitação não encontrada.'],'dream-unavailable':['failed-precondition','Este sonho não está mais disponível.'],'dream-not-found':['not-found','Sonho não encontrado.'],'dream-not-awaiting-price':['failed-precondition','Este sonho não está aguardando resposta.'],'dream-not-available':['failed-precondition','Este sonho não está disponível para remoção.'],'dream-has-pending-request':['failed-precondition','Este sonho possui um pedido pendente.'],'invalid-cost':['invalid-argument','Valor do sonho inválido.'],'invalid-action':['invalid-argument','Ação inválida.']};
+   const map={'missing-child':['not-found','Perfil não encontrado.'],'empty-balance':['failed-precondition','Não há saldo disponível.'],'allowance-disabled':['failed-precondition','A mesada está desativada.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.'],'missing-request':['not-found','Solicitação não encontrada.'],'dream-unavailable':['failed-precondition','Este sonho não está mais disponível.'],'dream-not-found':['not-found','Sonho não encontrado.'],'dream-not-awaiting-price':['failed-precondition','Este sonho não está aguardando resposta.'],'dream-not-available':['failed-precondition','Este sonho não está disponível para remoção.'],'dream-has-pending-request':['failed-precondition','Este sonho possui um pedido pendente.'],'invalid-cost':['invalid-argument','Valor do sonho inválido.'],'invalid-dream':['invalid-argument','Sonho inválido.'],'dream-pending':['failed-precondition','Já existe um sonho aguardando valor.'],'invalid-action':['invalid-argument','Ação inválida.']};
    const [code,message]=map[outcome?.reason]||['aborted','Não foi possível concluir a operação.'];
     if(outcome?.reason==='missing-child')throw new HttpsError(code,`${message} Família autenticada: ${token.familyId}. Caminho consultado: rotinapet/familias/${token.familyId}. ID solicitado: ${outcome.requestedChildId}. IDs disponíveis: ${(outcome.availableChildIds||[]).join(', ')||'(nenhum)'}. Perfil legado: ${outcome.legacyProfileExists?'existe':'não existe'}. Nó da criança: ${outcome.childNodeExists?'existe':'não existe'}; envelope de dados: ${outcome.envelopeExists?'existe':'não existe'}.`);
     throw new HttpsError(code,message);
