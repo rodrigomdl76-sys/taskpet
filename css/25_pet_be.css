@@ -1,0 +1,6 @@
+/* Be é alto/vertical: ocupa a altura do palco, ancorado no chão, sem distorcer. */
+#pet-principal.be-ativo{position:relative;overflow:visible}
+#pet-principal.be-ativo #pet-svg-container,
+#pet-principal.be-ativo .gato-laranja-img,
+#pet-principal.be-ativo .axolote-img{display:none!important}
+#pet-principal .be-img{position:absolute;left:50%;bottom:0;height:122%;width:auto;max-width:none;transform:translateX(-50%);object-fit:contain;object-position:center bottom;pointer-events:none;z-index:4}

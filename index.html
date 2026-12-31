@@ -70,6 +70,7 @@
 <link rel="stylesheet" href="css/21_home_v2.css?v=seletor-pet-v1">
 <link rel="stylesheet" href="css/23_axolote.css?v=1">
 <link rel="stylesheet" href="css/24_atelie_pet.css?v=visuais-animados-v1">
+<link rel="stylesheet" href="css/25_pet_be.css?v=pet-be-v1">
 </head>
 <body class="cenario-ceu"><div id="rp-startup-screen" role="status" aria-live="polite"><div class="rp-startup-card"><div class="rp-startup-mascot" aria-hidden="true">🐾</div><div class="rp-startup-spinner" aria-hidden="true"></div><strong class="rp-startup-title">Preparando seu cantinho…</strong><span class="rp-startup-caption">Carregando o pet, os cenários e suas aventuras.</span></div></div>
 <!-- Tela Login por E-mail -->
@@ -139,6 +140,7 @@
   <div class="pet-selector">
     <button class="pet-unico-btn" id="btn-pet-atual" onclick="alternarListaPets(event)">🐱</button>
     <div class="lista-pet-dropdown" id="lista-pets">
+      <button type="button" class="opcao-pet" data-pet="be" onclick="escolherPet('be')" title="Be" aria-label="Selecionar Be">🧒</button>
       <button type="button" class="opcao-pet" data-pet="gato" onclick="escolherPet('gato')" title="Gato" aria-label="Selecionar gato">🐱</button>
       <button type="button" class="opcao-pet" data-pet="axolote" onclick="escolherPet('axolote')" title="Escolher Axolote" aria-label="Selecionar axolote">🦎</button>
     </div>
@@ -734,7 +736,7 @@
 <script src="https://www.gstatic.com/firebasejs/12.18.0/firebase-storage-compat.js" defer></script>
 <script src="js/01_menu.js?v=back-3" defer></script>
 <script src="third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1" defer></script>
-<script src="js/02_principal.js?v=pets-loja-v1" defer></script>
+<script src="js/02_principal.js?v=pet-be-v1" defer></script>
 <script src="js/03_extras_01.js" defer></script>
 <script src="js/04_engajamento.js?v=mesada-tarefas-v1" defer></script>
 <script src="js/05_interface.js" defer></script>
@@ -746,6 +748,7 @@
 <script src="js/16_axolote.js?v=pets-loja-v1" defer></script>
 <script src="js/17_atelie_pet.js?v=fantasias-por-fase-v4" defer></script>
 <script src="js/18_minijogos_extras.js?v=minijogos-3-novos-v1" defer></script>
+<script src="js/19_pet_be.js?v=pet-be-v1" defer></script>
 <script>
 (() => {
   let finalizando = false;

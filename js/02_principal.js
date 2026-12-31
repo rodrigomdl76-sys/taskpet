@@ -4,7 +4,7 @@ let camadaFundoAtiva='a';
 let ultimoFundoParticulas=null;
 let idTarefaRecemAprovada=null;
 const CAMPOS_CRIANCA=['tarefasExcluidas','personalizacao','metasPersonalizadas','gestosDesbloqueados','axoloteReacoes','axoloteReacoesCompradas','palcoAtual','palcosComprados','decoracaoItens','extraDiaRemovida','avisosMissao','miniPetsComprados','miniPetAtivo','bauDatasResgatadas','historicoRecompensas','avisosRecompensas','acessorios','conquistas','habilidades','desafiosMathAcertos','dinheiroAcumulado','mesadaAtiva','fundoAtual','fundosComprados','temaInterfaceAtual','historicoConclusoes','idadeCrianca','dificuldadeJogos','nomePet','lembreteEnviadoData','metaMoedas','moedas','onboardingVistoCrianca','pausaAte','petAtual','petsComprados','pets','recompensas','sonhos','registroDiario','solicitacoesPremios','streak','surpresaResgatadaData','tarefas','tarefasHojeCount','timerFim','totalSacado','ultimoDiaAcesso','ultimoDiaConcluido','ultimoStreakPremiado','vozSalva','ultimoAcaoPet','ultimoDecay','desafioDiarioData','desafioDiarioFeitoData','bauDiarioAbertoData','escudosOfensiva','eventoSemanalData','missaoFamilia','mensagensPais','historicoEngajamento'];
-const CORES_CONFETE_PET={gato:['#a78bfa','#1e293b','#f8fafc'],cachorra:['#f4a261','#e76f51','#fff7ed'],cabra:['#f5e6d3','#a0522d','#fefce8'],frango:['#fff9c4','#ff6b6b','#ffcc00'],unicornio:['#f9a8d4','#a78bfa','#67e8f9'],dinossauro:['#84cc16','#166534','#f59e0b'],capivara:['#c08457','#92400e','#fde68a'],axolote:['#f5a7c7','#7dd3d7','#e8faff']};
+const CORES_CONFETE_PET={gato:['#a78bfa','#1e293b','#f8fafc'],cachorra:['#f4a261','#e76f51','#fff7ed'],cabra:['#f5e6d3','#a0522d','#fefce8'],frango:['#fff9c4','#ff6b6b','#ffcc00'],unicornio:['#f9a8d4','#a78bfa','#67e8f9'],dinossauro:['#84cc16','#166534','#f59e0b'],capivara:['#c08457','#92400e','#fde68a'],axolote:['#f5a7c7','#7dd3d7','#e8faff'],be:['#38bdf8','#1e293b','#fde68a']};
 const EMBLEMAS_HABILIDADES=[
   {id:'organizacao',emoji:'🧺',nome:'Mestre da Organização',descricao:'Cuidar dos próprios espaços e pertences.'},
   {id:'leitura',emoji:'📚',nome:'Leitor Curioso',descricao:'Explorar histórias, ideias e perguntas.'},
@@ -407,6 +407,7 @@ function somTransicaoMagicaPet(){
   }catch(_){}
 }
 const PETS={
+ be:{id:'be',nome:'Be',nomeLoja:'Be',emoji:'🧒',preco:0,som:'',formaFinal:'Pet inicial',desc:'Seu primeiro companheiro, grátis'},
  gato:{id:'gato',nome:'Pipoca',nomeLoja:'Gato',emoji:'🐱',preco:100,som:'',formaFinal:'Gato Real',desc:'Capa e coroa, sempre na forma final'},
  axolote:{id:'axolote',nome:'Axolote',nomeLoja:'Axolote',emoji:'🦎',preco:150,som:'',formaFinal:'Axolote Radiante',desc:'Uma forma final cheia de energia'}
 };
@@ -419,7 +420,7 @@ function ajustarCor(hex,amt){
   return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
 }
 function petSVG(tipo,fase){
-if(tipo==='axolote')return '';
+if(tipo==='axolote'||tipo==='be')return '';
 const colors={gato:'#33333d',cachorra:'#F4A261',cabra:'#F5E6D3',frango:'#FFF9C4',unicornio:'#f8d7ff',dinossauro:'#79c267',capivara:'#b98258'};
 const c=colors[tipo],dark=tipo==='gato'?'#111827':tipo==='cachorra'?'#2D1B10':tipo==='cabra'?'#8B5A2B':'#552200';
 const acento={gato:c,cachorra:'#E76F51',cabra:'#8B5A2B',frango:'#ff3344'}[tipo];
@@ -933,11 +934,11 @@ const ontemLocal=()=>{const d=new Date();d.setDate(d.getDate()-1);return `${d.ge
 // Tudo que NÃO está nessa lista é compartilhado pela família inteira (PIN, e-mails, taxa de câmbio).
 function valoresPadraoCrianca(){
   return {
-    tarefasExcluidas:[],gestosDesbloqueados:[],decoracaoItens:[],extraDiaRemovida:null,miniPetsComprados:['passarinho'],miniPetAtivo:'passarinho',petAtual:'gato',petsComprados:[],moedas:15,dinheiroAcumulado:0,mesadaAtiva:true,idadeCrianca:7,dificuldadeJogos:'auto',nomePet:'Pipoca',
+    tarefasExcluidas:[],gestosDesbloqueados:[],decoracaoItens:[],extraDiaRemovida:null,miniPetsComprados:['passarinho'],miniPetAtivo:'passarinho',petAtual:'be',petsComprados:['be'],moedas:15,dinheiroAcumulado:0,mesadaAtiva:true,idadeCrianca:7,dificuldadeJogos:'auto',nomePet:'Pipoca',
     palcoAtual:'cristal',palcosComprados:['cristal'],fundoAtual:'ceu',fundosComprados:['ceu'],temaInterfaceAtual:'classico',metaMoedas:50,totalSacado:0,
     ultimoDiaAcesso:hojeLocal(),ultimoDiaConcluido:null,streak:0,ultimoStreakPremiado:0,
     tarefasHojeCount:0,desafiosMathAcertos:0,timerFim:null,vozSalva:null,
-    pets:{gato:{nivel:1,xp:0,felicidade:100,saude:100},axolote:{nivel:1,xp:0,felicidade:100,saude:100}},
+    pets:{be:{nivel:1,xp:0,felicidade:100,saude:100},gato:{nivel:1,xp:0,felicidade:100,saude:100},axolote:{nivel:1,xp:0,felicidade:100,saude:100}},
     tarefas:[{id:1,texto:'Escovar os dentes',recompensa:5,xp:20,tipo:'obrigatoria',status:'pendente',foto:null,dias:[]},{id:2,texto:'Arrumar a cama',recompensa:5,xp:20,tipo:'obrigatoria',status:'pendente',foto:null,dias:[]}],
     recompensas:[],sonhos:[],personalizacao:{adquiridos:[],equipados:{}},
     solicitacoesPremios:[],conquistas:{},habilidades:{},acessorios:{comprados:[],ativo:null},pausaAte:null,
@@ -951,9 +952,14 @@ function capturarDadosCrianca(){
   return JSON.parse(JSON.stringify(s));
 }
 function migrarPetsComprados(dados){
-  if(Array.isArray(dados?.petsComprados))return dados.petsComprados.filter(id=>PETS[id]);
+  // Be é o pet inicial grátis: entra para todos, sem trocar o petAtual de ninguém.
+  if(Array.isArray(dados?.petsComprados)){
+    const comprados=dados.petsComprados.filter(id=>PETS[id]);
+    if(!comprados.includes('be'))comprados.unshift('be');
+    return comprados;
+  }
   // Estado antigo (sem petsComprados): quem já tinha pet mantém de graça.
-  const comprados=['gato'];
+  const comprados=['be','gato'];
   const nivelMax=Math.max(1,...Object.values(dados?.pets||{}).map(pet=>Number(pet?.nivel)||1));
   if(dados?.petAtual==='axolote'||nivelMax>=10)comprados.push('axolote');
   return comprados;
@@ -1072,11 +1078,11 @@ function salvarPerfilCrianca(){
 }
 let estado={
   criancaAtivaId:'c1',criancas:{c1:{nome:'Minha Criança',emoji:'🐾'}},criancasDados:{},
-  gestosDesbloqueados:[],decoracaoItens:[],extraDiaRemovida:null,miniPetsComprados:['passarinho'],miniPetAtivo:'passarinho',petAtual:'gato',petsComprados:[],moedas:15,taxaCambio:.01,pinHash:null,dinheiroAcumulado:0,mesadaAtiva:true,idadeCrianca:7,dificuldadeJogos:'auto',nomePet:'Pipoca',
+  gestosDesbloqueados:[],decoracaoItens:[],extraDiaRemovida:null,miniPetsComprados:['passarinho'],miniPetAtivo:'passarinho',petAtual:'be',petsComprados:['be'],moedas:15,taxaCambio:.01,pinHash:null,dinheiroAcumulado:0,mesadaAtiva:true,idadeCrianca:7,dificuldadeJogos:'auto',nomePet:'Pipoca',
   palcoAtual:'cristal',palcosComprados:['cristal'],fundoAtual:'ceu',fundosComprados:['ceu'],temaInterfaceAtual:'classico',metaMoedas:50,totalSacado:0,
   ultimoDiaAcesso:hojeLocal(),ultimoDiaConcluido:null,streak:0,ultimoStreakPremiado:0,
   tarefasHojeCount:0,desafiosMathAcertos:0,timerFim:null,vozSalva:null,
-  pets:{gato:{nivel:1,xp:0,felicidade:100,saude:100},axolote:{nivel:1,xp:0,felicidade:100,saude:100}},
+  pets:{be:{nivel:1,xp:0,felicidade:100,saude:100},gato:{nivel:1,xp:0,felicidade:100,saude:100},axolote:{nivel:1,xp:0,felicidade:100,saude:100}},
   tarefas:[{id:1,texto:'Escovar os dentes',recompensa:5,xp:20,tipo:'obrigatoria',status:'pendente',foto:null,dias:[]},{id:2,texto:'Arrumar a cama',recompensa:5,xp:20,tipo:'obrigatoria',status:'pendente',foto:null,dias:[]}],
   recompensas:[
     {id:1,texto:'15 min de tela',descricao:'Tempo de tela liberado pelos pais.',custo:10,tipo:'timer',minutos:15,icone:'📱',ativo:true},
@@ -4806,7 +4812,7 @@ function renderizarColecao(){
         <span class="colecao-badge">${liberado?(ativo?'✓':'⭐'):'🔒'}</span>
         <div class="colecao-emoji">${pet.emoji}</div>
         <div class="colecao-nome">${esc(pet.nome)}</div>
-        <div class="colecao-sub">${liberado?`Nv. ${dados.nivel} · ${esc(pet.formaFinal)}`:`Na loja por ${pet.preco} PetCoins`}</div>
+        <div class="colecao-sub">${liberado?`Nv. ${dados.nivel} · ${esc(pet.formaFinal)}`:`${pet.preco===0?'Grátis na loja':`Na loja por ${pet.preco} PetCoins`}`}</div>
         ${liberado?`<div class="colecao-progress"><div style="width:${Math.min(100,dados.xp)}%"></div></div>`:''}
       `;
       if(liberado){
@@ -5210,12 +5216,15 @@ function renderizarGridPetsLoja(){
     botao.type='button';
     botao.className='palco-card'+(ativo?' ativo':'');
     botao.setAttribute('aria-pressed',String(ativo));
-    botao.innerHTML=`<span class="palco-icone" style="font-size:38px">${pet.emoji}</span><b>${esc(pet.nomeLoja)}</b><small>${esc(pet.formaFinal)} · ${esc(pet.desc)}</small><strong>${ativo?'✓ Em uso':comprado?'Usar':pet.preco+' 🪙 PetCoins'}</strong>`;
+    botao.innerHTML=`<span class="palco-icone" style="font-size:38px">${pet.emoji}</span><b>${esc(pet.nomeLoja)}</b><small>${esc(pet.formaFinal)} · ${esc(pet.desc)}</small><strong>${ativo?'✓ Em uso':comprado?'Usar':pet.preco===0?'Grátis':pet.preco+' 🪙 PetCoins'}</strong>`;
     botao.onclick=()=>selecionarOuComprarPet(pet);
     grid.appendChild(botao);
   });
 }
 async function selecionarOuComprarPet(pet){
+  if(pet.preco===0&&!(estado.petsComprados||[]).includes(pet.id)){
+    estado.petsComprados=[...(estado.petsComprados||[]),pet.id];salvar();
+  }
   if((estado.petsComprados||[]).includes(pet.id)){
     escolherPet(pet.id);renderizarGridPetsLoja();
     return mostrarToast(`${pet.emoji} ${pet.nomeLoja} está pronto para a aventura!`);
