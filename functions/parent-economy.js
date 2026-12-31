@@ -1,6 +1,6 @@
 'use strict';
 const CHILD_ID=/^[A-Za-z0-9_-]{1,64}$/;
-function applyParentEconomy(family,{childId,action,requestId,enabled,cost,now}){
+function applyParentEconomy(family,{childId,action,requestId,enabled,cost,text,now}){
  let child=family?.filhos?.[childId],envelope=child?.dados;
  // Compatibilidade com famílias ainda no formato legado: recupera somente o ID
  // solicitado, a partir do cadastro e dos dados da própria família.
