@@ -5456,12 +5456,7 @@ function renderizarLojaRecompensas(){
   const botaoEnviarSonho=c.querySelector('#btn-enviar-sonho');
   if(botaoEnviarSonho){
     botaoEnviarSonho.style.cssText+=';position:relative;z-index:30;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent';
-    botaoEnviarSonho.addEventListener('click',evento=>{
-      evento.preventDefault();
-      evento.stopPropagation();
-      console.info('[TaskPet] Clique recebido em Enviar meu sonho aos pais');
-      criarSonhoCrianca();
-    });
+    botaoEnviarSonho.setAttribute('aria-label','Enviar meu sonho aos pais');
   }
   sonhosAtivos.forEach(s=>{
     const custo=Math.max(1,Number(s.custo)||0),pode=moedas>=custo,pendente=sonhoTemSolicitacaoPendente(s.id);
@@ -6150,6 +6145,22 @@ window.addEventListener('DOMContentLoaded',()=>{
     tocarClique();
   };
   document.addEventListener('pointerdown',tocarNoBotao,true);
+  // Delegação em captura: continua funcionando mesmo quando a lista da loja é recriada.
+  document.addEventListener('click',evento=>{
+    const botao=evento.target?.closest?.('#btn-enviar-sonho');
+    if(!botao)return;
+    evento.preventDefault();
+    evento.stopImmediatePropagation();
+    console.info('[TaskPet] Clique capturado globalmente em Enviar meu sonho');
+    botao.disabled=true;
+    botao.textContent='⏳ Toque recebido...';
+    Promise.resolve(criarSonhoCrianca()).finally(()=>{
+      if(botao.isConnected){
+        botao.disabled=false;
+        botao.textContent='💭 Enviar meu sonho aos pais';
+      }
+    });
+  },true);
   document.addEventListener('pointerdown',()=>{musicaAmbienteLiberada=true;iniciarMusicaAmbiente()},{once:true});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pausarMusicaAmbiente();else if(estado.musicaAmbienteAtiva!==false&&musicaAmbienteLiberada)iniciarMusicaAmbiente()});
   document.addEventListener('click',evento=>{if(evento.detail===0||!window.PointerEvent)tocarNoBotao(evento)},true);
