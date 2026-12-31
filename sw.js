@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotinapet-cache-v163';
+const CACHE_NAME = 'rotinapet-cache-v164';
 const RUNTIME_CACHE_NAME = 'rotinapet-media-v17';
 const KEEP_CACHES = new Set([CACHE_NAME, RUNTIME_CACHE_NAME]);
 const MAX_RUNTIME_ENTRIES = 100;
@@ -9,6 +9,7 @@ const ASSETS = [
   "./assets/minipets/hamster-carinhoso-thumb.webp?v=hamster-v1",
   "./assets/fundos/castelo_halloween.webp?v=castelo-halloween-v1",
   "./assets/fundos/natal_magico.webp?v=natal-magico-v1",
+  "./assets/fundos/ano_novo_feliz.jpg?v=20261231",
   "./animacoes/fase2/01_parado-v11.webp?v=gato-fase2-respiracao-v12",
   "./animacoes/fase2/02_carinho-v10.webp?v=gato-fase2-respiracao-v12",
   "./animacoes/fase2/03_dormir-v10.webp?v=gato-fase2-respiracao-v12",
