@@ -39,7 +39,7 @@ function applyParentEconomy(family,{childId,action,requestId,enabled,cost,now}){
   const dreams=Array.isArray(data.sonhos)?data.sonhos.slice():[];
   if(dreams.some(d=>d?.status==='aguardando_preco'))return {reason:'dream-pending'};
   let id=now;while(dreams.some(d=>String(d.id)===String(id)))id++;
-  const dream={id,texto:normalized,status:'aguardando_preco',criadoEm:now,data:new Date(now).toISOString().slice(0,10)};
+  const dream={id,texto:normalized,status:'aguardando_preco',criadoEm:now,data:brazilDay(new Date(now))};
   dreams.push(dream);data.sonhos=dreams;
   return {family:{...family,filhos:{...(family.filhos||{}),[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},dream};
  }
