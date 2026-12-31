@@ -5447,12 +5447,22 @@ function renderizarLojaRecompensas(){
     <div class="section-card" style="margin:8px 0">
       <label for="input-sonho-novo" style="display:block;font-size:9px;font-weight:900;margin-bottom:5px">O que você gostaria muito?</label>
       <textarea class="field" id="input-sonho-novo" maxlength="120" rows="2" placeholder="Ex.: passear no zoológico ou ganhar um brinquedo"></textarea>
-      <button class="primary-btn pink-btn" style="width:100%;margin-top:6px" onclick="criarSonhoCrianca()">💭 Enviar meu sonho aos pais</button>
+      <button type="button" id="btn-enviar-sonho" class="primary-btn pink-btn" style="width:100%;margin-top:6px">💭 Enviar meu sonho aos pais</button>
     </div>
     ${sonhosPendentes.length?`<div class="rp-empty" style="margin:7px 0">⏳ Seus pais ainda vão escolher quantas PetCoins seu sonho vai custar.</div>`:''}
     ${sonhosRecusados.length?`<div class="rp-empty" style="margin:7px 0">💬 Seus pais responderam sobre “${esc(sonhosRecusados[0].texto)}”. Converse com eles para pensar em outro sonho.</div>`:''}
     ${sonhosAtivos.length?`<div class="rp-shop-section-title">🌟 Meus sonhos</div>`:''}
   `;
+  const botaoEnviarSonho=c.querySelector('#btn-enviar-sonho');
+  if(botaoEnviarSonho){
+    botaoEnviarSonho.style.cssText+=';position:relative;z-index:30;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent';
+    botaoEnviarSonho.addEventListener('click',evento=>{
+      evento.preventDefault();
+      evento.stopPropagation();
+      console.info('[TaskPet] Clique recebido em Enviar meu sonho aos pais');
+      criarSonhoCrianca();
+    });
+  }
   sonhosAtivos.forEach(s=>{
     const custo=Math.max(1,Number(s.custo)||0),pode=moedas>=custo,pendente=sonhoTemSolicitacaoPendente(s.id);
     const pct=Math.min(100,Math.round((moedas/custo)*100)),faltam=Math.max(0,custo-moedas);
@@ -5491,6 +5501,7 @@ function sonhoTemSolicitacaoPendente(id){
   return (estado.solicitacoesPremios||[]).some(s=>String(s.sonhoId)===String(id)&&s.status==='pendente');
 }
 async function criarSonhoCrianca(){
+  console.info('[TaskPet] iniciar envio de sonho');
   const botao=document.querySelector('#input-sonho-novo')?.parentElement?.querySelector('button');
   if(botao?.dataset.enviando==='1')return;
   if(perfilAtivo!=='crianca'){mostrarToast('Envio bloqueado: entre no perfil da criança.');return;}
