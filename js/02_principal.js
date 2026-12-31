@@ -5503,10 +5503,16 @@ async function criarSonhoCrianca(){
   const input=document.getElementById('input-sonho-novo'),texto=String(input?.value||'').trim().replace(/\s+/g,' ').slice(0,120);
   if(texto.length<3){mostrarToast('Escreva pelo menos 3 caracteres para enviar seu sonho.');input?.focus();return;}
   if(typeof window.executarResgateEconomia!=='function'){mostrarToast('O serviço de sonhos não carregou. Atualize a página e tente novamente.');return;}
-  if(!navigator.onLine||!sincronizacaoNuvemAtiva||acessoFamiliar?.role!=='child'){mostrarToast('Conecte este aparelho ao perfil infantil da família e tente novamente.');return;}
+  if(!navigator.onLine||!sincronizacaoNuvemAtiva||!acessoFamiliar){mostrarToast('Conecte este aparelho à família e tente novamente.');return;}
   if(botao){botao.dataset.enviando='1';botao.disabled=true;botao.textContent='⏳ Enviando sonho...';}
   try{
-    const resultado=await window.executarResgateEconomia('criar_sonho',{text:texto});
+    // No aparelho do responsável, a criação é autenticada pela callable de pais
+    // e vinculada ao filho atualmente selecionado; nunca converte o token em child.
+    const resultado=acessoFamiliar.role==='parent'
+      ?await executarEconomiaPais('create_dream',null,{text:texto})
+      :acessoFamiliar.role==='child'
+        ?await window.executarResgateEconomia('criar_sonho',{text:texto})
+        :null;
     if(!resultado)return;
     if(resultado.status==='already-claimed'){mostrarToast('⏳ Já existe um sonho aguardando o valor dos responsáveis.');return;}
     if(input)input.value='';
