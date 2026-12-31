@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotinapet-cache-v166';
+const CACHE_NAME = 'rotinapet-cache-v167';
 const RUNTIME_CACHE_NAME = 'rotinapet-media-v17';
 const KEEP_CACHES = new Set([CACHE_NAME, RUNTIME_CACHE_NAME]);
 const MAX_RUNTIME_ENTRIES = 100;
@@ -10,7 +10,8 @@ const ASSETS = [
   "./assets/fundos/castelo_halloween.webp?v=castelo-halloween-v1",
   "./assets/fundos/natal_magico.webp?v=natal-magico-v1",
   "./assets/fundos/ano_novo_feliz.jpg?v=20261231",
-  "./animacoes/fase2/01_parado-v11.webp?v=gato-fase2-respiracao-v12",
+  "./animacoes/fase3/01_parado.webp?v=pets-loja-v1",
+  "./animacoes/axolote/fase3/01_parado.webp?v=pets-loja-v1",
   "./animacoes/fase2/02_carinho-v10.webp?v=gato-fase2-respiracao-v12",
   "./animacoes/fase2/03_dormir-v10.webp?v=gato-fase2-respiracao-v12",
   "./animacoes/fase2/04_comemorar-v10.webp?v=gato-fase2-respiracao-v12",
@@ -42,14 +43,14 @@ const ASSETS = [
   "./icon-512.webp?v=cat-crown-v1",
   "./icon-512-maskable.webp?v=cat-crown-v1",
   "./css/14_pet_companheiro.css?v=6",
-  "./css/01_base.css?v=fogos-v1",
+  "./css/01_base.css?v=pets-loja-v1",
   "./js/01_menu.js?v=back-3",
   "./css/02_menu.css",
-  "./css/04_animacoes_pet.css?v=efeitos-reacoes-v1",
+  "./css/04_animacoes_pet.css?v=pets-loja-v1",
   "./css/05_evolucao_pet.css",
   "./css/13_gato_laranja.css?v=ovo-gato-brilhos-v1",
   "./third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1",
-  "./js/02_principal.js?v=fogos-v1",
+  "./js/02_principal.js?v=pets-loja-v1",
   "./js/03_extras_01.js",
   "./js/04_engajamento.js?v=mesada-tarefas-v1",
   "./css/06_extras_01.css",
@@ -60,10 +61,10 @@ const ASSETS = [
   "./css/10_premium_62.css",
   "./css/11_premium_63.css",
 
-  "./js/08_meu_pet.js?v=gestos-1",
-  "./js/09_gato_laranja.js?v=remocao-acoes-pet-v1",
+  "./js/08_meu_pet.js?v=pets-loja-v1",
+  "./js/09_gato_laranja.js?v=pets-loja-v1",
   "./js/10_pet_companheiro.js?v=7",
-  "./css/17_pet_no_chao.css?v=2",
+  "./css/17_pet_no_chao.css?v=pets-loja-v1",
   "./css/18_topo_limpo.css?v=seletor-pet-v1",
   "./css/19_plataforma_pet.css?v=1",
   "./css/16_evolucao_interativa.css?v=1",
@@ -72,9 +73,7 @@ const ASSETS = [
   "./css/23_axolote.css?v=1",
   "./css/24_atelie_pet.css?v=visuais-animados-v1",
   "./js/12_home_nav.js?v=2",
-  "./css/22_gestos.css?v=5",
-  "./js/13_gestos.js?v=4",
-  "./js/16_axolote.js?v=axolote-fase1-visual-v1",
+  "./js/16_axolote.js?v=pets-loja-v1",
   "./js/17_atelie_pet.js?v=fantasias-por-fase-v4",
   "./js/18_minijogos_extras.js?v=minijogos-3-novos-v1"
 ];

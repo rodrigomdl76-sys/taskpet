@@ -11,7 +11,7 @@ const PROTECTED_FIELDS = new Set([
   'palcosComprados','gestosDesbloqueados','axoloteReacoes','axoloteReacoesCompradas','miniPetsComprados','miniPetAtivo','bauDiarioAbertoData',
   'surpresaResgatadaData','historicoEngajamento','historicoConclusoes','ultimoAcaoPet','ultimoDecay',
   'desafioDiarioData','desafioDiarioFeitoData','eventoSemanalData','avisosMissao','tarefasHojeCount',
-  'petAtual','fundoAtual','temaInterfaceAtual','palcoAtual'
+  'petAtual','petsComprados','fundoAtual','temaInterfaceAtual','palcoAtual'
 ]);
 function isObject(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
 function validateChanges(changes) {

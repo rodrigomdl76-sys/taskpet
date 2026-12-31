@@ -52,9 +52,9 @@
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png?v=cat-crown-v2">
 
 <link rel="stylesheet" href="css/14_pet_companheiro.css?v=7">
-<link rel="stylesheet" href="css/01_base.css?v=fogos-v1">
+<link rel="stylesheet" href="css/01_base.css?v=pets-loja-v1">
 <link rel="stylesheet" href="css/02_menu.css">
-<link rel="stylesheet" href="css/04_animacoes_pet.css?v=efeitos-reacoes-v1">
+<link rel="stylesheet" href="css/04_animacoes_pet.css?v=pets-loja-v1">
 <link rel="stylesheet" href="css/05_evolucao_pet.css">
 <link rel="stylesheet" href="css/13_gato_laranja.css?v=ovo-gato-brilhos-v1">
 <link rel="stylesheet" href="css/06_extras_01.css">
@@ -62,7 +62,7 @@
 <link rel="stylesheet" href="css/08_interface.css">
 <link rel="stylesheet" href="css/10_premium_62.css">
 <link rel="stylesheet" href="css/11_premium_63.css">
-<link rel="stylesheet" href="css/17_pet_no_chao.css?v=2">
+<link rel="stylesheet" href="css/17_pet_no_chao.css?v=pets-loja-v1">
 <link rel="stylesheet" href="css/18_topo_limpo.css?v=seletor-pet-v1">
 <link rel="stylesheet" href="css/19_plataforma_pet.css?v=1">
 <link rel="stylesheet" href="css/16_evolucao_interativa.css?v=1">
@@ -70,7 +70,6 @@
 <link rel="stylesheet" href="css/21_home_v2.css?v=seletor-pet-v1">
 <link rel="stylesheet" href="css/23_axolote.css?v=1">
 <link rel="stylesheet" href="css/24_atelie_pet.css?v=visuais-animados-v1">
-<link rel="stylesheet" href="css/22_gestos.css?v=5">
 </head>
 <body class="cenario-ceu"><div id="rp-startup-screen" role="status" aria-live="polite"><div class="rp-startup-card"><div class="rp-startup-mascot" aria-hidden="true">🐾</div><div class="rp-startup-spinner" aria-hidden="true"></div><strong class="rp-startup-title">Preparando seu cantinho…</strong><span class="rp-startup-caption">Carregando o pet, os cenários e suas aventuras.</span></div></div>
 <!-- Tela Login por E-mail -->
@@ -129,7 +128,7 @@
   <header class="top-row" aria-label="Resumo da criança">
     <div class="home-profile-card">
       <button type="button" class="top-pill top-perfil-crianca" id="btn-perfil-crianca" onclick="abrirPerfilCrianca()" aria-label="Escolher ícone e apelido do perfil"><span class="perfil-crianca-emoji" id="perfil-crianca-emoji">🐾</span><span class="perfil-crianca-nome" id="perfil-crianca-nome">Meu perfil</span><span class="profile-edit" aria-hidden="true">✎</span></button>
-      <div class="evo-name" id="pet-evol-nome" role="button" tabindex="0" aria-label="Editar nome do pet" title="Toque para mudar o nome" onclick="renomearPetAtual()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();renomearPetAtual()}">Pipoca • Ovo-gato ✎</div>
+      <div class="evo-name" id="pet-evol-nome" role="button" tabindex="0" aria-label="Editar nome do pet" title="Toque para mudar o nome" onclick="renomearPetAtual()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();renomearPetAtual()}">Pipoca • Gato Real ✎</div>
     </div>
     <div class="home-hud-actions">
       <button class="top-pill hud-tile" id="btn-pill-streak" onclick="abrirModal('modal-conquistas')" title="Sequência diária"><span aria-hidden="true">🔥</span><strong id="txt-streak">0</strong><small>Ofensiva</small></button>
@@ -151,12 +150,9 @@
       <div class="plataforma-pet" aria-hidden="true"></div>
       <div class="cat-wrapper" id="pet-principal" onclick="interagirComPet(event)" role="button" tabindex="0" aria-label="Dar carinho no pet"><div id="pet-svg-container"></div></div>
     </div>
-    <button type="button" class="level-badge" id="btn-nivel-evolucao" onclick="alternarDetalhesEvolucao()" aria-expanded="false" aria-controls="evo-progresso" aria-label="Mostrar detalhes da próxima evolução">⭐ <span class="level-number">Nível <span id="numero-nivel">1</span></span><span class="seta-nivel" aria-hidden="true">⌄</span></button>
+    <button type="button" class="level-badge" id="btn-nivel" aria-label="Nível do pet">⭐ <span class="level-number">Nível <span id="numero-nivel">1</span></span><span class="seta-nivel" aria-hidden="true">⌄</span></button>
     <div class="xp-bar-bg"><div class="xp-bar-fill" id="barra-xp"></div><span class="xp-text">XP <span id="texto-xp">0/100</span></span></div>
-  <div class="evo-progresso" id="evo-progresso" aria-live="polite" hidden></div>
-  <button type="button" id="btn-evoluir-gato" class="btn-evoluir-gato" onclick="iniciarEvolucaoGato()" hidden>✨ Evoluir para Gato Cavalheiro</button>
   </div>
-  <div id="animacao-evolucao-gato" class="animacao-evolucao-gato" role="dialog" aria-modal="true" aria-label="Evolução do Pipoca" hidden><div class="animacao-evolucao-conteudo"><strong>✨ Seu pet está evoluindo!</strong><img id="imagem-evolucao-gato" alt="" width="480" height="480"><span>Uma nova aventura começa...</span></div></div>
   <button type="button" id="pet-companheiro" class="pet-companheiro" aria-label="Passarinho companheiro. Toque para ver notas musicais; arraste para mudar de lugar." title="Toque no passarinho" draggable="false">
     <span class="passarinho-flutua" aria-hidden="true">
       <svg class="passarinho-desenho" viewBox="0 0 48 44" xmlns="http://www.w3.org/2000/svg" focusable="false">
@@ -219,7 +215,7 @@
       <button class="menu-mais-item mini-pets" onclick="fecharModal('modal-menu-mais');abrirLojaMiniPets()"><span>🐝</span><b>Mini pets</b><small>Escolher companheiro</small></button>
       <button class="menu-mais-item loja" onclick="fecharModal('modal-menu-mais');abrirLojaRecompensas()"><span>🏆</span><b>Sonhos</b><small>PetCoins e desejos</small></button>
       <button class="menu-mais-item store" onclick="fecharModal('modal-menu-mais');abrirLojaPrincipal()"><span>🛍️</span><b>Loja</b><small>Visuais e coleção</small></button>
-      <button class="menu-mais-item visual-pet" onclick="fecharModal('modal-menu-mais');abrirMeuPet()"><span>🐾</span><b>Meu Pet</b><small>Ações e evolução</small></button>
+      <button class="menu-mais-item visual-pet" onclick="fecharModal('modal-menu-mais');abrirMeuPet()"><span>🐾</span><b>Meu Pet</b><small>Nome e cuidados</small></button>
       <button id="btn-instalar-pwa" type="button" class="menu-mais-item hidden"><span>📲</span><b>Instalar RotinaPet</b><small>Usar como aplicativo</small></button>
     </div>
   </div>
@@ -227,9 +223,15 @@
 <div id="modal-loja-principal" class="modal-overlay"><div class="modal loja-principal-modal" style="max-width:360px">
   <div class="modal-title"><div><h3 style="margin:0">🛍️ Loja</h3><small style="font-size:8px;color:#64748b;font-weight:800">Explore e acompanhe seus itens</small></div><button class="close-btn" onclick="fecharModal('modal-loja-principal')" aria-label="Fechar">×</button></div>
   <div class="loja-hub-grid">
-    <button type="button" class="loja-hub-card visual" onclick="fecharModal('modal-loja-principal');abrirLojaFundos()"><span>🎨</span><b>Visuais</b><small>Fundos, palcos, temas e gestos</small></button>
-    <button type="button" class="loja-hub-card colecao" onclick="fecharModal('modal-loja-principal');abrirColecao()"><span>📚</span><b>Minha coleção</b><small>Pets, evoluções e fundos</small></button>
+    <button type="button" class="loja-hub-card visual" onclick="fecharModal('modal-loja-principal');abrirLojaFundos()"><span>🎨</span><b>Visuais</b><small>Fundos, palcos e temas</small></button>
+    <button type="button" class="loja-hub-card pets" onclick="fecharModal('modal-loja-principal');abrirLojaPets()"><span>🐾</span><b>Pets</b><small>Compre seu pet com PetCoins</small></button>
+    <button type="button" class="loja-hub-card colecao" onclick="fecharModal('modal-loja-principal');abrirColecao()"><span>📚</span><b>Minha coleção</b><small>Pets e fundos</small></button>
   </div>
+</div></div>
+<div id="modal-pets-loja" class="modal-overlay"><div class="modal" style="max-width:380px"><div class="modal-title"><h3>🐾 Loja de Pets</h3><button class="close-btn" onclick="fecharModal('modal-pets-loja')" aria-label="Fechar">×</button></div>
+  <p style="font-size:9px;color:#64748b;margin-bottom:6px">Junte PetCoins nas missões e compre o pet que quiser. Ele já vem na forma final!</p>
+  <p id="saldo-pets-loja" style="font-size:11px;font-weight:900;color:#6d28d9;margin:0 0 10px"></p>
+  <div class="grid-palcos" id="grid-pets-loja"></div>
 </div></div>
 <div id="modal-caixa-conquistas" class="modal-overlay"><div class="modal" style="max-width:370px"><div class="modal-title"><h3>🎁 Caixa de Conquistas</h3><button class="close-btn" onclick="fecharModal('modal-caixa-conquistas')">×</button></div><div id="conteudo-caixa-conquistas"></div></div></div>
 <div id="modal-mini-pets" class="modal-overlay"><div class="modal" style="max-width:390px"><div class="modal-title"><h3>🐾 Mini pets</h3><button class="close-btn" onclick="fecharModal('modal-mini-pets')" aria-label="Fechar">×</button></div><p class="mini-pets-intro">Escolha um companheiro para seu pet. Você pode usar um de cada vez.</p><div id="saldo-mini-pets" class="mini-pets-saldo"></div><div id="grid-mini-pets" class="mini-pets-grid"></div><button type="button" class="primary-btn botao-secundario mini-pets-guardar" onclick="guardarMiniPet()">Guardar meu companheiro</button></div></div>
@@ -287,7 +289,6 @@
 </div>
 <div id="modal-fundos" class="modal-overlay"><div class="modal"><div class="modal-title"><h3 id="titulo-loja-visual">🖼️ Loja de Fundos</h3><button class="close-btn" onclick="fecharModal('modal-fundos')">×</button></div>
   <p style="font-size:9px;color:#64748b;margin-bottom:10px" id="desc-loja-visual">Escolha um cenário para seu pet.</p>
-  <section class="gestos-loja" aria-labelledby="titulo-gestos-loja"><h4 id="titulo-gestos-loja">✨ Gestos do Ovo-gato</h4><p>Compre com PetCoins ou conquiste pela ofensiva. Cada gesto fica disponível uma única vez.</p><div id="grid-gestos-loja" class="gestos-grid"></div></section><section class="gestos-loja axolote-loja" aria-labelledby="titulo-reacoes-axolote"><h4 id="titulo-reacoes-axolote">🦎 Reações do Axolote</h4><p>Compre com PetCoins. As reações aparecem na tela inicial quando o Axolote estiver selecionado.</p><div id="grid-reacoes-axolote" class="gestos-grid"></div></section>
   <div class="grid-fundos" id="grid-fundos"></div>
   <h4 class="titulo-temas-loja">✨ Palcos do pet</h4>
   <p class="descricao-temas-loja">Escolha onde o pet fica apoiado. Combine o palco com qualquer fundo.</p>
@@ -542,7 +543,6 @@
   <div class="section-card"><b style="font-size:10px">🗓️ Atividade do mês</b><div id="mes-calendario" class="mes-calendario"></div></div>
   <p id="mes-insight" style="font-size:9px;font-weight:800;color:#475569;margin-top:8px;text-align:center;line-height:1.35"></p>
 </div></div>
-<div id="modal-evolucoes" class="modal-overlay"><div class="modal"><div class="modal-title"><h3>⭐ Ações — <span id="modal-pet-evol-nome">Gato laranja</span></h3><button class="close-btn" onclick="fecharModal('modal-evolucoes')">×</button></div><div class="stack" id="lista-evolucoes"></div></div></div>
 <div id="modal-colecao" class="modal-overlay">
   <div class="modal" style="max-width:380px">
     <div class="modal-title">
@@ -557,13 +557,10 @@
     </div>
     <div class="grid-tabs" style="grid-template-columns:repeat(4,1fr);margin-bottom:10px">
       <button type="button" class="tab-btn ativa" id="tab-col-pets" onclick="alternarAbaColecao('pets')">🐾 Pets</button>
-      <button type="button" class="tab-btn" id="tab-col-evos" onclick="alternarAbaColecao('evos')">⭐ Evos</button>
       <button type="button" class="tab-btn" id="tab-col-fundos" onclick="alternarAbaColecao('fundos')">🖼️ Fundos</button>
     </div>
     <div id="painel-col-pets"></div>
-    <div id="painel-col-evos" class="hidden"></div>
     <div id="painel-col-fundos" class="hidden"></div>
-    <button class="primary-btn" style="width:100%;margin-top:10px;background:#e2e8f0;color:#475569" onclick="fecharModal('modal-colecao');abrirModal('modal-evolucoes')">Ver evoluções do pet atual</button>
   </div>
 </div>
 <div id="modal-conquistas" class="modal-overlay"><div class="modal">
@@ -659,12 +656,12 @@
       <div class="ajuda-item"><span class="ajuda-ico">🌟</span><div><b>Meu perfil</b><span>Toque no seu ícone no alto da tela para escolher um apelido e um ícone.</span></div></div>
       <div class="ajuda-item"><span class="ajuda-ico">👆</span><div><b>Toque no pet</b><span>Dê carinho: sobe a felicidade e o pet responde com sons e falas.</span></div></div>
       <div class="ajuda-item"><span class="ajuda-ico">🛡️</span><div><b>Tarefas do dia</b><span>Tire foto ou envie para os pais aprovarem. Obrigatórias 🔥 liberam a ofensiva; extras ⭐ dão moedas extras.</span></div></div>
-      <div class="ajuda-item"><span class="ajuda-ico">🪙</span><div><b>Moedas e XP</b><span>Ganhe moedas e XP ao completar tarefas e desafios. XP sobe o nível e desbloqueia evoluções e novos pets.</span></div></div>
+      <div class="ajuda-item"><span class="ajuda-ico">🪙</span><div><b>Moedas e XP</b><span>Ganhe moedas e XP ao completar tarefas e desafios. XP sobe o nível do pet. Junte PetCoins para comprar novos pets na loja.</span></div></div>
       <div class="ajuda-item"><span class="ajuda-ico">🎮</span><div><b>Desafio</b><span>Matemática, memória ou reação rápida — acerte e ganhe moedas + XP.</span></div></div>
       <div class="ajuda-item"><span class="ajuda-ico">🖼️</span><div><b>Fundos</b><span>Escolha o cenário do pet na loja de fundos.</span></div></div>
       <div class="ajuda-item"><span class="ajuda-ico">🎁</span><div><b>Sonhos</b><span>Conte o que você quer muito. Seus pais definem o valor em PetCoins e aprovam quando você pedir para realizar.</span></div></div>
       <div class="ajuda-item"><span class="ajuda-ico">🔥</span><div><b>Ofensiva</b><span>Complete todas as tarefas obrigatórias todos os dias para manter a sequência e ganhar o baú semanal.</span></div></div>
-      <div class="ajuda-item"><span class="ajuda-ico">📚</span><div><b>Coleção</b><span>No topo, toque em Coleção para ver pets, evoluções e fundos que você já liberou.</span></div></div>
+      <div class="ajuda-item"><span class="ajuda-ico">📚</span><div><b>Coleção</b><span>No topo, toque em Coleção para ver os pets e fundos que você já tem.</span></div></div>
       <div class="ajuda-item"><span class="ajuda-ico">🎁</span><div><b>Surpresa do dia</b><span>Toque no presente no canto do pet (quando aparecer) para ganhar moedas bônus.</span></div></div>
     </div>
     <div id="painel-ajuda-pais" class="hidden">
@@ -737,17 +734,16 @@
 <script src="https://www.gstatic.com/firebasejs/12.18.0/firebase-storage-compat.js" defer></script>
 <script src="js/01_menu.js?v=back-3" defer></script>
 <script src="third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1" defer></script>
-<script src="js/02_principal.js?v=fogos-v1" defer></script>
+<script src="js/02_principal.js?v=pets-loja-v1" defer></script>
 <script src="js/03_extras_01.js" defer></script>
 <script src="js/04_engajamento.js?v=mesada-tarefas-v1" defer></script>
 <script src="js/05_interface.js" defer></script>
 <script src="js/06_premium.js?v=push-recompensas-v2" defer></script>
-<script src="js/08_meu_pet.js?v=gestos-1" defer></script>
-<script src="js/09_gato_laranja.js?v=remocao-acoes-pet-v1" defer></script>
+<script src="js/08_meu_pet.js?v=pets-loja-v1" defer></script>
+<script src="js/09_gato_laranja.js?v=pets-loja-v1" defer></script>
 <script src="js/10_pet_companheiro.js?v=9" defer></script>
 <script src="js/12_home_nav.js?v=2" defer></script>
-<script src="js/13_gestos.js?v=4" defer></script>
-<script src="js/16_axolote.js?v=axolote-fase1-visual-v1" defer></script>
+<script src="js/16_axolote.js?v=pets-loja-v1" defer></script>
 <script src="js/17_atelie_pet.js?v=fantasias-por-fase-v4" defer></script>
 <script src="js/18_minijogos_extras.js?v=minijogos-3-novos-v1" defer></script>
 <script>

@@ -1,29 +1,13 @@
-/* WebP originais do pet, organizados por fase e ação na pasta animacoes/. */
+/* Gato sempre na forma final (fase 3), só com a animação idle de respiração. */
 (() => {
   const pasta = 'animacoes/';
   const versaoAnimacoes = 'gato-fase2-pulinho-v8';
   const versaoAnimacoesFase2 = 'gato-fase2-respiracao-v12';
-  const arquivos = {
-    2:{idle:'01_parado-v11.webp',carinho:'02_carinho-v10.webp',brincar:'05_brincar-pulinhos-v10.webp',dormir:'03_dormir-v10.webp',comemoracao:'04_comemorar-v10.webp'},
-    1:{idle:'01_parado.webp',carinho:'02_carinho.webp',brincar:'05_brincar.webp',dormir:'03_dormir.webp',comemoracao:'04_comemorar.webp'},
-    3:{idle:'01_parado.webp',carinho:'02_carinho.webp',dormir:'03_dormir.webp',comemoracao:'04_comemorar.webp'}
-  };
-  const gestos = {1:{pulinho:'gestos/ovo_gato_pulinho.webp',giro:'gestos/ovo_gato_giro_final.webp'}};
-  const acoes = [{id:'carinho',icone:'💖',nome:'Dar Carinho'},{id:'comemoracao',icone:'🎉',nome:'Comemorar'}];
-  let img, volta, faseVisivel=0, faseTeste=0, acao='', chave='', token=0;
+  const arquivos = {3:{idle:'01_parado.webp'}};
+  let img, volta, faseVisivel=0, acao='', chave='', token=0;
   let fasePrecarregada=0, imagensPrecarregadas=[], acoesPersonalizadas=null;
   const acoesPersonalizadasProntas=fetch(`${pasta}fase1/acoes_personalizadas.json?v=${versaoAnimacoes}`).then(r=>r.ok?r.json():null).then(d=>{acoesPersonalizadas=d;return d}).catch(()=>null);
-  const nivel = () => Number(estado?.pets?.gato?.nivel)||1;
-  const faseReal = () => {
-    const n=nivel();
-    const confirmada=Number(estado?.pets?.gato?.faseConfirmada)||1;
-    // A confirmação é gravada após a evolução. Tratamos esse campo como
-    // fonte de verdade para não voltar ao ovo se o nível chegar atrasado
-    // durante a sincronização entre os aparelhos.
-    if(confirmada<2)return 1;
-    return n>=41?3:2;
-  };
-  const fase = () => perfilAtivo==='pais' && faseTeste ? faseTeste : faseReal();
+  const fase = () => 3;
   function nuvemMagica(){
     const host=document.createElement('div');
     host.className='pet-magic-cloud';
@@ -62,9 +46,7 @@
       const personalizado=idlePersonalizadoUrl();
       if(personalizado)return `${personalizado}${personalizado.includes('?')?'&':'?'}v=${encodeURIComponent(versao)}`;
     }
-    if(f===1&&a==='carinho'&&acoesPersonalizadas?.carinho)return acoesPersonalizadas.carinho;
-    if(f===1&&acoesPersonalizadas?.[a])return acoesPersonalizadas[a];
-    const arquivo = gestos[f]?.[a] ? `${pasta}${gestos[f][a]}` : `${pasta}fase${f}/${arquivos[f][a]}`;
+    const arquivo = `${pasta}fase${f}/${arquivos[f][a]}`;
     return `${arquivo}?v=${versao}`;
   }
   function precarregarFase(f){
@@ -73,7 +55,7 @@
       if(fase()!==f || fasePrecarregada===f)return;
       fasePrecarregada=f;
       imagensPrecarregadas=[];
-      const disponiveis=[...Object.keys(arquivos[f]),...Object.keys(gestos[f]||{}).filter(id=>window.gestoPetLiberado?.(id))];
+      const disponiveis=Object.keys(arquivos[f]);
       for(const acao of disponiveis){
         const imagem=new Image();
         imagem.decoding='async';
@@ -170,10 +152,9 @@
     img.style.display='';
     const f=fase();
     const pet=document.getElementById('pet-principal');
-    pet?.style.setProperty('--pet-body-shift-x',f===1?'10%':'0%');
+    pet?.style.setProperty('--pet-body-shift-x','0%');
     const visualEquipado=!!idlePersonalizadoUrl();
-    const pedido=acao || ((new Date().getHours()>=21 || new Date().getHours()<7)&&!visualEquipado?'dormir':'idle');
-    const a=(arquivos[f][pedido]||gestos[f]?.[pedido])?pedido:'idle';
+    const a='idle';
     sincronizarBrilhosOvo(!!window.ovoGatoEstilosoEquipado?.()&&a==='idle');
     img.dataset.acaoPet=a;
     img.dataset.visualPersonalizado=a==='idle'?idlePersonalizadoUrl():'';
@@ -192,61 +173,15 @@
     }
     if(!imagem.naturalWidth)throw new Error('A animação do pet não carregou.');
   }
-  async function tocar(a){
-    const atual=++token;
-    clearTimeout(volta);volta=null;
-    if(a==='comemoracao')window.dispararEfeitoPet?.('comemoracao');
-    else if(a==='pulinho')window.dispararEfeitoPet?.('brincar');
-    else if(a==='giro')window.dispararEfeitoPet?.('giro');
-    let f=fase();
-    if(f===1&&(a==='carinho'||a==='brincar')&&!acoesPersonalizadas){
-      img?.classList.remove('gesto-css-pulinho','gesto-css-giro');
-      acao='';chave='';mostrar();
-      await acoesPersonalizadasProntas;
-      if(token!==atual)return;
-      f=fase();
-    }
-    if(estado?.petAtual!=='gato')return;
-    const gestoLiberado=window.gestoPetLiberado?.(a) && (a==='pulinho'||a==='giro');
-    if(a==='idle')return;
-    if(!arquivos[f]?.[a]&&!gestoLiberado){
-      // A fase pode não ter um WebP para esta ação (ex.: brincar na fase 2).
-      // Limpa a animação anterior para ela não ficar presa como resposta.
-      acao='';chave='';mostrar();
-      return;
-    }
-    img?.classList.remove('gesto-css-pulinho','gesto-css-giro');
-    const gestoPorCss=gestoLiberado&&!gestos[f]?.[a];
-    if(!gestoPorCss){
-      const src=caminho(f,a);
-      try{await aguardarImagem(src)}catch(erro){if(token===atual)console.warn('Não foi possível preparar a animação do pet:',erro);return}
-      if(token!==atual||estado?.petAtual!=='gato')return;
-      if(f!==fase())return;
-    }
-    const iniciar=()=>{
-      if(gestoPorCss){
-        acao='';mostrar();
-        if(img){void img.offsetWidth;img.classList.add(`gesto-css-${a}`)}
-      }else{acao=a;chave='';mostrar()}
-    };
-    if(!gestoPorCss&&idlePersonalizadoUrl()&&img?.dataset.visualPersonalizado)await transicaoMagica(iniciar,atual);
-    else iniciar();
-    if(token!==atual)return;
-    const duracao=f===2?({carinho:2500,brincar:2700,comemoracao:2500}[a]||2300):(f===1&&a==='carinho'?5400:({carinho:8200,brincar:10800,comemoracao:2100,pulinho:3000,giro:8600}[a]||2300));
-    volta=setTimeout(()=>{if(token===atual)voltar()},gestoLiberado||a==='carinho'||f===2||(f===1&&a==='brincar')?duracao:2300);
-  }
+  async function tocar(){ /* movimentos removidos: o pet fica respirando */ }
   function atualizarBotoes(){
-    const nomes=['','Ovo-gato','Gato Cavalheiro','Gato Real'];
+    const nomes=['','','','Gato Real'];
     const f=fase();
     const label=document.getElementById('pet-evol-nome');
-    if(label)label.textContent=`${estado.nomePet||'Pipoca'} • ${nomes[f]}${faseTeste?' (teste)':''}`;
+    if(label)label.textContent=`${estado.nomePet||'Pipoca'} • ${nomes[f]}`;
   }
-  window.ovoGatoEstilosoEquipado=()=>{
-    if(estado?.petAtual!=='gato'||fase()!==1)return false;
-    try{return /(?:^|\/)ovo-gato-oculos\.webp(?:\?|$)/.test(String(window.obterIdlePersonalizadoGato?.()||''))}catch(_){return false}
-  };
+  window.ovoGatoEstilosoEquipado=()=>false;
   window.faseGatoAtual=()=>fase();
-  window.testarFaseGato=n=>{if(perfilAtivo!=='pais')return;faseTeste=n;chave='';mostrar()};
   window.acaoGatoLaranja=a=>{if(estado?.petAtual==='gato')tocar(a)};
   window.atualizarAcoesGato=atualizarBotoes;
   window.atualizarIdleGatoPersonalizado=()=>{
@@ -255,35 +190,14 @@
     if(img?.dataset.acaoPet!=='idle'||atualUrl===novoUrl)return;
     const atual=++token;clearTimeout(volta);volta=null;
     const trocar=()=>{acao='';chave='';mostrar()};
-    if(estado?.petAtual==='gato'&&fase()===1)void transicaoMagica(trocar,atual,true);
-    else trocar();
+    trocar();
   };
   // A voz salva não deve iniciar nem encerrar uma reação visual.
   window.gatoLaranjaAudio=()=>{};
   const anterior=window.atualizarTela;
   if(typeof anterior==='function')window.atualizarTela=function(){
     const resultado=anterior.apply(this,arguments);
-    if(perfilAtivo!=='pais')faseTeste=0;
     mostrar();atualizarBotoes();return resultado;
-  };
-  const interagir=window.interagirComPet;
-  if(typeof interagir==='function')window.interagirComPet=function(){
-    const toqueNoPet=!!arguments[0]&&Number.isFinite(arguments[0].clientX);
-    const toqueComBrilho=toqueNoPet&&!!window.ovoGatoEstilosoEquipado?.();
-    const resultado=interagir.apply(this,arguments);
-    if(estado?.petAtual==='gato'&&!toqueComBrilho)tocar('carinho');
-    return resultado;
-  };
-  const acaoPrincipal=window.acaoPet;
-  if(typeof acaoPrincipal==='function')window.acaoPet=function(tipo){
-    const resultado=acaoPrincipal.apply(this,arguments);
-    if(tipo==='brincar'&&estado?.petAtual==='gato')tocar('brincar');
-    return resultado;
-  };
-  const renderEvolucoes=window.renderizarEvolucoes;
-  if(typeof renderEvolucoes==='function')window.renderizarEvolucoes=function(){
-    const resultado=renderEvolucoes.apply(this,arguments);
-    atualizarBotoes();return resultado;
   };
   setInterval(()=>{if(faseVisivel!==fase())chave='';mostrar()},30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden){chave='';mostrar()}});

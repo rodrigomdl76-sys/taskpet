@@ -7,11 +7,8 @@ body .pet-stage::after{
   border-radius:50%;filter:blur(3px);opacity:1;z-index:1;pointer-events:none;
 }
 @media(max-height:650px){body .pet-stage::after{bottom:calc(50% - 65px);width:90px;height:17px}}
-/* A respiração mantém as patas no mesmo lugar; os saltos das ações continuam próprios. */
-@keyframes petIdleAdvanced{
-  0%,100%{transform:scale(1) rotate(-.4deg)}
-  50%{transform:scale(1.015,1.012) rotate(.4deg)}
-}
+/* Apenas respiração: as patas ficam no mesmo lugar. */
+@keyframes petIdleAdvanced{0%,100%{transform:scale(1)}50%{transform:scale(1.015,1.012)}}
 .cat-wrapper{transform-origin:50% 100%}
 .app.passarinho-orbitando .pet-stage::before{
   content:"";position:absolute;left:50%;top:calc(50% - 24px);

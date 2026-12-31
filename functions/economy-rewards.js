@@ -47,6 +47,7 @@ const ATELIER_ITEMS={
 };
 
 const PETS={gato:true,axolote:true};
+const PET_PRICES={gato:100,axolote:150};
 const DAY_REWARDS={surpresa:{minCoins:1,maxCoins:4,xpChance:.4,xp:3,happiness:8}};
 function brazilDay(date){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);}
 const ACHIEVEMENTS=[['primeira',10],['diaCheio',25],['mestreMath',30],['cem',30],['streak7',50],['nivel10',60],['pet5',80],['tarefas10',45],['acessorio',20],['objeto',35],['streak30',100]];
@@ -106,7 +107,7 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
   coins=20+Math.floor(random()*15);xp=40;data.metaFamiliarResgatadaEm=now;data.metaFamiliarResgatadaStreak=progress;data.metaFamiliarUltimoResgate=meta;credit(data,day,coins,xp);
  }else if(operation==='comprar'){
   
-  const catalogs={fundo:{prices:FUND_PRICES,owned:'fundosComprados',selected:'fundoAtual'},palco:{prices:STAGE_PRICES,owned:'palcosComprados',selected:'palcoAtual'},acessorio:{prices:ACCESSORY_PRICES,owned:null,selected:null}};
+  const catalogs={fundo:{prices:FUND_PRICES,owned:'fundosComprados',selected:'fundoAtual'},palco:{prices:STAGE_PRICES,owned:'palcosComprados',selected:'palcoAtual'},pet:{prices:PET_PRICES,owned:'petsComprados',selected:'petAtual'},acessorio:{prices:ACCESSORY_PRICES,owned:null,selected:null}};
   const catalog=catalogs[itemType],price=catalog?.prices?.[itemId];
   if(!catalog||!Number.isInteger(price)||price<0)return {reason:'invalid-item'};
   if(itemType==='acessorio'){
@@ -115,7 +116,13 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
    if((Number(data.moedas)||0)<price)return {reason:'insufficient-funds'};
    data.moedas-=price;data.acessorios.comprados=[...bought,itemId];data.acessorios.ativo=itemId;
   }else{
-   const owned=Array.isArray(data[catalog.owned])?data[catalog.owned]:[];
+   let owned=Array.isArray(data[catalog.owned])?data[catalog.owned]:[];
+   if(itemType==='pet'&&!Array.isArray(data.petsComprados)){
+    // Estado antigo: pet já possuído/desbloqueado fica como comprado, sem custo.
+    owned=['gato'];
+    const nivelMax=Math.max(1,...Object.values(data.pets||{}).map(pet=>Number(pet?.nivel)||1));
+    if(data.petAtual==='axolote'||nivelMax>=10)owned.push('axolote');
+   }
    if(owned.includes(itemId))return {alreadyClaimed:true,operation};
    if((Number(data.moedas)||0)<price)return {reason:'insufficient-funds'};
    data.moedas-=price;data[catalog.owned]=[...owned,itemId];data[catalog.selected]=itemId;
@@ -262,4 +269,4 @@ function createEconomyRewardHandler({database,HttpsError,now=()=>Date.now(),rand
   return {status:'rewarded',operation,coins:outcome.coins,xp:outcome.xp,day:outcome.day,...outcome.details};
  };
 }
-module.exports={EVENTS,FUND_PRICES,STAGE_PRICES,ACCESSORY_PRICES,ATELIER_ITEMS,applyOperation,createEconomyRewardHandler};
+module.exports={EVENTS,FUND_PRICES,STAGE_PRICES,ACCESSORY_PRICES,PET_PRICES,ATELIER_ITEMS,applyOperation,createEconomyRewardHandler};
