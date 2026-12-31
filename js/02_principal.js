@@ -5495,7 +5495,7 @@ function renderizarLojaRecompensas(){
 function sonhoTemSolicitacaoPendente(id){
   return (estado.solicitacoesPremios||[]).some(s=>String(s.sonhoId)===String(id)&&s.status==='pendente');
 }
-async function criarSonhoCrianca(){
+async async function criarSonhoCrianca(){
   console.info('[TaskPet] iniciar envio de sonho');
   const botao=document.querySelector('#input-sonho-novo')?.parentElement?.querySelector('button');
   if(botao?.dataset.enviando==='1')return;
