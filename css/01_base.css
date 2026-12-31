@@ -811,3 +811,34 @@ body.tema-doces .app .home-nav-btn:nth-child(3){background:linear-gradient(145de
 body.tema-doces .app .home-nav-btn:nth-child(4){background:linear-gradient(145deg,#49c4d1,#27869e)}
 body.tema-doces .app .home-nav-btn.ativa{background:linear-gradient(145deg,#ff9fc8,#e25b9c);outline:2px solid #fff;outline-offset:-3px}
 body.tema-doces .app .pet-action-btn{background:linear-gradient(135deg,#f472b6,#a855a4);border:1px solid #fff;color:#fff}
+
+/* Sonhos / loja de recompensas */
+.rp-shop-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:linear-gradient(135deg,#7c3aed,#db2777);border-radius:18px;padding:14px 16px;color:#fff;margin-bottom:10px}
+.rp-shop-title{font-size:19px;font-weight:900}
+.rp-shop-sub{font-size:11px;opacity:.92;margin-top:2px;line-height:1.35}
+.rp-wallet{background:#ffffff2e;border:1px solid #ffffff55;border-radius:99px;padding:7px 13px;font-size:14px;font-weight:900;white-space:nowrap}
+.rp-shop-progress{background:#f5f3ff;border:1px solid #e9d5ff;border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.rp-progress-top{display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#5b21b6;margin-bottom:7px}
+.rp-progress-track{height:12px;background:#e9d5ff;border-radius:99px;overflow:hidden}
+.rp-progress-track>div{height:100%;background:linear-gradient(90deg,#f59e0b,#f97316);border-radius:99px;transition:width .4s}
+.rp-shop-progress small{display:block;margin-top:7px;font-size:10px;color:#7c6aa8}
+.rp-shop-section-title{font-size:14px;font-weight:900;color:#5b21b6;margin:14px 0 8px}
+.rp-empty{background:#fffbeb;border:1px dashed #fcd34d;border-radius:16px;padding:14px;text-align:center;font-size:12px;font-weight:700;color:#92400e;line-height:1.5;margin:8px 0}
+.rp-empty small{display:block;font-weight:600;color:#b45309;margin-top:3px}
+.rp-prize-card{background:#fff;border:2px solid #f3e8ff;border-radius:18px;padding:16px;text-align:center;margin-bottom:10px}
+.rp-prize-card.ready{border-color:#86efac;background:#f0fdf4}
+.rp-prize-icon{font-size:34px}
+.rp-prize-name{font-size:16px;font-weight:900;color:#312e81;margin:5px 0 3px}
+.rp-prize-desc{font-size:11px;color:#64748b;line-height:1.4}
+.rp-prize-cost{font-size:18px;font-weight:900;color:#d97706;margin:9px 0}
+.rp-can-get{font-size:12px;font-weight:900;color:#16a34a;margin-bottom:9px}
+.rp-missing{font-size:12px;font-weight:800;color:#7c3aed;margin-bottom:7px}
+.rp-mini-track{height:9px;background:#ede9fe;border-radius:99px;overflow:hidden;margin-bottom:10px}
+.rp-mini-track>div{height:100%;background:linear-gradient(90deg,#8b5cf6,#ec4899);border-radius:99px}
+.rp-prize-btn{width:100%;border:0;border-radius:14px;padding:13px;font-size:14px;font-weight:900;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;cursor:pointer}
+.rp-prize-btn.disabled{background:#e2e8f0;color:#94a3b8;cursor:default}
+.rp-my-orders{margin-top:6px}
+.rp-order{display:flex;justify-content:space-between;gap:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:13px;padding:10px 12px;font-size:11px;font-weight:700;color:#334155;margin-bottom:7px}
+.rp-order.ok{border-color:#86efac;background:#f0fdf4}
+.rp-order.no{border-color:#fca5a5;background:#fef2f2}
+.rp-order.wait{border-color:#fcd34d;background:#fffbeb}
