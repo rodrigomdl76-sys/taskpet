@@ -5383,6 +5383,16 @@ function renderizarLojaRecompensas(){
   if(botaoEnviarSonho){
     botaoEnviarSonho.style.cssText+=';position:relative;z-index:30;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent';
     botaoEnviarSonho.setAttribute('aria-label','Enviar meu sonho aos pais');
+    // Handler direto no botão (além da delegação global): garante o envio
+    // mesmo se a delegação não estiver instalada.
+    let envioSonhoDisparado=false;
+    botaoEnviarSonho.addEventListener('click',async evento=>{
+      evento.preventDefault();
+      evento.stopPropagation();
+      if(envioSonhoDisparado||botaoEnviarSonho.disabled)return;
+      envioSonhoDisparado=true;
+      try{await criarSonhoCrianca();}finally{envioSonhoDisparado=false;}
+    });
   }
   sonhosAtivos.forEach(s=>{
     const custo=Math.max(1,Number(s.custo)||0),pode=moedas>=custo,pendente=sonhoTemSolicitacaoPendente(s.id);
