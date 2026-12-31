@@ -105,7 +105,7 @@ function createParentEconomyHandler({database,HttpsError,now=()=>Date.now()}){
   if(action==='create_dream'&&(typeof text!=='string'||text.trim().length<3||text.trim().length>120))throw new HttpsError('invalid-argument','Sonho inválido.');
   if(action==='set_allowance'&&typeof enabled!=='boolean')throw new HttpsError('invalid-argument','Estado da mesada inválido.');
   if(action==='price_dream'&&(!Number.isInteger(cost)||cost<1||cost>100000))throw new HttpsError('invalid-argument','Valor do sonho inválido.');
-  if(!['withdraw','set_allowance','reset_dreams'].includes(action)&&(requestId===undefined||requestId===null))throw new HttpsError('invalid-argument','Solicitação inválida.');
+  if(!['withdraw','set_allowance','reset_dreams','create_dream'].includes(action)&&(requestId===undefined||requestId===null))throw new HttpsError('invalid-argument','Solicitação inválida.');
   const ref=database.ref('rotinapet/familias/'+token.familyId);let outcome=null;
   const tx=await ref.transaction(current=>{outcome=applyParentEconomy(current,{childId,action,requestId,enabled,cost,text,now:now()});return outcome.family;},undefined,false);
   if(!tx.committed){
