@@ -34,12 +34,12 @@ function applyParentEconomy(family,{childId,action,requestId,enabled,cost,text,n
   return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},enabled};
  }
  if(action==='create_dream'){
-  const normalized=typeof text==='string'?text.trim().replace(/\\s+/g,' ').slice(0,120):'';
+  const normalized=typeof text==='string'?text.trim().replace(/\s+/g,' ').slice(0,120):'';
   if(normalized.length<3)return {reason:'invalid-dream'};
   const dreams=Array.isArray(data.sonhos)?data.sonhos.slice():[];
   if(dreams.some(d=>d?.status==='aguardando_preco'))return {reason:'dream-pending'};
   let id=now;while(dreams.some(d=>String(d.id)===String(id)))id++;
-  const dream={id,texto:normalized,status:'aguardando_preco',criadoEm:now,data:brazilDay(new Date(now))};
+  const dream={id,texto:normalized,status:'aguardando_preco',criadoEm:now,data:new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date(now))};
   dreams.push(dream);data.sonhos=dreams;
   return {family:{...family,filhos:{...(family.filhos||{}),[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},dream};
  }
