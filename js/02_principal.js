@@ -261,7 +261,8 @@ const CONFIG_PARTICULAS={
   estadio:{emojis:['⚽','🟡'],modo:'cair',qtd:8},
   ceu:{emojis:['☁️'],modo:'lateral',qtd:5},
   quarto:{emojis:['✨','💤'],modo:'piscar',qtd:10},
-  aniversario:{emojis:['🎈','🎉','✨'],modo:'cair',qtd:14}
+  aniversario:{emojis:['🎈','🎉','✨'],modo:'cair',qtd:14},
+  ano_novo_feliz:{emojis:['🎆'],modo:'fogos',qtd:6}
 };
 
 
@@ -1570,6 +1571,36 @@ function renderizarParticulasCenario(fundoId){
   renderizarDetalhesCenario(fundoId);
   const cfg=CONFIG_PARTICULAS[fundoId];
   if(!cfg)return;
+  if(cfg.modo==='fogos'){
+    const cores=['#ffd75e','#ffb347','#fff3c4','#ff8fa3','#8fd8ff','#c4a8ff'];
+    for(let i=0;i<cfg.qtd;i++){
+      const el=document.createElement('div');
+      el.className='particula modo-fogos';
+      el.style.left=(8+Math.random()*84)+'%';
+      el.style.top=(8+Math.random()*34)+'%';
+      const duracao=3.4+Math.random()*1.8;
+      const atraso=(-Math.random()*duracao).toFixed(2)+'s';
+      const foguete=document.createElement('span');
+      foguete.className='foguete-subindo';
+      foguete.style.animationDuration=duracao.toFixed(2)+'s';
+      foguete.style.animationDelay=atraso;
+      el.appendChild(foguete);
+      const cor=cores[Math.floor(Math.random()*cores.length)];
+      const faiscas=14;
+      for(let j=0;j<faiscas;j++){
+        const f=document.createElement('span');
+        f.className='faisca-foguete';
+        f.style.setProperty('--a',((360/faiscas)*j+Math.random()*10)+'deg');
+        f.style.setProperty('--d',(46+Math.random()*42)+'px');
+        f.style.setProperty('--cor-faisca',cor);
+        f.style.animationDuration=duracao.toFixed(2)+'s';
+        f.style.animationDelay=atraso;
+        el.appendChild(f);
+      }
+      c.appendChild(el);
+    }
+    return;
+  }
   for(let i=0;i<cfg.qtd;i++){
     const el=document.createElement('div');
     el.className='particula modo-'+cfg.modo;
