@@ -107,7 +107,17 @@ function createParentEconomyHandler({database,HttpsError,now=()=>Date.now()}){
   if(action==='price_dream'&&(!Number.isInteger(cost)||cost<1||cost>100000))throw new HttpsError('invalid-argument','Valor do sonho inválido.');
   if(!['withdraw','set_allowance','reset_dreams','create_dream'].includes(action)&&(requestId===undefined||requestId===null))throw new HttpsError('invalid-argument','Solicitação inválida.');
   const ref=database.ref('rotinapet/familias/'+token.familyId);let outcome=null;
-  const tx=await ref.transaction(current=>{outcome=applyParentEconomy(current,{childId,action,requestId,enabled,cost,text,now:now()});return outcome.family;},undefined,false);
+  // Pré-carrega o nó da família autenticada. Em algumas inicializações a primeira
+  // avaliação da transação pode receber null antes de o snapshot local estar disponível.
+  // O valor pré-carregado é usado apenas nessa primeira avaliação; o RTDB ainda
+  // valida o hash e repete a transação com o valor atual se houver concorrência.
+  const initialSnapshot=await ref.once('value');
+  const initialFamily=initialSnapshot.val();
+  const tx=await ref.transaction(current=>{
+   const familyForUpdate=current===null&&initialFamily!==null?initialFamily:current;
+   outcome=applyParentEconomy(familyForUpdate,{childId,action,requestId,enabled,cost,text,now:now()});
+   return outcome.family;
+  },undefined,false);
   if(!tx.committed){
    if(outcome?.alreadyResolved)return {status:'already-resolved'};
    const map={'missing-child':['not-found','Perfil não encontrado.'],'empty-balance':['failed-precondition','Não há saldo disponível.'],'allowance-disabled':['failed-precondition','A mesada está desativada.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.'],'missing-request':['not-found','Solicitação não encontrada.'],'dream-unavailable':['failed-precondition','Este sonho não está mais disponível.'],'dream-not-found':['not-found','Sonho não encontrado.'],'dream-not-awaiting-price':['failed-precondition','Este sonho não está aguardando resposta.'],'dream-not-available':['failed-precondition','Este sonho não está disponível para remoção.'],'dream-has-pending-request':['failed-precondition','Este sonho possui um pedido pendente.'],'invalid-cost':['invalid-argument','Valor do sonho inválido.'],'invalid-dream':['invalid-argument','Sonho inválido.'],'dream-pending':['failed-precondition','Já existe um sonho aguardando valor.'],'invalid-action':['invalid-argument','Ação inválida.']};
