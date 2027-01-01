@@ -3998,6 +3998,7 @@ function renderizarPainelPais(){
   const opcaoMesada=document.getElementById('opcao-mesada');
   if(opcaoMesada)opcaoMesada.checked=estado.mesadaAtiva!==false;
   renderizarResumoPainelPais();
+  renderizarRelatorioSemanalPais();
   renderizarMetas();
   renderizarListaCriancasPais();
   const stPin=document.getElementById('txt-status-pin');
@@ -4363,6 +4364,90 @@ function abrirRelatorioMensal(){
     else el('mes-insight').textContent='🌱 Cada dia conta. Tente criar uma sequência de pequenos avanços.';
   }
   abrirModal('modal-relatorio-mensal');
+}
+/* ===== Relatório semanal pros pais ===== */
+// Função pura de agregação (testável isolada): últimos 7 dias + 7 anteriores.
+function calcularRelatorioSemanal(registroDiario,hoje){
+  const reg=registroDiario&&typeof registroDiario==='object'?registroDiario:{};
+  const base=hoje instanceof Date?new Date(hoje.getFullYear(),hoje.getMonth(),hoje.getDate()):new Date();
+  const chave=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const labels=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const montarDia=(d)=>{
+    const r=reg[chave(d)]||{};
+    return {data:chave(d),label:labels[d.getDay()],diaNum:String(d.getDate()).padStart(2,'0'),mes:String(d.getMonth()+1).padStart(2,'0'),tarefas:Math.max(0,Number(r.tarefas)||0),moedas:Math.max(0,Number(r.moedas)||0)};
+  };
+  const dias=[],anteriores=[];
+  for(let i=6;i>=0;i--){const d=new Date(base);d.setDate(d.getDate()-i);dias.push(montarDia(d));}
+  for(let i=13;i>=7;i--){const d=new Date(base);d.setDate(d.getDate()-i);anteriores.push(montarDia(d));}
+  const somar=lista=>({tarefas:lista.reduce((n,d)=>n+d.tarefas,0),moedas:lista.reduce((n,d)=>n+d.moedas,0),diasAtivos:lista.filter(d=>d.tarefas>0).length});
+  const atual=somar(dias),anterior=somar(anteriores);
+  const temAnterior=anteriores.some(d=>reg[d.data]);
+  return {dias,anteriores,atual,anterior,temAnterior,
+    comparacao:temAnterior?{tarefas:atual.tarefas-anterior.tarefas,moedas:atual.moedas-anterior.moedas,diasAtivos:atual.diasAtivos-anterior.diasAtivos}:null};
+}
+function dadosRelatorioSemanaAtual(){
+  const rel=calcularRelatorioSemanal(estado.registroDiario,new Date());
+  const info=estado.criancas?.[estado.criancaAtivaId]||{};
+  const pet=estado.pets?.[estado.petAtual]||{};
+  const sonho=(Array.isArray(estado.sonhos)?estado.sonhos:[]).find(s=>s.status==='precificado')||null;
+  const conquistasTotal=[...CONQUISTAS.map(c=>c[0]),...CONQUISTAS_NIVEL.map(c=>c[0])].filter(id=>estado.conquistas?.[id]).length;
+  return {...rel,nome:info.nome||'Criança',emoji:info.emoji||'🐾',streak:Number(estado.streak)||0,
+    saldo:Math.max(0,Number(estado.moedas)||0),nivel:Math.max(1,Number(pet.nivel)||1),xp:Math.max(0,Number(pet.xp)||0),
+    conquistasTotal,sonho:sonho?{texto:String(sonho.texto||''),custo:Math.max(1,Number(sonho.custo)||1)}:null};
+}
+function montarTextoRelatorioSemana(r){
+  const sinal=n=>(n>0?'+':'')+n;
+  const linhas=[
+    `📊 *Relatório da semana — ${r.nome}* ${r.emoji}`,
+    `📋 ${r.atual.tarefas} tarefa(s) concluída(s) em ${r.atual.diasAtivos}/7 dias ativos`,
+    `🔥 Ofensiva: ${r.streak} dia(s)`,
+    `🪙 PetCoins ganhas na semana: ${r.atual.moedas} · Saldo: ${r.saldo}`,
+    `⭐ Pet nível ${r.nivel} (${r.xp}/100 XP)`,
+    `🏆 Conquistas desbloqueadas: ${r.conquistasTotal}`
+  ];
+  if(r.comparacao)linhas.push(`📈 Vs. semana passada: ${sinal(r.comparacao.tarefas)} tarefas, ${sinal(r.comparacao.moedas)} PetCoins`);
+  if(r.sonho)linhas.push(`💭 Sonho: “${r.sonho.texto}” — ${Math.min(r.saldo,r.sonho.custo)}/${r.sonho.custo} PetCoins (${Math.min(100,Math.round(r.saldo/r.sonho.custo*100))}%)`);
+  linhas.push('🐾 Feito com o RotinaPet');
+  return linhas.join('\n');
+}
+function compartilharRelatorioSemanaWhatsApp(){
+  const texto=montarTextoRelatorioSemana(dadosRelatorioSemanaAtual());
+  window.open('https://wa.me/?text='+encodeURIComponent(texto),'_blank');
+}
+async function copiarRelatorioSemana(){
+  const texto=montarTextoRelatorioSemana(dadosRelatorioSemanaAtual());
+  try{await navigator.clipboard.writeText(texto);mostrarToast('📋 Relatório copiado!');}
+  catch(e){mostrarToast('Não foi possível copiar neste aparelho.');}
+}
+function renderizarRelatorioSemanalPais(){
+  const c=document.getElementById('relatorio-semana-pais');
+  if(!c)return;
+  const r=dadosRelatorioSemanaAtual();
+  const maxT=Math.max(1,...r.dias.map(d=>d.tarefas));
+  const sinal=n=>(n>0?'+':'')+n;
+  const barras=r.dias.map(d=>{
+    const h=Math.max(6,Math.round(d.tarefas/maxT*64));
+    const cor=d.tarefas===0?'#e2e8f0':d.tarefas>=3?'linear-gradient(180deg,#4ade80,#16a34a)':'linear-gradient(180deg,#c4b5fd,#8b5cf6)';
+    return `<div class="rp-rel-barra-col" title="${d.diaNum}/${d.mes}: ${d.tarefas} tarefa(s) · ${d.moedas} PetCoins"><span class="rp-rel-barra-num">${d.tarefas||''}</span><div class="rp-rel-barra" style="height:${h}px;background:${cor}"></div><span class="rp-rel-barra-label">${d.label}</span></div>`;
+  }).join('');
+  const sonhoHtml=r.sonho?`<div class="rp-rel-sonho"><div class="rp-rel-sonho-top"><span>💭 Sonho: <b>${esc(r.sonho.texto)}</b></span><b>${Math.min(r.saldo,r.sonho.custo)}/${r.sonho.custo} 🪙</b></div><div class="rp-rel-track"><div style="width:${Math.min(100,Math.round(r.saldo/r.sonho.custo*100))}%"></div></div></div>`:'';
+  const compHtml=r.comparacao?`<div class="rp-rel-comp">📈 Vs. semana passada: <b>${sinal(r.comparacao.tarefas)} tarefas</b> · <b>${sinal(r.comparacao.moedas)} PetCoins</b> · <b>${sinal(r.comparacao.diasAtivos)} dias ativos</b></div>`:'';
+  c.innerHTML=`
+    <div class="rp-rel-head"><b>📊 Relatório da semana</b><span>${r.emoji} ${esc(r.nome)}</span></div>
+    <div class="rp-rel-barras">${barras}</div>
+    <div class="rp-rel-stats">
+      <div class="rp-rel-stat">📋<b>${r.atual.tarefas}</b><span>tarefas na semana</span></div>
+      <div class="rp-rel-stat">📅<b>${r.atual.diasAtivos}/7</b><span>dias ativos</span></div>
+      <div class="rp-rel-stat">🔥<b>${r.streak}</b><span>dias de ofensiva</span></div>
+      <div class="rp-rel-stat">🪙<b>${r.atual.moedas}</b><span>ganhas · saldo ${r.saldo}</span></div>
+      <div class="rp-rel-stat">⭐<b>Nível ${r.nivel}</b><span>${r.xp}/100 XP do pet</span></div>
+      <div class="rp-rel-stat">🏆<b>${r.conquistasTotal}</b><span>conquistas</span></div>
+    </div>
+    ${compHtml}${sonhoHtml}
+    <div class="rp-rel-acoes">
+      <button type="button" class="primary-btn rp-rel-whats" onclick="compartilharRelatorioSemanaWhatsApp()">📲 Compartilhar no WhatsApp</button>
+      <button type="button" class="primary-btn blue-btn" onclick="copiarRelatorioSemana()">📋 Copiar</button>
+    </div>`;
 }
 function abrirRelatorioSemanal(){
   const hoje=new Date();

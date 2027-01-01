@@ -52,7 +52,7 @@
 <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png?v=cat-crown-v2">
 
 <link rel="stylesheet" href="css/14_pet_companheiro.css?v=minipets-novos-v1">
-<link rel="stylesheet" href="css/01_base.css?v=sonho-layout-v1">
+<link rel="stylesheet" href="css/01_base.css?v=relatorio-semana-v1">
 <link rel="stylesheet" href="css/02_menu.css">
 <link rel="stylesheet" href="css/04_animacoes_pet.css?v=pets-loja-v1">
 <link rel="stylesheet" href="css/05_evolucao_pet.css">
@@ -508,6 +508,7 @@
     <select class="field" id="nova-tarefa-habilidade" aria-label="Habilidade da tarefa" style="margin-top:6px"><option value="">Sem habilidade</option><option value="organizacao">🧺 Organização</option><option value="leitura">📚 Leitura</option><option value="natureza">🌱 Cuidado com a natureza</option></select>
     <div style="margin-top:6px"><span class="field-label" style="margin-bottom:2px">📅 Repetir em (vazio = todo dia)</span><div class="dias-semana-picker" id="dias-nova-tarefa"></div></div>
   </div>
+  <div class="section-card rp-rel-semana" id="relatorio-semana-pais"></div>
   <div class="section-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:5px"><b style="font-size:10px">📊 Resumo</b><div style="display:flex;gap:4px"><button class="primary-btn blue-btn" onclick="abrirRelatorioSemanal()">Semanal</button><button class="primary-btn pink-btn" onclick="abrirRelatorioMensal()">Mensal</button></div></div><div class="stat-grid" style="margin-top:6px"><div class="stat">📋 <b id="stat-feitas">0</b><span>tarefas feitas</span></div><div class="stat">🔥 <b id="stat-ofensiva-pais">0</b><span>dias de ofensiva</span></div><div class="stat">🏆 <b id="stat-conquistas">0</b><span>conquistas</span></div></div></div>
 </details>
   <button class="primary-btn" style="width:100%;margin-top:5px;background:#e2e8f0;color:#475569" onclick="fecharModal('modal-pais');alternarPerfil()">🔄 Trocar Perfil de Usuário</button>
@@ -736,7 +737,7 @@
 <script src="https://www.gstatic.com/firebasejs/12.18.0/firebase-storage-compat.js" defer></script>
 <script src="js/01_menu.js?v=back-3" defer></script>
 <script src="third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1" defer></script>
-<script src="js/02_principal.js?v=conquistas-nivel-v2" defer></script>
+<script src="js/02_principal.js?v=relatorio-semana-v1" defer></script>
 <script src="js/03_extras_01.js" defer></script>
 <script src="js/04_engajamento.js?v=mesada-tarefas-v1" defer></script>
 <script src="js/05_interface.js" defer></script>
