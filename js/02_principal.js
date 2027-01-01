@@ -3,6 +3,11 @@ const VERSAO_CONSENTIMENTO_RESPONSAVEL='rotinapet-privacidade-2026-10-v1';
 let camadaFundoAtiva='a';
 let ultimoFundoParticulas=null;
 let idTarefaRecemAprovada=null;
+// Campos gravados pelas Cloud Functions no nó filhos/{id}/dados: esse nó é a
+// fonte da verdade. O estado familiar de topo (estado/sonhos etc.) é só uma
+// cópia para o painel dos pais e pode estar desatualizado — nunca pode
+// ressuscitar um sonho removido nem apagar um sonho novo de outro aparelho.
+const CAMPOS_SERVIDOR_CRIANCA=['sonhos','solicitacoesPremios','moedas','dinheiroAcumulado','totalSacado','mesadaAtiva','pets','conquistas','habilidades','streak','ultimoDiaConcluido','ultimoStreakPremiado','tarefasHojeCount','registroDiario','historicoConclusoes','desafiosMathAcertos','escudosOfensiva','bauDatasResgatados','bauDiarioAbertoData','surpresaResgatadaData','eventoSemanalData','missaoFamilia','avisosRecompensas','historicoRecompensas','historicoEngajamento','ultimoAcaoPet','ultimoDecay','desafioDiarioData','desafioDiarioFeitoData','petsComprados','fundosComprados','palcosComprados','miniPetsComprados','gestosDesbloqueados','axoloteReacoes','axoloteReacoesCompradas','acessorios','personalizacao'];
 const CAMPOS_CRIANCA=['tarefasExcluidas','personalizacao','metasPersonalizadas','gestosDesbloqueados','axoloteReacoes','axoloteReacoesCompradas','palcoAtual','palcosComprados','decoracaoItens','extraDiaRemovida','avisosMissao','miniPetsComprados','miniPetAtivo','bauDatasResgatadas','historicoRecompensas','avisosRecompensas','acessorios','conquistas','habilidades','desafiosMathAcertos','dinheiroAcumulado','mesadaAtiva','fundoAtual','fundosComprados','temaInterfaceAtual','historicoConclusoes','idadeCrianca','dificuldadeJogos','nomePet','lembreteEnviadoData','metaMoedas','moedas','onboardingVistoCrianca','pausaAte','petAtual','petsComprados','pets','recompensas','sonhos','registroDiario','solicitacoesPremios','streak','surpresaResgatadaData','tarefas','tarefasHojeCount','timerFim','totalSacado','ultimoDiaAcesso','ultimoDiaConcluido','ultimoStreakPremiado','vozSalva','ultimoAcaoPet','ultimoDecay','desafioDiarioData','desafioDiarioFeitoData','bauDiarioAbertoData','escudosOfensiva','eventoSemanalData','missaoFamilia','mensagensPais','historicoEngajamento'];
 const CORES_CONFETE_PET={gato:['#a78bfa','#1e293b','#f8fafc'],cachorra:['#f4a261','#e76f51','#fff7ed'],cabra:['#f5e6d3','#a0522d','#fefce8'],frango:['#fff9c4','#ff6b6b','#ffcc00'],unicornio:['#f9a8d4','#a78bfa','#67e8f9'],dinossauro:['#84cc16','#166534','#f59e0b'],capivara:['#c08457','#92400e','#fde68a'],axolote:['#f5a7c7','#7dd3d7','#e8faff'],be:['#38bdf8','#1e293b','#fde68a']};
 const EMBLEMAS_HABILIDADES=[
@@ -1012,6 +1017,7 @@ function trocarCriancaAtiva(novoId,perfilRecemCriado=false){
     atualizarTarefasAprovacaoDaNuvem();
   }
   mostrarToast(`🐾 Agora é a vez de ${estado.criancas[novoId].nome}!`);
+  atualizarCamposServidorDaNuvem(novoId);
 }
 function criarNovaCrianca(nome,emoji){
   const id='c_'+Date.now().toString(36);
@@ -1427,6 +1433,12 @@ async function carregarEstadoNuvem(){
     }else{const padrao=extrairCamposPrivadosPais(estadoInicial);CAMPOS_PRIVADOS_PAIS.forEach(k=>{estado[k]=padrao[k]})}
     normalizarEmailsRecuperacao();
     garantirCriancaAtiva();
+    // O nó estado pode estar desatualizado (ex.: sonho removido no servidor
+    // ainda presente na cópia familiar). Corrige pelos nós individuais antes
+    // de exibir; o salvar() do fim da sincronização propaga a correção.
+    if(acessoFamiliar?.role==='parent'){
+      await Promise.all(Object.keys(estado.criancas||{}).map(id=>atualizarCamposServidorDaNuvem(id)));
+    }
     localStorage.setItem(`ROTINAPET_SAVE_${codigoFamilia}`,JSON.stringify(estado));
     atualizarTela();
     return true;
@@ -1451,7 +1463,46 @@ function aplicarTarefasDaCriancaSemPerderCadastro(tarefasBase,tarefasFilha){
 function mesclarDadosPerfilCriancaAtivo(perfilSalvo,dadosAtuais){
   // O filho ativo também existe no estado do topo. Esse estado é atualizado a cada
   // gravação; o perfil aninhado pode estar desatualizado até a troca de criança.
-  return {...(perfilSalvo||{}),...(dadosAtuais||{})};
+  const mesclado={...(perfilSalvo||{}),...(dadosAtuais||{})};
+  // Exceção: campos do servidor (sonhos, moedas, conquistas...) vêm sempre do
+  // perfil remoto mais recente. O estado local/topo desatualizado não pode
+  // ressuscitar um sonho removido nem apagar um sonho criado em outro aparelho.
+  CAMPOS_SERVIDOR_CRIANCA.forEach(k=>{
+    if(perfilSalvo&&Object.prototype.hasOwnProperty.call(perfilSalvo,k))mesclado[k]=perfilSalvo[k];
+  });
+  return mesclado;
+}
+// Aplica os campos do servidor vindos do nó filhos/{id}/dados (fonte da
+// verdade) sobre o estado local. Retorna true se algo mudou.
+function aplicarCamposServidorCrianca(childId,dadosServidor){
+  if(!childId||!dadosServidor||typeof dadosServidor!=='object')return false;
+  let mudou=false;
+  estado.criancasDados=estado.criancasDados||{};
+  const perfil=estado.criancasDados[childId]||(estado.criancasDados[childId]={});
+  CAMPOS_SERVIDOR_CRIANCA.forEach(k=>{
+    if(!Object.prototype.hasOwnProperty.call(dadosServidor,k))return;
+    const valor=JSON.parse(JSON.stringify(dadosServidor[k]??null));
+    if(JSON.stringify(perfil[k]??null)!==JSON.stringify(valor)){perfil[k]=valor;mudou=true}
+    if(String(estado.criancaAtivaId||'')===String(childId)&&JSON.stringify(estado[k]??null)!==JSON.stringify(valor)){estado[k]=JSON.parse(JSON.stringify(valor));mudou=true}
+  });
+  return mudou;
+}
+// Busca o nó da criança no servidor e corrige os campos protegidos locais.
+// Se corrigiu algo, propaga com salvar() para o estado familiar de topo também
+// ficar sem o sonho removido (senão o próximo listener/reload o ressuscita).
+async function atualizarCamposServidorDaNuvem(childId){
+  if(acessoFamiliar?.role!=='parent'||!dbFirebase||!navigator.onLine||!childId)return false;
+  try{
+    const snap=await dbFirebase.ref('rotinapet/familias/'+codigoFamilia+'/filhos/'+childId+'/dados').once('value');
+    const dados=snap.val()?.dados;
+    if(!dados||typeof dados!=='object')return false;
+    if(!aplicarCamposServidorCrianca(childId,dados))return false;
+    salvarLocalmente();
+    atualizarTela();renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();renderizarGerenciamentoPremiosPais();
+    if(document.getElementById('modal-pais')?.classList.contains('mostrar'))renderizarPainelPais();
+    if(!cargaNuvemPendente)await salvar();
+    return true;
+  }catch(e){console.warn('Campos do servidor da criança:',e);return false}
 }
 function aplicarEstadoRemotoComMerge(d){
   if(!d||typeof d!=='object')return;
@@ -1581,6 +1632,9 @@ async function iniciarSincronizacaoNuvem(){
       atualizarTela();
       atualizarStatusSyncUI();
       mostrarToast('☁️ Sincronizado');
+      // Um estado familiar desatualizado pode ter trazido de volta um sonho
+      // removido no servidor; o nó da criança decide e a correção é propagada.
+      atualizarCamposServidorDaNuvem(String(estado.criancaAtivaId||''));
     }
   });
   return true;
@@ -4291,6 +4345,7 @@ async function aprovarTarefaPais(id){
     if(resultado.status==='already-paid'){mostrarToast('ℹ️ Esta tarefa já havia sido processada. Os dados foram atualizados.');}
     else{
       if(tarefaAtualizada){await apagarFotoDepoisDaAprovacao(tarefaAtualizada,registroTarefaHoje(tarefaAtualizada));await persistirTarefaIndividualV2(tarefaAtualizada,childId);await salvar();}
+      else await salvar();
       mostrarToast('✅ Tarefa aprovada! Recompensas registradas uma única vez.');
       playSound('moedas');
     }
@@ -5631,12 +5686,15 @@ async function executarEconomiaPais(action,requestId,extra={}){
     const snap=await dbFirebase.ref('rotinapet/familias/'+codigoFamilia+'/filhos/'+childId+'/dados').once('value');
     const dados=snap.val()?.dados;if(!dados||typeof dados!=='object')throw new Error('Operação registrada, mas os dados não foram atualizados.');
     aplicarDadosCrianca(dados);estado.criancasDados=estado.criancasDados||{};estado.criancasDados[childId]=JSON.parse(JSON.stringify(dados));
-    salvarLocalmente();atualizarTela();
+    salvarLocalmente();atualizarTela();renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();renderizarGerenciamentoPremiosPais();
+    // Propaga o resultado do servidor para o estado familiar de topo. Sem isso
+    // a cópia antiga (com o sonho removido) ressuscitava no próximo sync/reload.
+    await salvar();
     return resposta?.data||{status:'completed'};
   }catch(error){
     console.error('Falha na operação econômica dos responsáveis:',action,error);
     // Tela pode estar desatualizada (ex.: sonho já respondido): recarrega da nuvem e redesenha.
-    try{const snap=await dbFirebase.ref('rotinapet/familias/'+codigoFamilia+'/filhos/'+childId+'/dados').once('value');const dados=snap.val()?.dados;if(dados&&typeof dados==='object'){aplicarDadosCrianca(dados);estado.criancasDados=estado.criancasDados||{};estado.criancasDados[childId]=JSON.parse(JSON.stringify(dados));salvarLocalmente();atualizarTela();renderizarPainelPais();renderizarLojaRecompensas();}}catch(e){}
+    try{const snap=await dbFirebase.ref('rotinapet/familias/'+codigoFamilia+'/filhos/'+childId+'/dados').once('value');const dados=snap.val()?.dados;if(dados&&typeof dados==='object'){aplicarDadosCrianca(dados);estado.criancasDados=estado.criancasDados||{};estado.criancasDados[childId]=JSON.parse(JSON.stringify(dados));salvarLocalmente();atualizarTela();renderizarPainelPais();renderizarLojaRecompensas();await salvar();}}catch(e){}
     const detalhe=String(error?.message||'');
     if(/não está aguardando|nao esta aguardando/i.test(detalhe))mostrarAviso('💭','Sonho já respondido','Esse sonho já foi respondido e a tela foi atualizada. Veja a lista de sonhos novamente.');
     else mostrarAviso('⚠️','Não deu certo',detalhe||'Tente novamente em alguns instantes.');
