@@ -13,7 +13,7 @@
     { id: 'coelho', nome: 'Coelhinho', preco: 110, descricao: 'Fica saltitando de um lado para o outro.' },
     { id: 'joaninha', nome: 'Joaninha', preco: 30, descricao: 'Vermelhinha e cheia de pintinhas da sorte.' },
     { id: 'corujinha', nome: 'Corujinha', preco: 70, descricao: 'Olhões curiosos que piscam devagarinho.' },
-    { id: 'dragaozinho', nome: 'Dragãozinho', preco: 180, descricao: 'Raro! Solta fumacinha em forma de coração.' },
+    { id: 'dragaozinho', nome: 'Dragãozinho', preco: 300, descricao: 'Raro! Solta fumacinha em forma de coração.' },
     { id: 'hamster', nome: 'Hamster Carinhoso', preco: 0, descricao: 'Grátis para teste: fica juntinho segurando sua sementinha.' }
   ];
   const desenhos = {

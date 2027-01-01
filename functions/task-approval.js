@@ -3,10 +3,9 @@
 const CHILD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const { CHILD_FIELDS } = require('./family-migration');
 const { awardLevelAchievements } = require('./level-achievements');
+const { classicConditions, awardClassicAchievements } = require('./classic-achievements');
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const ACHIEVEMENTS = [['primeira',10],['diaCheio',25],['mestreMath',30],['cem',30],['streak7',50],['nivel10',60],['pet5',80],['tarefas10',45],['acessorio',20],['objeto',35],['streak30',100]];
 const SKILLS = new Set(['organizacao','leitura','natureza']);
-const OBJECT_IDS = new Set(['obj_bola','obj_caixas','obj_planta','obj_livro','obj_varinha','obj_balao','obj_cama','obj_bebedouro','obj_osso','obj_peixe','obj_pipa','obj_brinquedos','obj_microfone','obj_medalha']);
 
 function safeKey(id) {
   return String(id ?? '').replaceAll('.', '_').replaceAll('#', '_').replaceAll('$', '_').replaceAll('[', '_').replaceAll(']', '_').replaceAll('/', '_').slice(0, 80);
@@ -150,21 +149,11 @@ function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanc
 
   addXp(data, xp);
   const approved = taskList.filter(item => statusOn(item, day) === 'aprovada').length;
-  const level = Math.max(1,...Object.values(data.pets || {}).map(p => Number(p?.nivel)||1));
-  const bought = data.acessorios?.comprados || [];
-  const conditions = {
-    primeira:approved>=1, diaCheio:data.tarefasHojeCount>=5, mestreMath:Number(data.desafiosMathAcertos)>=10,
-    cem:Number(data.moedas)>=100, streak7:Number(data.streak)>=7, nivel10:level>=10, pet5:level>=15,
-    tarefas10:approved>=10, acessorio:bought.length>=1, objeto:bought.some(id=>OBJECT_IDS.has(id)), streak30:Number(data.streak)>=30
-  };
-  data.conquistas = {...(data.conquistas || {})};
-  let achievementCoins = 0, achievementXp = 0;
-  for (const [id, coins] of ACHIEVEMENTS) if (!data.conquistas[id] && conditions[id]) {
-    data.conquistas[id] = true; achievementCoins += coins; achievementXp += 30;
-  }
-  // A aprovação credita somente a recompensa definida na tarefa.
-  // Bônus de conquistas não são somados silenciosamente ao pagamento da missão.
-  if (achievementXp) addXp(data, achievementXp);
+  // Conquistas clássicas pagam aqui também (antes só marcavam, sem creditar),
+  // uma única vez via conquistasPagas — incluindo retroativo de quem já
+  // tinha desbloqueado sem receber. Ver classic-achievements.js.
+  const achievement = awardClassicAchievements(data, classicConditions(data, approved), addXp);
+  const achievementCoins = achievement.coins, achievementXp = achievement.xp;
 
   let weeklyReward = null;
   const streak = Number(data.streak) || 0;

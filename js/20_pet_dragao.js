@@ -1,4 +1,4 @@
-/* Dragãozinho Roxo, pet da loja (300 PetCoins): só respiração e piscada (WebP animado em loop). */
+/* Dragãozinho Roxo, pet da loja (700 PetCoins): só respiração e piscada (WebP animado em loop). */
 (() => {
   const src='animacoes/dragao/01_parado.webp?v=pet-dragao-v1';
   let img=null;

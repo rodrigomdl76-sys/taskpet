@@ -1,5 +1,6 @@
 'use strict';
 const {awardLevelAchievements}=require('./level-achievements');
+const {classicConditions,awardClassicAchievements}=require('./classic-achievements');
 const EVENTS=[
 {id:'carnaval',start:[2,10],end:[3,5],coins:3,xp:5},
 {id:'pascoa',start:[3,20],end:[4,25],coins:4,xp:6},
@@ -8,14 +9,14 @@ const EVENTS=[
 {id:'natal',start:[12,1],end:[12,26],coins:5,xp:10},
 {id:'ano_novo',start:[12,27],end:[1,5],coins:4,xp:8}
 ];
-const FUND_PRICES={chuva:12,noite:20,arcoiris:30,praia:25,floresta:22,arena_galactica:55,estadio_lunar:45,reino_dos_doces:40,festa:35,halloween:40,halloween_castelo:45,estadio:45,quarto:35,mario:50,dino:45,princesa:40,astronauta:50,pirata:45,fazenda:35,neve:40,castelo_noturno:40,deserto_cactos:30,quarto_gamer:50,floresta_blocos:45,floresta_encantada:40,cachoeira_florida:35,ferias_praia:45};
+const FUND_PRICES={chuva:12,noite:20,arcoiris:30,praia:25,floresta:22,arena_galactica:120,estadio_lunar:90,reino_dos_doces:80,festa:35,halloween:80,halloween_castelo:90,estadio:90,quarto:35,mario:100,dino:90,princesa:80,astronauta:100,pirata:90,fazenda:35,neve:80,castelo_noturno:80,deserto_cactos:30,quarto_gamer:100,floresta_blocos:90,floresta_encantada:80,cachoeira_florida:35,ferias_praia:90};
 const STAGE_PRICES={floresta:20,nuvem:25,estrelas:35,doce:30,ouro:40};
 const ACCESSORY_PRICES={chapeu:15,oculos:18,laco:15,cachecol:20,gravata:16,coroa:28,fone:25,grinalda:22,bone:18,unicornio_estelar:32,dino_crista:30,capi_lotus:28,obj_bola:24,obj_caixas:32,obj_planta:20,obj_livro:28,obj_varinha:30,obj_balao:22,obj_cama:34,obj_bebedouro:26,obj_osso:24,obj_peixe:36,obj_pipa:29,obj_brinquedos:32,obj_microfone:38,obj_medalha:42};
 
 const MINI_PETS={
  passarinho:{price:0},abelha:{price:25,achievement:'natureza'},drone:{price:45,achievement:'mestreMath'},
  disco:{price:60,achievement:'streak7'},balao:{price:20,achievement:'primeira'},sapo:{price:80},
- pato:{price:95},tartaruga:{price:120},vagalumes:{price:60},coelho:{price:110},hamster:{price:0},joaninha:{price:30},corujinha:{price:70},dragaozinho:{price:180}
+ pato:{price:95},tartaruga:{price:120},vagalumes:{price:60},coelho:{price:110},hamster:{price:0},joaninha:{price:30},corujinha:{price:70},dragaozinho:{price:300}
 };
 const GESTURES={pulinho:{price:45,streak:7},giro:{price:75,streak:14}};
 const AXOLOTL_REACTIONS={giro:30,carinho:25,risada:25,brilho:30,espiar:25};
@@ -48,21 +49,13 @@ const ATELIER_ITEMS={
 };
 
 const PETS={be:true,gato:true,axolote:true,coelho:true,cachorro:true,panda:true,dragao:true};
-const PET_PRICES={be:0,coelho:90,gato:100,cachorro:120,axolote:150,panda:200,dragao:300};
+const PET_PRICES={be:0,coelho:150,gato:180,cachorro:220,axolote:300,panda:450,dragao:700};
 const DAY_REWARDS={surpresa:{minCoins:1,maxCoins:4,xpChance:.4,xp:3,happiness:8}};
 function brazilDay(date){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);}
-const ACHIEVEMENTS=[['primeira',10],['diaCheio',25],['mestreMath',30],['cem',30],['streak7',50],['nivel10',60],['pet5',80],['tarefas10',45],['acessorio',20],['objeto',35],['streak30',100]];
-const OBJECT_IDS=new Set(['obj_bola','obj_caixas','obj_planta','obj_livro','obj_varinha','obj_balao','obj_cama','obj_bebedouro','obj_osso','obj_peixe','obj_pipa','obj_brinquedos','obj_microfone','obj_medalha']);
 function awardAchievements(data){
  const tasks=Array.isArray(data.tarefas)?data.tarefas:[];
  const approved=tasks.filter(t=>Object.values(t?.registros||{}).some(r=>r?.status==='aprovada')||t?.status==='aprovada').length;
- const level=Math.max(1,...Object.values(data.pets||{}).map(p=>Number(p?.nivel)||1));
- const bought=data.acessorios?.comprados||[];
- const conditions={primeira:approved>=1,diaCheio:Number(data.tarefasHojeCount)>=5,mestreMath:Number(data.desafiosMathAcertos)>=10,cem:Number(data.moedas)>=100,streak7:Number(data.streak)>=7,nivel10:level>=10,pet5:level>=15,tarefas10:approved>=10,acessorio:bought.length>=1,objeto:bought.some(id=>OBJECT_IDS.has(id)),streak30:Number(data.streak)>=30};
- data.conquistas={...(data.conquistas||{})};let coins=0,xp=0;
- for(const [id,reward] of ACHIEVEMENTS)if(!data.conquistas[id]&&conditions[id]){data.conquistas[id]=true;coins+=reward;xp+=30;}
- if(coins)data.moedas=(Number(data.moedas)||0)+coins;if(xp)addXp(data,xp);
- return {coins,xp};
+ return awardClassicAchievements(data,classicConditions(data,approved),addXp);
 }
 function addXp(data,amount){
  const id=PETS[data.petAtual]?data.petAtual:'gato';data.pets={...(data.pets||{})};
@@ -197,7 +190,7 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
   data.axoloteReacoesCompradas=[...owned,...migrated];details.migratedIds=migrated;
  }else if(operation==='concluir_desafio_diario'){
   if(data.desafioDiarioFeitoData===day)return {alreadyClaimed:true,operation};
-  data.desafioDiarioData=day;data.desafioDiarioFeitoData=day;coins=10;xp=20;credit(data,day,coins,xp);
+  data.desafioDiarioData=day;data.desafioDiarioFeitoData=day;coins=5;xp=20;credit(data,day,coins,xp);
  }else if(operation==='abrir_bau_diario'){
   const target=chestDate||day;
   if(typeof target!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(target))return {reason:'invalid-item'};
@@ -212,7 +205,7 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
   const roll=random();
   let reward={kind:'shield'};
   if(roll<0.55){
-   coins=8+Math.floor(random()*8);credit(data,target,coins,0);
+   coins=5+Math.floor(random()*6);credit(data,target,coins,0);
    if(data.mesadaAtiva!==false){const rate=Number(family.estado?.taxaCambio);data.dinheiroAcumulado=(Number(data.dinheiroAcumulado)||0)+coins*(Number.isFinite(rate)&&rate>=0?rate:0.01);}
    reward={kind:'coins',coins};
   }else if(roll<0.88){xp=20;addXp(data,xp);reward={kind:'xp',xp};}

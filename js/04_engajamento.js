@@ -29,7 +29,7 @@ function renderizarEngajamento(){
   garantirEngajamento();
   const hoje=hojeLocal(),feito=estado.desafioDiarioFeitoData===hoje;
   const d=document.getElementById('engajamento-desafio'),st=document.getElementById('engajamento-streak'),b=document.getElementById('btn-bau-diario');
-  if(d)d.innerHTML=feito?`✅ Desafio concluído: <b>${esc(estado.desafioDiario[0])}</b>`:`🌟 <b>Desafio especial:</b> ${esc(estado.desafioDiario[0])}<br><small>${esc(estado.desafioDiario[1])} · +10 🪙 e +20 XP</small>`;
+  if(d)d.innerHTML=feito?`✅ Desafio concluído: <b>${esc(estado.desafioDiario[0])}</b>`:`🌟 <b>Desafio especial:</b> ${esc(estado.desafioDiario[0])}<br><small>${esc(estado.desafioDiario[1])} · +5 🪙 e +20 XP</small>`;
   if(st)st.textContent=`🔥 ${Number(estado.streak)||0} dias`;
   const pode=Number(estado.tarefasHojeCount||0)>0||feito,aberto=estado.bauDiarioAbertoData===hoje;
   if(b){b.disabled=!pode||aberto;b.textContent=aberto?'✅ Baú aberto':pode?'🎁 Baú do dia':'🔒 Faça uma missão';}
@@ -44,7 +44,7 @@ async function concluirDesafioDiario(){
   if(!resultado)return;
   if(resultado.status==='already-claimed')return mostrarToast('✅ O desafio de hoje já foi concluído.');
   registrarEngajamento('Desafio diário concluído');dispararConfetes();
-  mostrarAviso('🌟','Desafio concluído!','+10 moedas e +20 XP foram adicionados.');atualizarTela();
+  mostrarAviso('🌟','Desafio concluído!','+5 moedas e +20 XP foram adicionados.');atualizarTela();
 }
 let bauDataEmAbertura=null;
 function bauJaResgatado(data){return estado.bauDiarioAbertoData===data||(estado.bauDatasResgatadas||[]).includes(data)}

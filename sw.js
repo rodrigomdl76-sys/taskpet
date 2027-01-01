@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotinapet-cache-v182';
+const CACHE_NAME = 'rotinapet-cache-v183';
 const RUNTIME_CACHE_NAME = 'rotinapet-media-v17';
 const KEEP_CACHES = new Set([CACHE_NAME, RUNTIME_CACHE_NAME]);
 const MAX_RUNTIME_ENTRIES = 100;
@@ -56,9 +56,9 @@ const ASSETS = [
   "./css/05_evolucao_pet.css",
   "./css/13_gato_laranja.css?v=ovo-gato-brilhos-v1",
   "./third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1",
-  "./js/02_principal.js?v=sonhos-sync-v1",
+  "./js/02_principal.js?v=balanceamento-v1",
   "./js/03_extras_01.js",
-  "./js/04_engajamento.js?v=mesada-tarefas-v1",
+  "./js/04_engajamento.js?v=balanceamento-v1",
   "./css/06_extras_01.css",
   "./js/05_interface.js",
   "./css/07_extras_02.css",
@@ -69,7 +69,7 @@ const ASSETS = [
 
   "./js/08_meu_pet.js?v=pets-loja-v1",
   "./js/09_gato_laranja.js?v=pets-loja-v1",
-  "./js/10_pet_companheiro.js?v=minipets-novos-v1",
+  "./js/10_pet_companheiro.js?v=balanceamento-v1",
   "./css/17_pet_no_chao.css?v=pets-loja-v1",
   "./css/18_topo_limpo.css?v=seletor-pet-v1",
   "./css/19_plataforma_pet.css?v=1",

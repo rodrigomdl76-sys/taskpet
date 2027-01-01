@@ -2,7 +2,7 @@
 const test=require('node:test');const assert=require('node:assert/strict');
 const {applyOperation,createEconomyRewardHandler}=require('../economy-rewards');
 class HttpsError extends Error{constructor(code,message){super(message);this.code=code;}}
-function family(extra={}){return {estado:{metaFamiliarDias:5},filhos:{c1:{dados:{dados:{moedas:10,streak:8,pets:{gato:{nivel:1,xp:0,felicidade:90}},petAtual:'gato',conquistas:{streak7:true}},schemaVersion:1}}},...extra};}
+function family(extra={}){return {estado:{metaFamiliarDias:5},filhos:{c1:{dados:{dados:{moedas:10,streak:8,pets:{gato:{nivel:1,xp:0,felicidade:90}},petAtual:'gato',conquistas:{streak7:true},conquistasPagas:{streak7:true,cem:true,primeira:true}},schemaVersion:1}}},...extra};}
 test('surpresa diária é fixa por dia e idempotente',()=>{
  const f=family();const a=applyOperation(f,{childId:'c1',operation:'surpresa',now:Date.parse('2026-12-10T15:00:00Z'),random:()=>0});
  assert.equal(a.coins,1);assert.equal(a.family.filhos.c1.dados.dados.moedas,11);
@@ -123,7 +123,7 @@ test('daily challenge pays once and records server-side completion',()=>{
  const f=family();
  const result=applyOperation(f,{childId:'c1',operation:'concluir_desafio_diario',now:Date.parse('2026-12-10T12:00:00Z')});
  const data=result.family.filhos.c1.dados.dados;
- assert.equal(data.moedas,20);assert.equal(data.desafioDiarioFeitoData,'2026-12-10');
+ assert.equal(data.moedas,15);assert.equal(data.desafioDiarioFeitoData,'2026-12-10');
  assert.equal(data.pets.gato.xp,20);
  const duplicate=applyOperation(result.family,{childId:'c1',operation:'concluir_desafio_diario',now:Date.parse('2026-12-10T13:00:00Z')});
  assert.equal(duplicate.alreadyClaimed,true);
@@ -133,8 +133,8 @@ test('daily chest reward is server-randomized, idempotent and applies allowance 
  const d=f.filhos.c1.dados.dados;d.tarefasHojeCount=1;d.mesadaAtiva=true;d.dinheiroAcumulado=5;
  const result=applyOperation(f,{childId:'c1',operation:'abrir_bau_diario',now:Date.parse('2026-12-10T12:00:00Z'),random:()=>0});
  const data=result.family.filhos.c1.dados.dados;
- assert.equal(data.moedas,18);assert.equal(data.dinheiroAcumulado,5.16);
- assert.deepEqual(result.details.reward,{kind:'coins',coins:8});
+ assert.equal(data.moedas,15);assert.equal(data.dinheiroAcumulado,5.1);
+ assert.deepEqual(result.details.reward,{kind:'coins',coins:5});
  const duplicate=applyOperation(result.family,{childId:'c1',operation:'abrir_bau_diario',now:Date.parse('2026-12-10T13:00:00Z'),random:()=>0});
  assert.equal(duplicate.alreadyClaimed,true);
 });

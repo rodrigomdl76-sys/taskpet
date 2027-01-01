@@ -1,7 +1,7 @@
 'use strict';
 const CHILD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const PROTECTED_FIELDS = new Set([
-  'moedas','dinheiroAcumulado','totalSacado','mesadaAtiva','pets','conquistas','habilidades',
+  'moedas','dinheiroAcumulado','totalSacado','mesadaAtiva','pets','conquistas','conquistasPagas','habilidades',
   'streak','ultimoDiaConcluido','ultimoStreakPremiado','tarefasHojeCount','registroDiario',
   'historicoConclusoes','desafiosMathAcertos','escudosOfensiva','bauDatasResgatadas',
   'bauDiarioAbertoData','surpresaResgatadaData','eventoSemanalData','missaoFamilia',

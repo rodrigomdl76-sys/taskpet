@@ -1,5 +1,6 @@
 'use strict';
 const {awardLevelAchievements}=require('./level-achievements');
+const {classicConditions,awardClassicAchievements}=require('./classic-achievements');
 const CHILD_ID=/^[A-Za-z0-9_-]{1,64}$/;
 const GAMES={
   matematica:{coins:1,xp:1},
@@ -10,18 +11,10 @@ const GAMES={
   intruso:{coins:2,xp:2},
   padrao:{coins:2,xp:2}
 };
-const ACHIEVEMENTS=[['primeira',10],['diaCheio',25],['mestreMath',30],['cem',30],['streak7',50],['nivel10',60],['pet5',80],['tarefas10',45],['acessorio',20],['objeto',35],['streak30',100]];
-const OBJECT_IDS=new Set(['obj_bola','obj_caixas','obj_planta','obj_livro','obj_varinha','obj_balao','obj_cama','obj_bebedouro','obj_osso','obj_peixe','obj_pipa','obj_brinquedos','obj_microfone','obj_medalha']);
 function awardAchievements(data){
  const tasks=Array.isArray(data.tarefas)?data.tarefas:[];
  const approved=tasks.filter(t=>Object.values(t?.registros||{}).some(r=>r?.status==='aprovada')||t?.status==='aprovada').length;
- const level=Math.max(1,...Object.values(data.pets||{}).map(p=>Number(p?.nivel)||1));
- const bought=data.acessorios?.comprados||[];
- const conditions={primeira:approved>=1,diaCheio:Number(data.tarefasHojeCount)>=5,mestreMath:Number(data.desafiosMathAcertos)>=10,cem:Number(data.moedas)>=100,streak7:Number(data.streak)>=7,nivel10:level>=10,pet5:level>=15,tarefas10:approved>=10,acessorio:bought.length>=1,objeto:bought.some(id=>OBJECT_IDS.has(id)),streak30:Number(data.streak)>=30};
- data.conquistas={...(data.conquistas||{})};let coins=0,xp=0;
- for(const [id,reward] of ACHIEVEMENTS)if(!data.conquistas[id]&&conditions[id]){data.conquistas[id]=true;coins+=reward;xp+=30;}
- if(coins)data.moedas=(Number(data.moedas)||0)+coins;if(xp)addXp(data,xp);
- return {coins,xp};
+ return awardClassicAchievements(data,classicConditions(data,approved),addXp);
 }
 function addXp(data,amount){
   const petId=typeof data.petAtual==='string'?data.petAtual:'gato';
