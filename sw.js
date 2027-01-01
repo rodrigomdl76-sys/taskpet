@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotinapet-cache-v178';
+const CACHE_NAME = 'rotinapet-cache-v179';
 const RUNTIME_CACHE_NAME = 'rotinapet-media-v17';
 const KEEP_CACHES = new Set([CACHE_NAME, RUNTIME_CACHE_NAME]);
 const MAX_RUNTIME_ENTRIES = 100;
@@ -79,6 +79,7 @@ const ASSETS = [
   "./js/17_atelie_pet.js?v=fantasias-por-fase-v4",
   "./js/18_minijogos_extras.js?v=minijogos-extras-v2",
   "./css/25_pet_be.css?v=pet-be-v2",
+  "./css/26_modernizacao.css?v=modernizacao-v1",
   "./js/19_pet_be.js?v=pet-be-v1"
 ];
 

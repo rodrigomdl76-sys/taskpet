@@ -1,0 +1,121 @@
+/* ============================================================
+   RotinaPet — camada de modernização visual (2027-01)
+   Carregada por último: consolida tokens e eleva legibilidade,
+   áreas de toque e consistência sem mudar comportamento/dados.
+   Não toca nas animações do pet (só respirar/piscar).
+   ============================================================ */
+:root{
+  --rp-roxo:#7c3aed; --rp-roxo-escuro:#5b21b6; --rp-rosa:#db2777;
+  --rp-gradiente-marca:linear-gradient(135deg,#7c3aed,#db2777);
+  --rp-texto:#172033; --rp-texto-suave:#64748b; --rp-borda:#e7e5f4;
+  --rp-superficie:#ffffff; --rp-superficie-suave:#f8f7fc;
+  --rp-raio-p:12px; --rp-raio-m:16px; --rp-raio-g:22px; --rp-raio-xl:28px;
+  --rp-sombra-p:0 2px 8px rgba(76,29,149,.08);
+  --rp-sombra-m:0 8px 24px rgba(76,29,149,.12);
+  --rp-sombra-g:0 24px 60px rgba(15,23,42,.28);
+  --rp-espaco:12px;
+  --rp-fonte-corpo:14px; --rp-fonte-pequena:12px; --rp-fonte-titulo:19px;
+  --rp-toque:44px;
+  --rp-transicao:.22s cubic-bezier(.22,1,.36,1);
+}
+
+/* ---------- Modais ---------- */
+.modal-overlay{background:rgba(23,16,51,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:12px}
+.modal{max-width:400px;border-radius:var(--rp-raio-xl);padding:20px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:var(--rp-sombra-g);font-size:var(--rp-fonte-corpo);line-height:1.45}
+.modal-title{margin-bottom:14px;gap:10px}
+.modal-title h3{font-size:var(--rp-fonte-titulo);letter-spacing:-.01em;color:var(--rp-texto)}
+.close-btn{width:40px;height:40px;flex:0 0 40px;border-radius:14px;background:var(--rp-superficie-suave);color:var(--rp-texto-suave);font-size:16px;transition:background var(--rp-transicao),transform var(--rp-transicao)}
+.close-btn:active{transform:scale(.92);background:#ede9fe}
+.caixa-pin{border-radius:var(--rp-raio-xl);box-shadow:var(--rp-sombra-g);font-size:var(--rp-fonte-corpo)}
+
+/* ---------- Botões ---------- */
+.primary-btn{min-height:var(--rp-toque);padding:11px 16px;border-radius:var(--rp-raio-m);font-size:14px;background:var(--rp-gradiente-marca);box-shadow:0 6px 16px rgba(124,58,237,.28);transition:transform var(--rp-transicao),filter var(--rp-transicao),opacity var(--rp-transicao)}
+.primary-btn:active{transform:scale(.97);filter:brightness(1.06)}
+.primary-btn.green-btn{background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 6px 16px rgba(16,185,129,.28)}
+.primary-btn.red-btn{background:linear-gradient(135deg,#f87171,#dc2626);box-shadow:0 6px 16px rgba(220,38,38,.24)}
+.primary-btn.blue-btn{background:linear-gradient(135deg,#0ea5e9,#2563eb);box-shadow:0 6px 16px rgba(37,99,235,.26)}
+.primary-btn.pink-btn{background:linear-gradient(135deg,#fb7185,#e11d48);box-shadow:0 6px 16px rgba(225,29,72,.26)}
+.task-btn{min-height:38px;padding:8px 12px;border-radius:var(--rp-raio-p);font-size:12.5px;transition:transform var(--rp-transicao)}
+.task-btn:active{transform:scale(.95)}
+.pet-action-btn{font-size:12.5px;padding:9px 13px;border-radius:14px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(124,58,237,.45);outline-offset:2px}
+
+/* ---------- Campos ---------- */
+.field-label{font-size:12.5px;color:var(--rp-texto-suave);margin-bottom:6px}
+.field{min-height:46px;padding:11px 13px;border:1.5px solid var(--rp-borda);border-radius:14px;font-size:16px;background:var(--rp-superficie);transition:border-color var(--rp-transicao),box-shadow var(--rp-transicao)}
+.field:focus{border-color:var(--rp-roxo);box-shadow:0 0 0 3px rgba(124,58,237,.16)}
+textarea.field{min-height:64px;line-height:1.4}
+.dia-chip{min-height:40px;display:flex;align-items:center;justify-content:center;font-size:12px;border-radius:12px;border-color:var(--rp-borda)}
+.dia-chip.on{background:var(--rp-gradiente-marca);border-color:transparent}
+
+/* ---------- Cards e listas ---------- */
+.section-card{background:var(--rp-superficie-suave);border:1px solid var(--rp-borda);border-radius:var(--rp-raio-g);padding:14px;margin-bottom:12px;box-shadow:var(--rp-sombra-p)}
+.reward-row,.approval-row,.edit-row,.achievement-row{font-size:13px;padding:12px;border-radius:var(--rp-raio-m);border-color:var(--rp-borda);background:var(--rp-superficie);box-shadow:var(--rp-sombra-p);line-height:1.4}
+.stack{gap:8px}
+.stat{border-radius:var(--rp-raio-m);padding:12px;border:1px solid var(--rp-borda);background:var(--rp-superficie-suave)}
+.stat span{font-size:11px;margin-top:2px}
+.colecao-card{border-radius:var(--rp-raio-g);padding:14px 10px;border-color:var(--rp-borda);box-shadow:var(--rp-sombra-p)}
+.colecao-nome{font-size:13px;margin-top:6px}
+.colecao-sub{font-size:11.5px;line-height:1.4}
+.meta-familiar-card{border-radius:var(--rp-raio-g);padding:14px}
+.pausa-banner{font-size:12.5px;padding:10px 12px;border-radius:14px}
+.relatorio-dia-row{font-size:12.5px;padding:8px 0}
+.heatmap-legenda{font-size:11px}
+
+/* ---------- Loja / sonhos / menu ---------- */
+.fundo-card{min-height:108px;border-radius:var(--rp-raio-g);padding:12px;transition:transform var(--rp-transicao),box-shadow var(--rp-transicao)}
+.fundo-card:active{transform:scale(.97)}
+.shop-tag{font-size:11.5px;padding:5px 10px;border-radius:99px}
+.loja-hub-card{border-radius:var(--rp-raio-g);border-color:var(--rp-borda);box-shadow:var(--rp-sombra-p);transition:transform var(--rp-transicao)}
+.loja-hub-card:active{transform:scale(.98)}
+.loja-hub-card b{font-size:14px}
+.loja-hub-card small{font-size:12px;line-height:1.4}
+.menu-mais-item{border-radius:var(--rp-raio-g);border-color:var(--rp-borda);padding:13px 11px;box-shadow:var(--rp-sombra-p)}
+.menu-mais-item b{font-size:13.5px}
+.menu-mais-item small{font-size:11.5px;line-height:1.35}
+.rp-shop-head{border-radius:var(--rp-raio-g);padding:16px}
+.rp-shop-sub{font-size:12.5px}
+.rp-shop-progress{border-radius:var(--rp-raio-g);padding:14px}
+.rp-shop-progress small{font-size:12px}
+.rp-prize-desc{font-size:12.5px}
+.rp-empty{font-size:13px;border-radius:var(--rp-raio-g);padding:16px}
+.rp-order{font-size:12.5px;border-radius:14px;padding:12px}
+.rp-rel-barra-num{font-size:11.5px}
+.rp-rel-barra-label{font-size:10.5px}
+
+/* ---------- Home: HUD, tarefas, navegação ---------- */
+body .app .hud-tile small{font-size:clamp(10px,2.4vw,11.5px)}
+body .app .home-profile-card .evo-name{font-size:clamp(11px,2.8vw,13px)}
+body .app .task-header b{font-size:clamp(14px,3.6vw,17px)}
+.task-header-count{font-size:clamp(11px,2.8vw,13px)}
+.task-name{font-size:14px;line-height:1.3}
+.task-reward{font-size:12px;margin-top:2px}
+.task-row{padding:9px 0;gap:8px}
+.missao-mini{border-radius:var(--rp-raio-m)}
+.missao-mini-nome{font-size:clamp(11px,2.8vw,13px)}
+.missao-mini-moedas{font-size:clamp(10.5px,2.6vw,12px)}
+body .app .pet-actions .pet-action-btn,body .app .pet-actions .acoes-gato-laranja button{font-size:clamp(11.5px,3vw,14px)}
+body .app .home-nav-btn{min-height:56px;font-size:clamp(10.5px,2.8vw,12.5px);border-radius:17px;transition:transform var(--rp-transicao),background var(--rp-transicao)}
+body .app .home-nav-btn:active{transform:scale(.96)}
+.bottom-btn{font-size:12px!important;min-height:56px}
+@media(max-width:390px){.bottom-btn{font-size:11px!important}}
+.xp-text{font-size:11.5px}
+.evo-name{font-size:11.5px}
+.top-pill-text{font-size:11.5px}
+.top-pill-sub{font-size:9.5px}
+
+/* ---------- Feedback ---------- */
+.toast{font-size:13px;padding:12px 18px;max-width:calc(100vw - 32px);text-align:center;box-shadow:var(--rp-sombra-m)}
+.banner-offline,.banner-evento{font-size:12.5px;padding:9px 12px}
+.balao-fala{font-size:13px;padding:10px 14px;border-radius:18px}
+.pin-erro{font-size:12.5px}
+.pin-key{height:56px;border-radius:16px;font-size:18px}
+.math-options button{min-height:52px;border-radius:16px}
+
+/* ---------- Movimento reduzido ---------- */
+@media(prefers-reduced-motion:reduce){
+  .primary-btn,.task-btn,.close-btn,.fundo-card,.loja-hub-card,.menu-mais-item,
+  body .app .home-nav-btn,.field{transition:none}
+  .primary-btn:active,.task-btn:active,.close-btn:active,.fundo-card:active,
+  .loja-hub-card:active,body .app .home-nav-btn:active{transform:none}
+}
