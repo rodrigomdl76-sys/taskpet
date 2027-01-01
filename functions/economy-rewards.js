@@ -1,4 +1,5 @@
 'use strict';
+const {awardLevelAchievements}=require('./level-achievements');
 const EVENTS=[
 {id:'carnaval',start:[2,10],end:[3,5],coins:3,xp:5},
 {id:'pascoa',start:[3,20],end:[4,25],coins:4,xp:6},
@@ -67,6 +68,7 @@ function addXp(data,amount){
  const id=PETS[data.petAtual]?data.petAtual:'gato';data.pets={...(data.pets||{})};
  const pet={...(data.pets[id]||{nivel:1,xp:0})};pet.nivel=Math.max(1,Number(pet.nivel)||1);pet.xp=Math.max(0,Number(pet.xp)||0)+amount;
  while(pet.xp>=100){pet.xp-=100;pet.nivel++;}data.pets[id]=pet;
+ return awardLevelAchievements(data);
 }
 function credit(data,day,coins,xp){
  data.moedas=(Number(data.moedas)||0)+coins;

@@ -1,4 +1,5 @@
 'use strict';
+const {awardLevelAchievements}=require('./level-achievements');
 const CHILD_ID=/^[A-Za-z0-9_-]{1,64}$/;
 const GAMES={
   matematica:{coins:1,xp:1},
@@ -27,6 +28,7 @@ function addXp(data,amount){
   pet.xp=Math.max(0,Number(pet.xp)||0)+amount;
   while(pet.xp>=100){pet.xp-=100;pet.nivel++;}
   data.pets[petId]=pet;
+  return awardLevelAchievements(data);
 }
 function applyMiniGameReward(current,{gameType,day,timestamp}){
   if(!current||typeof current!=='object')return {reason:'missing-child'};

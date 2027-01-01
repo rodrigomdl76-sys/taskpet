@@ -31,7 +31,7 @@ test('approves task and credits task, currency, allowance, report, skill and XP 
   const root = h.read(), data = root.dados.dados, savedTask = root.tarefas['task-1'];
   assert.equal(result.status, 'approved');
   assert.equal(savedTask.registros['2026-12-10'].pagamentoId, 'tarefa:task-1:2026-12-10');
-  assert.equal(data.moedas, 18); // +8 da tarefa; bônus de conquista não entra no pagamento
+  assert.equal(data.moedas, 28); // +8 da tarefa +10 da conquista de nível 2; bônus das demais conquistas não entra
   assert.equal(data.dinheiroAcumulado, 2.08);
   assert.equal(data.tarefasHojeCount, 1);
   assert.deepEqual(data.registroDiario['2026-12-10'], { tarefas: 1, moedas: 8 });
@@ -45,7 +45,7 @@ test('a repeated approval does not pay twice', async () => {
   await h.approve(request, parent);
   const second = await h.approve(request, parent);
   assert.equal(second.status, 'already-paid');
-  assert.equal(h.read().dados.dados.moedas, 18);
+  assert.equal(h.read().dados.dados.moedas, 28);
 });
 
 test('a recurring task approval applies only to its own day', () => {
@@ -91,13 +91,13 @@ test('rebuilds a missing individual child node from that child family cache and 
   const result = await h.approve(request, parent);
   const root = h.read();
   assert.equal(result.status, 'approved');
-  assert.equal(root.dados.dados.moedas, 18);
+  assert.equal(root.dados.dados.moedas, 28);
   assert.equal(root.dados.dados.dinheiroAcumulado, 2.08);
   assert.equal(root.dados.dados.pets.gato.nivel, 2);
   assert.equal(root.tarefas['task-1'].registros['2026-12-10'].status, 'aprovada');
   const second = await h.approve(request, parent);
   assert.equal(second.status, 'already-paid');
-  assert.equal(h.read().dados.dados.moedas, 18);
+  assert.equal(h.read().dados.dados.moedas, 28);
 });
 
 test('prefers the awaiting envelope task over a stale pending individual copy', async () => {
@@ -117,7 +117,7 @@ test('prefers the awaiting envelope task over a stale pending individual copy', 
   const result = await h.approve(request, parent);
   assert.equal(result.status, 'approved');
   assert.equal(result.reward, 8);
-  assert.equal(h.read().dados.dados.moedas, 18);
+  assert.equal(h.read().dados.dados.moedas, 28);
   assert.equal(h.read().tarefas['task-1'].registros['2026-12-10'].status, 'aprovada');
 });
 
@@ -131,10 +131,10 @@ test('recovers an awaiting task from the child data envelope and approves it onc
   assert.equal(result.status, 'approved');
   assert.equal(root.tarefas['task-1'].registros['2026-12-10'].status, 'aprovada');
   assert.equal(root.dados.dados.tarefas[0].registros['2026-12-10'].status, 'aprovada');
-  assert.equal(root.dados.dados.moedas, 18);
+  assert.equal(root.dados.dados.moedas, 28);
   const second = await h.approve(request, parent);
   assert.equal(second.status, 'already-paid');
-  assert.equal(h.read().dados.dados.moedas, 18);
+  assert.equal(h.read().dados.dados.moedas, 28);
 });
 
 test('recovers an awaiting task from the family legacy cache and approves it once', async () => {
@@ -150,10 +150,10 @@ test('recovers an awaiting task from the family legacy cache and approves it onc
   assert.equal(result.status, 'approved');
   assert.equal(root.tarefas['task-1'].registros['2026-12-10'].status, 'aprovada');
   assert.equal(root.tarefas['task-1'].registros['2026-12-10'].pagamentoId, 'tarefa:task-1:2026-12-10');
-  assert.equal(root.dados.dados.moedas, 18);
+  assert.equal(root.dados.dados.moedas, 28);
   const second = await h.approve(request, parent);
   assert.equal(second.status, 'already-paid');
-  assert.equal(h.read().dados.dados.moedas, 18);
+  assert.equal(h.read().dados.dados.moedas, 28);
 });
 
 test('rejects child callers and unauthenticated callers', async () => {
@@ -200,7 +200,7 @@ test('queues the daily chest without granting its random prize at approval time'
   const data = h.read().dados.dados;
   assert.equal(data.avisosRecompensas[0].tipo, 'bau');
   assert.equal(data.avisosRecompensas[0].data, '2026-12-10');
-  assert.equal(data.moedas, 18); // somente a recompensa da tarefa é creditada
+  assert.equal(data.moedas, 28); // tarefa + conquista de nível 2
 });
 
 

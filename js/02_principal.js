@@ -35,6 +35,17 @@ const CONQUISTAS=[
   ['streak30','🏆','Lenda da Ofensiva','Atinja 30 dias seguidos de ofensiva.',100]
 ];
 
+const CONQUISTAS_NIVEL=[
+  ['nivel_2',2,'🌱','Primeiros Passos',10],
+  ['nivel_3',3,'🐾','Companheiro Fiel',15],
+  ['nivel_5',5,'⭐','Estrela em Ascensão',25],
+  ['nivel_7',7,'🚀','Foguete da Rotina',35],
+  ['nivel_10',10,'💎','Pet Brilhante',50],
+  ['nivel_15',15,'👑','Realeza da Rotina',75],
+  ['nivel_20',20,'🦸','Super Pet',100],
+  ['nivel_25',25,'🌈','Mestre das Missões',150],
+  ['nivel_30',30,'🏆','Lenda da Rotina',200]
+];
 const DETALHES_CENARIO={
   estadio(){return `<svg viewBox="0 0 400 700" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
     <!-- arquibancadas -->
@@ -4938,6 +4949,29 @@ function renderizarPainelProgresso(){
     else texto.textContent='Marco alcançado!';
   }
 }
+function renderizarConquistasNivel(){
+  const lista=document.getElementById('lista-conquistas-nivel');
+  const prog=document.getElementById('xp-nivel-progresso');
+  if(!lista)return;
+  const p=obterDadosPetAtual();
+  const nivel=Math.max(1,Number(p.nivel)||1),xp=Math.max(0,Math.min(99,Number(p.xp)||0));
+  if(prog)prog.innerHTML=`<div style="display:flex;justify-content:space-between;font-size:10px;font-weight:900;color:#5b21b6;margin-bottom:5px"><span>⭐ Nível ${nivel}</span><span>${xp}/100 XP</span></div><div class="progress" style="height:10px;background:#ede9fe;margin-bottom:10px"><div style="width:${xp}%;background:linear-gradient(90deg,#8b5cf6,#ec4899)"></div></div>`;
+  lista.innerHTML=CONQUISTAS_NIVEL.map(([id,nv,emoji,nome,moedas])=>{
+    const ok=!!estado.conquistas?.[id];
+    return `<div class="achievement-row" style="opacity:${ok?1:.55}"><span style="font-size:22px">${emoji}</span><div style="flex:1"><b style="font-size:10px">${esc(nome)}</b><div style="font-size:8px;color:#64748b">Alcance o nível ${nv} · recompensa de ${moedas} 🪙</div></div><span>${ok?'✅':'🔒'}</span></div>`;
+  }).join('');
+  // Aviso de desbloqueio: compara com o que já foi visto neste aparelho.
+  try{
+    const chave='ROTINAPET_CONQUISTAS_NIVEL_VISTAS';
+    const vistas=JSON.parse(localStorage.getItem(chave)||'null');
+    const atuais=CONQUISTAS_NIVEL.filter(([id])=>estado.conquistas?.[id]).map(([id])=>id);
+    if(Array.isArray(vistas)){
+      const novas=CONQUISTAS_NIVEL.filter(([id])=>atuais.includes(id)&&!vistas.includes(id));
+      novas.forEach(([,nv,emoji,nome,moedas])=>mostrarAviso(emoji,'Nova conquista!',`${nome} — você alcançou o nível ${nv} e ganhou ${moedas} PetCoins! 🪙`));
+    }
+    localStorage.setItem(chave,JSON.stringify(atuais));
+  }catch(e){}
+}
 function renderizarConquistas(){
   renderizarPainelProgresso();
   renderizarHabilidades();
@@ -4963,6 +4997,7 @@ function renderizarConquistas(){
       if(elIcone)elIcone.textContent='🎁';
     }
   }
+  renderizarConquistasNivel();
   c.innerHTML='';
   CONQUISTAS.forEach(x=>{
     const ok=!!estado.conquistas?.[x[0]];

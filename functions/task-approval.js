@@ -2,6 +2,7 @@
 
 const CHILD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const { CHILD_FIELDS } = require('./family-migration');
+const { awardLevelAchievements } = require('./level-achievements');
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const ACHIEVEMENTS = [['primeira',10],['diaCheio',25],['mestreMath',30],['cem',30],['streak7',50],['nivel10',60],['pet5',80],['tarefas10',45],['acessorio',20],['objeto',35],['streak30',100]];
 const SKILLS = new Set(['organizacao','leitura','natureza']);
@@ -48,6 +49,7 @@ function addXp(data, amount) {
   pet.xp = Math.max(0, Number(pet.xp) || 0) + Math.max(0, Number(amount) || 0);
   while (pet.xp >= 100) { pet.xp -= 100; pet.nivel += 1; }
   data.pets[petId] = pet;
+  return awardLevelAchievements(data);
 }
 function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanceRate = 0.01, fallbackTask = null}) {
   if (!current || typeof current !== 'object') return {reason:'missing-child'};
