@@ -5510,9 +5510,11 @@ async function executarEconomiaPais(action,requestId,extra={}){
     return resposta?.data||{status:'completed'};
   }catch(error){
     console.error('Falha na operação econômica dos responsáveis:',action,error);
-    const codigo=String(error?.code||'').replace(/^functions\//,'');
-    const detalhe=error?.message||'Erro sem descrição retornado pelo Firebase.';
-    mostrarAviso('⚠️','Falha no pagamento',`A operação "${action}" não foi concluída. ${codigo?codigo+': ':''}${detalhe}`);
+    // Tela pode estar desatualizada (ex.: sonho já respondido): recarrega da nuvem e redesenha.
+    try{const snap=await dbFirebase.ref('rotinapet/familias/'+codigoFamilia+'/filhos/'+childId+'/dados').once('value');const dados=snap.val()?.dados;if(dados&&typeof dados==='object'){aplicarDadosCrianca(dados);estado.criancasDados=estado.criancasDados||{};estado.criancasDados[childId]=JSON.parse(JSON.stringify(dados));salvarLocalmente();atualizarTela();renderizarPainelPais();renderizarLojaRecompensas();}}catch(e){}
+    const detalhe=String(error?.message||'');
+    if(/não está aguardando|nao esta aguardando/i.test(detalhe))mostrarAviso('💭','Sonho já respondido','Esse sonho já foi respondido e a tela foi atualizada. Veja a lista de sonhos novamente.');
+    else mostrarAviso('⚠️','Não deu certo',detalhe||'Tente novamente em alguns instantes.');
     return null;
   }
 }
