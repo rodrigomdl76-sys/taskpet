@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotinapet-cache-v183';
+const CACHE_NAME = 'rotinapet-cache-v185';
 const RUNTIME_CACHE_NAME = 'rotinapet-media-v17';
 const KEEP_CACHES = new Set([CACHE_NAME, RUNTIME_CACHE_NAME]);
 const MAX_RUNTIME_ENTRIES = 100;
@@ -11,6 +11,7 @@ const ASSETS = [
   "./assets/fundos/natal_magico.webp?v=natal-magico-v1",
   "./assets/fundos/ano_novo_feliz.jpg?v=20261231",
   "./assets/fundos/ferias_praia.jpg?v=20270101",
+  "./assets/fundos/carnaval.jpg?v=20270101",
   "./animacoes/fase3/01_parado.webp?v=pets-loja-v1",
   "./animacoes/axolote/fase3/01_parado.webp?v=pets-loja-v1",
   "./animacoes/inicial/01_parado.webp?v=pet-be-v1",
@@ -56,7 +57,7 @@ const ASSETS = [
   "./css/05_evolucao_pet.css",
   "./css/13_gato_laranja.css?v=ovo-gato-brilhos-v1",
   "./third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1",
-  "./js/02_principal.js?v=balanceamento-v1",
+  "./js/02_principal.js?v=onboarding-v1",
   "./js/03_extras_01.js",
   "./js/04_engajamento.js?v=balanceamento-v1",
   "./css/06_extras_01.css",
@@ -88,7 +89,9 @@ const ASSETS = [
   "./css/26_modernizacao.css?v=modernizacao-v1",
   "./js/19_pet_be.js?v=pet-be-v1",
   "./js/20_pet_dragao.js?v=pet-dragao-v1",
-  "./js/21_pets_novos.js?v=pets-novos-v1"
+  "./js/21_pets_novos.js?v=pets-novos-v1",
+  "./css/29_onboarding_conquistas.css?v=onboarding-v1",
+  "./js/22_onboarding_conquistas.js?v=onboarding-v1"
 ];
 
 self.addEventListener('install', event => {

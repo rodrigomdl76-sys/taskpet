@@ -74,6 +74,7 @@
 <link rel="stylesheet" href="css/27_pet_dragao.css?v=pet-dragao-v1">
 <link rel="stylesheet" href="css/28_pets_novos.css?v=pets-novos-v1">
 <link rel="stylesheet" href="css/26_modernizacao.css?v=modernizacao-v1">
+<link rel="stylesheet" href="css/29_onboarding_conquistas.css?v=onboarding-v1">
 </head>
 <body class="cenario-ceu"><div id="rp-startup-screen" role="status" aria-live="polite"><div class="rp-startup-card"><div class="rp-startup-mascot" aria-hidden="true">🐾</div><div class="rp-startup-spinner" aria-hidden="true"></div><strong class="rp-startup-title">Preparando seu cantinho…</strong><span class="rp-startup-caption">Carregando o pet, os cenários e suas aventuras.</span></div></div>
 <!-- Tela Login por E-mail -->
@@ -296,6 +297,7 @@
     <button class="primary-btn" style="width:100%;margin-top:6px;background:#e2e8f0;color:#475569" onclick="fecharOnboardingPais();setTimeout(()=>document.getElementById('input-codigo-familia')?.scrollIntoView({behavior:'smooth',block:'center'}),400)">Ver código da família</button>
   </div>
 </div>
+<div id="modal-onboarding-guiado" class="modal-overlay"><div class="modal" role="dialog" aria-modal="true" aria-label="Configuração inicial dos pais"><div id="onboarding-guiado-conteudo"></div></div></div>
 <div id="modal-fundos" class="modal-overlay"><div class="modal"><div class="modal-title"><h3 id="titulo-loja-visual">🖼️ Loja de Fundos</h3><button class="close-btn" onclick="fecharModal('modal-fundos')">×</button></div>
   <p style="font-size:9px;color:#64748b;margin-bottom:10px" id="desc-loja-visual">Escolha um cenário para seu pet.</p>
   <div class="grid-fundos" id="grid-fundos"></div>
@@ -518,6 +520,7 @@
   <div class="section-card rp-rel-semana" id="relatorio-semana-pais"></div>
   <div class="section-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:5px"><b style="font-size:10px">📊 Resumo</b><div style="display:flex;gap:4px"><button class="primary-btn blue-btn" onclick="abrirRelatorioSemanal()">Semanal</button><button class="primary-btn pink-btn" onclick="abrirRelatorioMensal()">Mensal</button></div></div><div class="stat-grid" style="margin-top:6px"><div class="stat">📋 <b id="stat-feitas">0</b><span>tarefas feitas</span></div><div class="stat">🔥 <b id="stat-ofensiva-pais">0</b><span>dias de ofensiva</span></div><div class="stat">🏆 <b id="stat-conquistas">0</b><span>conquistas</span></div></div></div>
 </details>
+  <button type="button" class="primary-btn" style="width:100%;margin-top:5px;background:#ede9fe;color:#5b21b6" onclick="abrirOnboardingPaisTeste()">👀 Ver onboarding inicial (teste, sem salvar)</button>
   <button class="primary-btn" style="width:100%;margin-top:5px;background:#e2e8f0;color:#475569" onclick="fecharModal('modal-pais');alternarPerfil()">🔄 Trocar Perfil de Usuário</button>
 </div></div>
 <div id="modal-relatorio" class="modal-overlay"><div class="modal"><div class="modal-title"><h3>📊 Relatório Semanal</h3><button class="close-btn" onclick="fecharModal('modal-relatorio')">×</button></div>
@@ -574,7 +577,7 @@
   </div>
 </div>
 <div id="modal-conquistas" class="modal-overlay"><div class="modal">
-  <div class="modal-title"><h3>🏆 Conquistas</h3><button class="close-btn" onclick="fecharModal('modal-conquistas')">×</button></div>
+  <div class="modal-title"><h3>🏆 Conquistas</h3><button type="button" class="btn-compartilhar-conquista" onclick="compartilharProgressoConquistas()">📲 Compartilhar</button><button class="close-btn" onclick="fecharModal('modal-conquistas')">×</button></div>
   <div class="section-card" id="card-bau-semanal" style="background:linear-gradient(135deg,#fef3c7,#fed7aa);border-color:#fb923c;margin-bottom:12px">
     <div style="display:flex;align-items:center;gap:10px">
       <span style="font-size:32px" id="bau-icone">🎁</span>
@@ -638,7 +641,7 @@
   <div id="area-jogo-estrelas" class="hidden"><div id="estrelas-status" style="font-size:11px;font-weight:900;margin-bottom:8px;color:#475569">Pegue 5 estrelas!</div><div id="estrelas-area" style="position:relative;height:190px;border-radius:16px;background:linear-gradient(135deg,#172554,#4c1d95);overflow:hidden;border:2px solid #a78bfa"></div></div>
 </div></div>
 <div id="modal-recompensas" class="modal-overlay"><div class="modal"><div class="modal-title"><h3>💭 Criar meu sonho</h3><button class="close-btn" onclick="fecharModal('modal-recompensas')">×</button></div><p style="font-size:9px;color:#64748b;margin:0 0 8px">Conte aos seus pais o que você quer muito. Eles vão definir o valor em PetCoins.</p><div id="lista-itens-loja"></div></div></div>
-<div id="modal-aviso" class="modal-overlay"><div class="modal" style="text-align:center;max-width:320px"><div id="aviso-emoji" style="font-size:35px">🎉</div><h3 id="aviso-titulo" style="font-size:16px;margin:5px 0">Tudo certo!</h3><p id="aviso-texto" style="font-size:10px;color:#64748b"></p><button class="primary-btn" style="margin-top:10px" onclick="fecharModal('modal-aviso')">OK</button></div></div>
+<div id="modal-aviso" class="modal-overlay"><div class="modal" style="text-align:center;max-width:320px"><div id="aviso-emoji" style="font-size:35px">🎉</div><h3 id="aviso-titulo" style="font-size:16px;margin:5px 0">Tudo certo!</h3><p id="aviso-texto" style="font-size:10px;color:#64748b"></p><button type="button" id="btn-compartilhar-aviso" class="primary-btn green-btn hidden" style="margin-top:10px;width:100%">📲 Compartilhar conquista</button><button class="primary-btn" style="margin-top:10px" onclick="fecharModal('modal-aviso')">OK</button></div></div>
 <div id="modal-evento" class="modal-overlay">
   <div class="modal" style="text-align:center;max-width:340px">
     <div id="evento-emoji" style="font-size:42px;margin-bottom:4px">🎃</div>
@@ -744,7 +747,7 @@
 <script src="https://www.gstatic.com/firebasejs/12.18.0/firebase-storage-compat.js" defer></script>
 <script src="js/01_menu.js?v=back-3" defer></script>
 <script src="third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1" defer></script>
-<script src="js/02_principal.js?v=balanceamento-v1" defer></script>
+<script src="js/02_principal.js?v=onboarding-v1" defer></script>
 <script src="js/03_extras_01.js" defer></script>
 <script src="js/04_engajamento.js?v=balanceamento-v1" defer></script>
 <script src="js/05_interface.js" defer></script>
@@ -759,6 +762,7 @@
 <script src="js/19_pet_be.js?v=pet-be-v1" defer></script>
 <script src="js/20_pet_dragao.js?v=pet-dragao-v1" defer></script>
 <script src="js/21_pets_novos.js?v=pets-novos-v1" defer></script>
+<script src="js/22_onboarding_conquistas.js?v=onboarding-v1" defer></script>
 <script>
 (() => {
   let finalizando = false;

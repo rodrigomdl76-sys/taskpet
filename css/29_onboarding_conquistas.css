@@ -1,0 +1,32 @@
+/* Onboarding guiado dos pais + compartilhar conquista (tokens da modernização). */
+#modal-onboarding-guiado{padding:0}
+#modal-onboarding-guiado .modal{max-width:460px;width:100%;height:100dvh;max-height:100dvh;border-radius:0;overflow-y:auto;padding:calc(18px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:520px){#modal-onboarding-guiado{padding:16px}#modal-onboarding-guiado .modal{height:auto;max-height:92dvh;border-radius:var(--rp-raio-xl)}}
+.rp-ob-topo{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rp-ob-progresso-label{font-size:12.5px;font-weight:900;color:var(--rp-roxo)}
+.rp-ob-pular-tudo{border:0;background:none;color:var(--rp-texto-suave);font-size:12.5px;font-weight:800;min-height:var(--rp-toque);cursor:pointer}
+.rp-ob-barra{height:8px;border-radius:99px;background:#ede9fe;overflow:hidden;margin:4px 0 18px}
+.rp-ob-barra>div{height:100%;border-radius:99px;background:var(--rp-gradiente-marca);transition:width var(--rp-transicao)}
+.rp-ob-teste{background:#fef3c7;color:#92400e;border-radius:var(--rp-raio-p);padding:10px 12px;font-size:12.5px;font-weight:800;margin-bottom:14px;text-align:center}
+.rp-ob-emoji{font-size:52px;text-align:center;margin:8px 0 4px}
+.rp-ob-titulo{font-size:22px;line-height:1.2;text-align:center;color:var(--rp-texto);margin:4px 0 6px}
+.rp-ob-sub{font-size:14px;line-height:1.45;text-align:center;color:var(--rp-texto-suave);margin:0 0 18px}
+.rp-ob-acao{width:100%;margin-top:18px}
+.rp-ob-pular{display:block;width:100%;border:0;background:none;color:var(--rp-texto-suave);font-size:13px;font-weight:800;min-height:var(--rp-toque);margin-top:4px;cursor:pointer}
+.rp-ob-tarefas{display:grid;gap:8px}
+.rp-ob-tarefa{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--rp-superficie);border:1.5px solid var(--rp-borda);border-radius:var(--rp-raio-m);padding:12px 14px;min-height:56px;cursor:pointer;box-shadow:var(--rp-sombra-p);transition:border-color var(--rp-transicao),background var(--rp-transicao),transform var(--rp-transicao)}
+.rp-ob-tarefa:active{transform:scale(.98)}
+.rp-ob-tarefa.marcada{border-color:var(--rp-roxo);background:#f5f0ff}
+.rp-ob-tarefa:disabled{opacity:.75;cursor:default}
+.rp-ob-tarefa-emoji{font-size:24px;flex:0 0 auto}
+.rp-ob-tarefa-texto{flex:1;display:flex;flex-direction:column}
+.rp-ob-tarefa-texto b{font-size:14px;color:var(--rp-texto)}
+.rp-ob-tarefa-texto small{font-size:12px;color:var(--rp-texto-suave)}
+.rp-ob-check{flex:0 0 26px;width:26px;height:26px;border-radius:50%;border:2px solid var(--rp-borda);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff}
+.rp-ob-tarefa.marcada .rp-ob-check{background:var(--rp-gradiente-marca);border-color:transparent}
+.rp-ob-dica{background:var(--rp-superficie-suave);border:1px solid var(--rp-borda);border-radius:var(--rp-raio-p);padding:10px 12px;font-size:12.5px;color:var(--rp-texto-suave);margin-top:12px;text-align:center;line-height:1.5}
+.rp-ob-status{font-size:12.5px;font-weight:800;color:#b45309;text-align:center;margin-top:12px;line-height:1.4}
+.rp-ob-status:empty{display:none}
+.btn-compartilhar-conquista{flex:0 0 auto;border:0;border-radius:99px;background:#dcfce7;color:#15803d;font-size:12px;font-weight:900;padding:8px 12px;min-height:36px;cursor:pointer}
+.btn-compartilhar-conquista:active{transform:scale(.95)}
+@media(prefers-reduced-motion:reduce){.rp-ob-barra>div,.rp-ob-tarefa{transition:none}.rp-ob-tarefa:active,.btn-compartilhar-conquista:active{transform:none}}
