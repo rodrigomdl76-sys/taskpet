@@ -422,6 +422,9 @@ const PETS={
  be:{id:'be',nome:'Be',nomeLoja:'Be',emoji:'🧒',preco:0,som:'',formaFinal:'Pet inicial',desc:'Seu primeiro companheiro, grátis'},
  gato:{id:'gato',nome:'Pipoca',nomeLoja:'Gato',emoji:'🐱',preco:100,som:'',formaFinal:'Gato Real',desc:'Capa e coroa, sempre na forma final'},
  axolote:{id:'axolote',nome:'Axolote',nomeLoja:'Axolote',emoji:'🦎',preco:150,som:'',formaFinal:'Axolote Radiante',desc:'Uma forma final cheia de energia'},
+ coelho:{id:'coelho',nome:'Coelhinho',nomeLoja:'Coelhinho',emoji:'🐰',preco:90,som:'',formaFinal:'Forma final fofinha',desc:'Orelhas macias e muito carinho'},
+ cachorro:{id:'cachorro',nome:'Cachorrinho',nomeLoja:'Cachorrinho',emoji:'🐶',preco:120,som:'',formaFinal:'Forma final leal',desc:'Seu melhor amigo de quatro patas'},
+ panda:{id:'panda',nome:'Panda',nomeLoja:'Panda',emoji:'🐼',preco:200,som:'',formaFinal:'Forma final rara',desc:'Calminho, fofinho e cheio de bambu'},
  dragao:{id:'dragao',nome:'Dragãozinho Roxo',nomeLoja:'Dragãozinho Roxo',emoji:'🐲',preco:300,som:'',formaFinal:'Forma final lendária',desc:'O pet mais raro da loja'}
 };
 function ajustarCor(hex,amt){
@@ -433,7 +436,7 @@ function ajustarCor(hex,amt){
   return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
 }
 function petSVG(tipo,fase){
-if(tipo==='axolote'||tipo==='be'||tipo==='dragao')return '';
+if(tipo==='axolote'||tipo==='be'||tipo==='dragao'||tipo==='cachorro'||tipo==='panda'||tipo==='coelho')return '';
 const colors={gato:'#33333d',cachorra:'#F4A261',cabra:'#F5E6D3',frango:'#FFF9C4',unicornio:'#f8d7ff',dinossauro:'#79c267',capivara:'#b98258'};
 const c=colors[tipo],dark=tipo==='gato'?'#111827':tipo==='cachorra'?'#2D1B10':tipo==='cabra'?'#8B5A2B':'#552200';
 const acento={gato:c,cachorra:'#E76F51',cabra:'#8B5A2B',frango:'#ff3344'}[tipo];
@@ -951,7 +954,7 @@ function valoresPadraoCrianca(){
     palcoAtual:'cristal',palcosComprados:['cristal'],fundoAtual:'ceu',fundosComprados:['ceu'],temaInterfaceAtual:'classico',metaMoedas:50,totalSacado:0,
     ultimoDiaAcesso:hojeLocal(),ultimoDiaConcluido:null,streak:0,ultimoStreakPremiado:0,
     tarefasHojeCount:0,desafiosMathAcertos:0,timerFim:null,vozSalva:null,
-    pets:{be:{nivel:1,xp:0,felicidade:100,saude:100},gato:{nivel:1,xp:0,felicidade:100,saude:100},axolote:{nivel:1,xp:0,felicidade:100,saude:100},dragao:{nivel:1,xp:0,felicidade:100,saude:100}},
+    pets:{be:{nivel:1,xp:0,felicidade:100,saude:100},gato:{nivel:1,xp:0,felicidade:100,saude:100},axolote:{nivel:1,xp:0,felicidade:100,saude:100},coelho:{nivel:1,xp:0,felicidade:100,saude:100},cachorro:{nivel:1,xp:0,felicidade:100,saude:100},panda:{nivel:1,xp:0,felicidade:100,saude:100},dragao:{nivel:1,xp:0,felicidade:100,saude:100}},
     tarefas:[{id:1,texto:'Escovar os dentes',recompensa:5,xp:20,tipo:'obrigatoria',status:'pendente',foto:null,dias:[]},{id:2,texto:'Arrumar a cama',recompensa:5,xp:20,tipo:'obrigatoria',status:'pendente',foto:null,dias:[]}],
     recompensas:[],sonhos:[],personalizacao:{adquiridos:[],equipados:{}},
     solicitacoesPremios:[],conquistas:{},habilidades:{},acessorios:{comprados:[],ativo:null},pausaAte:null,
@@ -1095,7 +1098,7 @@ let estado={
   palcoAtual:'cristal',palcosComprados:['cristal'],fundoAtual:'ceu',fundosComprados:['ceu'],temaInterfaceAtual:'classico',metaMoedas:50,totalSacado:0,
   ultimoDiaAcesso:hojeLocal(),ultimoDiaConcluido:null,streak:0,ultimoStreakPremiado:0,
   tarefasHojeCount:0,desafiosMathAcertos:0,timerFim:null,vozSalva:null,
-  pets:{be:{nivel:1,xp:0,felicidade:100,saude:100},gato:{nivel:1,xp:0,felicidade:100,saude:100},axolote:{nivel:1,xp:0,felicidade:100,saude:100},dragao:{nivel:1,xp:0,felicidade:100,saude:100}},
+  pets:{be:{nivel:1,xp:0,felicidade:100,saude:100},gato:{nivel:1,xp:0,felicidade:100,saude:100},axolote:{nivel:1,xp:0,felicidade:100,saude:100},coelho:{nivel:1,xp:0,felicidade:100,saude:100},cachorro:{nivel:1,xp:0,felicidade:100,saude:100},panda:{nivel:1,xp:0,felicidade:100,saude:100},dragao:{nivel:1,xp:0,felicidade:100,saude:100}},
   tarefas:[{id:1,texto:'Escovar os dentes',recompensa:5,xp:20,tipo:'obrigatoria',status:'pendente',foto:null,dias:[]},{id:2,texto:'Arrumar a cama',recompensa:5,xp:20,tipo:'obrigatoria',status:'pendente',foto:null,dias:[]}],
   recompensas:[
     {id:1,texto:'15 min de tela',descricao:'Tempo de tela liberado pelos pais.',custo:10,tipo:'timer',minutos:15,icone:'📱',ativo:true},

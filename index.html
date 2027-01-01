@@ -72,6 +72,7 @@
 <link rel="stylesheet" href="css/24_atelie_pet.css?v=visuais-animados-v1">
 <link rel="stylesheet" href="css/25_pet_be.css?v=pet-be-v2">
 <link rel="stylesheet" href="css/27_pet_dragao.css?v=pet-dragao-v1">
+<link rel="stylesheet" href="css/28_pets_novos.css?v=pets-novos-v1">
 <link rel="stylesheet" href="css/26_modernizacao.css?v=modernizacao-v1">
 </head>
 <body class="cenario-ceu"><div id="rp-startup-screen" role="status" aria-live="polite"><div class="rp-startup-card"><div class="rp-startup-mascot" aria-hidden="true">🐾</div><div class="rp-startup-spinner" aria-hidden="true"></div><strong class="rp-startup-title">Preparando seu cantinho…</strong><span class="rp-startup-caption">Carregando o pet, os cenários e suas aventuras.</span></div></div>
@@ -145,6 +146,9 @@
       <button type="button" class="opcao-pet" data-pet="be" onclick="escolherPet('be')" title="Be" aria-label="Selecionar Be">🧒</button>
       <button type="button" class="opcao-pet" data-pet="gato" onclick="escolherPet('gato')" title="Gato" aria-label="Selecionar gato">🐱</button>
       <button type="button" class="opcao-pet" data-pet="axolote" onclick="escolherPet('axolote')" title="Escolher Axolote" aria-label="Selecionar axolote">🦎</button>
+      <button type="button" class="opcao-pet" data-pet="coelho" onclick="escolherPet('coelho')" title="Coelhinho" aria-label="Selecionar Coelhinho">🐰</button>
+      <button type="button" class="opcao-pet" data-pet="cachorro" onclick="escolherPet('cachorro')" title="Cachorrinho" aria-label="Selecionar Cachorrinho">🐶</button>
+      <button type="button" class="opcao-pet" data-pet="panda" onclick="escolherPet('panda')" title="Panda" aria-label="Selecionar Panda">🐼</button>
       <button type="button" class="opcao-pet" data-pet="dragao" onclick="escolherPet('dragao')" title="Dragãozinho Roxo" aria-label="Selecionar Dragãozinho Roxo">🐲</button>
     </div>
   </div>
@@ -740,7 +744,7 @@
 <script src="https://www.gstatic.com/firebasejs/12.18.0/firebase-storage-compat.js" defer></script>
 <script src="js/01_menu.js?v=back-3" defer></script>
 <script src="third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1" defer></script>
-<script src="js/02_principal.js?v=pet-dragao-v1" defer></script>
+<script src="js/02_principal.js?v=pets-novos-v1" defer></script>
 <script src="js/03_extras_01.js" defer></script>
 <script src="js/04_engajamento.js?v=mesada-tarefas-v1" defer></script>
 <script src="js/05_interface.js" defer></script>
@@ -754,6 +758,7 @@
 <script src="js/18_minijogos_extras.js?v=minijogos-extras-v2" defer></script>
 <script src="js/19_pet_be.js?v=pet-be-v1" defer></script>
 <script src="js/20_pet_dragao.js?v=pet-dragao-v1" defer></script>
+<script src="js/21_pets_novos.js?v=pets-novos-v1" defer></script>
 <script>
 (() => {
   let finalizando = false;

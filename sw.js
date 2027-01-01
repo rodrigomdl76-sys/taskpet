@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotinapet-cache-v180';
+const CACHE_NAME = 'rotinapet-cache-v181';
 const RUNTIME_CACHE_NAME = 'rotinapet-media-v17';
 const KEEP_CACHES = new Set([CACHE_NAME, RUNTIME_CACHE_NAME]);
 const MAX_RUNTIME_ENTRIES = 100;
@@ -15,6 +15,9 @@ const ASSETS = [
   "./animacoes/axolote/fase3/01_parado.webp?v=pets-loja-v1",
   "./animacoes/inicial/01_parado.webp?v=pet-be-v1",
   "./animacoes/dragao/01_parado.webp?v=pet-dragao-v1",
+  "./animacoes/cachorro/01_parado.webp?v=pets-novos-v1",
+  "./animacoes/panda/01_parado.webp?v=pets-novos-v1",
+  "./animacoes/coelho/01_parado.webp?v=pets-novos-v1",
   "./animacoes/fase2/02_carinho-v10.webp?v=gato-fase2-respiracao-v12",
   "./animacoes/fase2/03_dormir-v10.webp?v=gato-fase2-respiracao-v12",
   "./animacoes/fase2/04_comemorar-v10.webp?v=gato-fase2-respiracao-v12",
@@ -53,7 +56,7 @@ const ASSETS = [
   "./css/05_evolucao_pet.css",
   "./css/13_gato_laranja.css?v=ovo-gato-brilhos-v1",
   "./third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1",
-  "./js/02_principal.js?v=pet-dragao-v1",
+  "./js/02_principal.js?v=pets-novos-v1",
   "./js/03_extras_01.js",
   "./js/04_engajamento.js?v=mesada-tarefas-v1",
   "./css/06_extras_01.css",
@@ -81,9 +84,11 @@ const ASSETS = [
   "./js/18_minijogos_extras.js?v=minijogos-extras-v2",
   "./css/25_pet_be.css?v=pet-be-v2",
   "./css/27_pet_dragao.css?v=pet-dragao-v1",
+  "./css/28_pets_novos.css?v=pets-novos-v1",
   "./css/26_modernizacao.css?v=modernizacao-v1",
   "./js/19_pet_be.js?v=pet-be-v1",
-  "./js/20_pet_dragao.js?v=pet-dragao-v1"
+  "./js/20_pet_dragao.js?v=pet-dragao-v1",
+  "./js/21_pets_novos.js?v=pets-novos-v1"
 ];
 
 self.addEventListener('install', event => {

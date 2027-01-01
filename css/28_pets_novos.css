@@ -1,0 +1,8 @@
+/* Cachorrinho, Panda e Coelhinho: sprite vertical ancorado no chão do palco, sem distorcer. */
+#pet-principal.cachorro-ativo,#pet-principal.panda-ativo,#pet-principal.coelho-ativo{position:relative;overflow:visible}
+#pet-principal.cachorro-ativo #pet-svg-container,#pet-principal.panda-ativo #pet-svg-container,#pet-principal.coelho-ativo #pet-svg-container,
+#pet-principal.cachorro-ativo .gato-laranja-img,#pet-principal.panda-ativo .gato-laranja-img,#pet-principal.coelho-ativo .gato-laranja-img,
+#pet-principal.cachorro-ativo .axolote-img,#pet-principal.panda-ativo .axolote-img,#pet-principal.coelho-ativo .axolote-img,
+#pet-principal.cachorro-ativo .be-img,#pet-principal.panda-ativo .be-img,#pet-principal.coelho-ativo .be-img,
+#pet-principal.cachorro-ativo .dragao-img,#pet-principal.panda-ativo .dragao-img,#pet-principal.coelho-ativo .dragao-img{display:none!important}
+#pet-principal .cachorro-img,#pet-principal .panda-img,#pet-principal .coelho-img{position:absolute;left:50%;bottom:1%;height:104%;width:auto;max-width:none;transform:translateX(-50%);object-fit:contain;object-position:center bottom;pointer-events:none;z-index:4}
