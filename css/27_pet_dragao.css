@@ -1,0 +1,7 @@
+/* Dragãozinho Roxo: sprite vertical ancorado no chão do palco, sem distorcer. */
+#pet-principal.dragao-ativo{position:relative;overflow:visible}
+#pet-principal.dragao-ativo #pet-svg-container,
+#pet-principal.dragao-ativo .gato-laranja-img,
+#pet-principal.dragao-ativo .axolote-img,
+#pet-principal.dragao-ativo .be-img{display:none!important}
+#pet-principal .dragao-img{position:absolute;left:50%;bottom:1%;height:104%;width:auto;max-width:none;transform:translateX(-50%);object-fit:contain;object-position:center bottom;pointer-events:none;z-index:4}

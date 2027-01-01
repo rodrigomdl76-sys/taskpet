@@ -47,8 +47,8 @@ const ATELIER_ITEMS={
  'moldura-prateada':{price:40,slot:'perfil:moldura'},'moldura-arcoiris':{price:50,slot:'perfil:moldura'}
 };
 
-const PETS={be:true,gato:true,axolote:true};
-const PET_PRICES={be:0,gato:100,axolote:150};
+const PETS={be:true,gato:true,axolote:true,dragao:true};
+const PET_PRICES={be:0,gato:100,axolote:150,dragao:300};
 const DAY_REWARDS={surpresa:{minCoins:1,maxCoins:4,xpChance:.4,xp:3,happiness:8}};
 function brazilDay(date){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);}
 const ACHIEVEMENTS=[['primeira',10],['diaCheio',25],['mestreMath',30],['cem',30],['streak7',50],['nivel10',60],['pet5',80],['tarefas10',45],['acessorio',20],['objeto',35],['streak30',100]];
