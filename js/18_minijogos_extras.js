@@ -39,72 +39,57 @@
     garantirArea()?.classList.add('hidden');
   }
 
-  function abrir(tipo) {
+  async function abrir(tipo) {
     if (typeof jogosLiberadosHoje !== 'function' || !jogosLiberadosHoje()) {
       abrirDesafioOriginal();
       return;
     }
-    esconderAreas();
-    const area = garantirArea();
-    if (!area) {
-      abrirDesafioOriginal();
+    if (acessoFamiliar?.role !== 'child' || !navigator.onLine) {
+      mostrarToast('📶 Conecte-se à internet para iniciar um minijogo.');
       return;
     }
-    sessao = { tipo, concluidos: 0, alvo: 0 };
-    const idade = idadeJogo();
-    let titulo = '', descricao = '', premio = '', conteudo = '';
-
+    esconderAreas();
+    const area = garantirArea();
+    if (!area) { abrirDesafioOriginal(); return; }
+    let desafio;
+    try {
+      const iniciar = firebase.app().functions('us-central1').httpsCallable('iniciarMinijogo');
+      const resposta = await iniciar({ childId: acessoFamiliar.childId, gameType: tipo, idade: idadeJogo() });
+      sessaoMinijogoAtual = { sessionId: resposta.data.sessionId, gameType: tipo, challenge: resposta.data.challenge };
+      desafio = resposta.data.challenge;
+    } catch (error) {
+      console.error('Não foi possível iniciar minijogo extra:', error);
+      sessaoMinijogoAtual = null;
+      mostrarToast('⚠️ Não foi possível iniciar o jogo. Verifique a conexão e tente novamente.');
+      return;
+    }
+    sessao = { tipo, concluidos: 0, alvo: 0, indices: [] };
+    let titulo = '', descricao = '', conteudo = '';
+    const premio = '+2 🪙 e +2 XP';
     if (tipo === 'lanche') {
-      const grade = idade <= 6 ? 12 : idade <= 9 ? 16 : 20;
-      const alvo = idade <= 6 ? 4 : idade <= 9 ? 6 : 8;
-      const comida = ['🐟','🍓','🧀','🥕'];
-      const certa = comida[Math.floor(Math.random() * comida.length)];
-      const distratores = ['🧸','🧦','⚽','🪁','🍄','🪨'];
-      const cartas = embaralhar([
-        ...Array(alvo).fill(certa),
-        ...Array(grade - alvo).fill(0).map(() => distratores[Math.floor(Math.random() * distratores.length)])
-      ]);
-      sessao.alvo = alvo;
-      sessao.resposta = certa;
+      sessao.alvo = desafio.alvo;
+      sessao.resposta = desafio.certa;
       titulo = '🍽️ Lanche do Pet';
-      descricao = `Toque nos ${certa} para preparar o lanche! ${alvo} itens.`;
-      premio = '+2 🪙 e +2 XP';
-      conteudo = `<div class="rp-mini-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${cartas.map((item, i) =>
-        `<button type="button" class="rp-mini-choice" data-jogo="lanche" data-item="${item}" aria-label="Item ${i + 1}" style="font-size:27px;min-height:52px">${item}</button>`
-      ).join('')}</div><p class="rp-mini-progress" id="rp-mini-progress">0/${alvo} itens</p>`;
+      descricao = `Toque nos ${desafio.certa} para preparar o lanche! ${desafio.alvo} itens.`;
+      conteudo = `<div class="rp-mini-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${desafio.cartas.map((item, i) =>
+        `<button type="button" class="rp-mini-choice" data-jogo="lanche" data-item="${item}" data-indice="${i}" aria-label="Item ${i + 1}" style="font-size:27px;min-height:52px">${item}</button>`
+      ).join('')}</div><p class="rp-mini-progress" id="rp-mini-progress">0/${desafio.alvo} itens</p>`;
     } else if (tipo === 'intruso') {
-      const grupos = [
-        ['🐱','🐱','🐱','🐱','🐱','🐱','🐶'],
-        ['🍎','🍎','🍎','🍎','🍎','🍐','🍎','🍎','🍎'],
-        ['🔵','🔵','🟣','🔵','🔵','🔵','🔵','🔵','🔵','🔵','🔵','🔵']
-      ];
-      const nivel = idade <= 6 ? 0 : idade <= 9 ? 1 : 2;
-      const cartas = embaralhar(grupos[nivel]);
-      const diferente = nivel === 0 ? '🐶' : nivel === 1 ? '🍐' : '🟣';
       titulo = '🕵️ Ache o Intruso';
       descricao = 'Um item é diferente dos outros. Encontre-o!';
-      premio = '+2 🪙 e +2 XP';
-      conteudo = `<div class="rp-mini-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${cartas.map(item =>
-        `<button type="button" class="rp-mini-choice" data-jogo="intruso" data-item="${item}" aria-label="Escolher item" style="font-size:27px;min-height:52px">${item}</button>`
+      conteudo = `<div class="rp-mini-grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">${desafio.cartas.map((item, i) =>
+        `<button type="button" class="rp-mini-choice" data-jogo="intruso" data-item="${item}" data-indice="${i}" aria-label="Escolher item" style="font-size:27px;min-height:52px">${item}</button>`
       ).join('')}</div>`;
-      sessao.resposta = diferente;
     } else {
-      const sequencias = idade <= 6
-        ? { itens:['🐾','⭐','🐾','⭐','🐾','?'], certa:'🐾', opcoes:['🐾','⭐','❤️'] }
-        : idade <= 9
-          ? { itens:['🍎','🍌','🍌','🍎','🍌','🍌','?'], certa:'🍎', opcoes:['🍎','🍌','🍇'] }
-          : { itens:['🔵','🔵','🟡','🔵','🔵','🟡','🔵','🔵','?'], certa:'🟡', opcoes:['🔵','🟡','🟣'] };
+      sessao.respostaPadrao = desafio.certa;
       titulo = '✨ Padrão Mágico';
       descricao = 'Observe a ordem e escolha o próximo símbolo.';
-      premio = '+2 🪙 e +2 XP';
-      conteudo = `<div class="rp-mini-sequence">${sequencias.itens.map(item =>
+      conteudo = `<div class="rp-mini-sequence">${desafio.itens.map(item =>
         `<span>${item}</span>`
-      ).join('')}</div><div class="rp-mini-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${sequencias.opcoes.map(item =>
+      ).join('')}</div><div class="rp-mini-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${desafio.opcoes.map(item =>
         `<button type="button" class="rp-mini-choice" data-jogo="padrao" data-item="${item}" aria-label="Escolher ${item}" style="font-size:27px;min-height:52px">${item}</button>`
       ).join('')}</div>`;
-      sessao.resposta = sequencias.certa;
     }
-
     document.getElementById('titulo-desafio').textContent = titulo;
     document.getElementById('desc-desafio').textContent = `${descricao} ${premio}`;
     area.innerHTML = `<style>
@@ -132,9 +117,10 @@
         botao.classList.add('acertou');
         botao.disabled = true;
         sessao.concluidos++;
+        sessao.indices.push(Number(botao.dataset.indice));
         const progresso = document.getElementById('rp-mini-progress');
         if (progresso) progresso.textContent = `${sessao.concluidos}/${sessao.alvo} itens`;
-        if (sessao.concluidos >= sessao.alvo) concluir('Lanche preparado!');
+        if (sessao.concluidos >= sessao.alvo) concluir('Lanche preparado!', [...sessao.indices].sort((a, b) => a - b));
       } else {
         botao.classList.add('errou');
         setTimeout(() => botao.classList.remove('errou'), 350);
@@ -143,10 +129,14 @@
       return;
     }
 
-    if (item === sessao.resposta) {
+    const acertouLocal = sessao.tipo === 'intruso'
+      ? [...document.querySelectorAll('#area-jogo-extras [data-jogo]')].filter(el => el.dataset.item === item).length === 1
+      : item === sessao.respostaPadrao;
+    if (acertouLocal) {
       botao.classList.add('acertou');
       document.querySelectorAll('#area-jogo-extras [data-jogo]').forEach(el => el.disabled = true);
-      concluir(sessao.tipo === 'intruso' ? 'Intruso encontrado!' : 'Padrão completo!');
+      concluir(sessao.tipo === 'intruso' ? 'Intruso encontrado!' : 'Padrão completo!',
+        sessao.tipo === 'intruso' ? Number(botao.dataset.indice) : item);
     } else {
       botao.classList.add('errou');
       setTimeout(() => botao.classList.remove('errou'), 350);
@@ -154,12 +144,12 @@
     }
   }
 
-  function concluir(mensagem) {
+  function concluir(mensagem, resposta) {
+    const tipo = sessao?.tipo;
     sessao = null;
     fecharModal('modal-desafio');
-    if (typeof recompensarMiniJogo === 'function') recompensarMiniJogo(2, 2, mensagem);
-    else mostrarToast(`🎉 ${mensagem} +2 🪙 +2 XP`);
     document.getElementById('area-jogo-extras')?.classList.add('hidden');
+    if (tipo && typeof recompensarMiniJogo === 'function') recompensarMiniJogo(tipo, mensagem, resposta);
   }
 
   const abrirDesafioOriginal = window.abrirDesafio;
@@ -171,10 +161,16 @@
       abrirDesafioOriginal();
       return;
     }
-    const todas = ['base','base','base','base', ...EXTRAS];
-    const escolha = todas[Math.floor(Math.random() * todas.length)];
-    if (escolha === 'base') abrirDesafioOriginal();
-    else abrir(escolha);
+    const TODOS = ['matematica', 'memoria', 'reacao', 'estrelas', ...EXTRAS];
+    const chave = 'rp-minijogos-jogados-' + new Date().toLocaleDateString('en-CA');
+    let jogados = [];
+    try { jogados = JSON.parse(localStorage.getItem(chave) || '[]'); } catch (e) {}
+    let candidatos = TODOS.filter(t => !jogados.includes(t));
+    if (!candidatos.length) candidatos = TODOS.filter(t => t !== jogados[jogados.length - 1]);
+    const escolha = candidatos[Math.floor(Math.random() * candidatos.length)];
+    try { localStorage.setItem(chave, JSON.stringify([...jogados, escolha])); } catch (e) {}
+    if (EXTRAS.includes(escolha)) abrir(escolha);
+    else abrirDesafioOriginal(escolha);
   };
 })();
 

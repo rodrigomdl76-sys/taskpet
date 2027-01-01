@@ -5044,14 +5044,14 @@ const TIPOS_JOGO_DESAFIO=['matematica','memoria','reacao','estrelas'];
 function jogosLiberadosHoje(){
   return tarefasDeHoje().some(t=>['aguardando_aprovacao','aprovada'].includes(statusTarefaAtual(t)));
 }
-async function abrirDesafio(){
+async function abrirDesafio(tipoForcado){
   document.getElementById('area-jogo-matematica').classList.add('hidden');
   document.getElementById('area-jogo-memoria').classList.add('hidden');
   document.getElementById('area-jogo-reacao').classList.add('hidden');
   document.getElementById('area-jogo-estrelas').classList.add('hidden');
   if(!jogosLiberadosHoje()){mostrarToast('🔒 Envie uma missão para análise para liberar os jogos!');return;}
   if(acessoFamiliar?.role!=='child'||!navigator.onLine){mostrarToast('📶 Conecte-se à internet para iniciar um minijogo.');return;}
-  const tipo=TIPOS_JOGO_DESAFIO[Math.floor(Math.random()*TIPOS_JOGO_DESAFIO.length)];
+  const tipo=TIPOS_JOGO_DESAFIO.includes(tipoForcado)?tipoForcado:TIPOS_JOGO_DESAFIO[Math.floor(Math.random()*TIPOS_JOGO_DESAFIO.length)];
   try{
     const iniciar=firebase.app().functions('us-central1').httpsCallable('iniciarMinijogo');
     const resposta=await iniciar({childId:acessoFamiliar.childId,gameType:tipo});

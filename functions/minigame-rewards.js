@@ -5,7 +5,10 @@ const GAMES={
   matematica:{coins:1,xp:1},
   memoria:{coins:2,xp:2},
   reacao:{coins:1,xp:1},
-  estrelas:{coins:3,xp:3}
+  estrelas:{coins:3,xp:3},
+  lanche:{coins:2,xp:2},
+  intruso:{coins:2,xp:2},
+  padrao:{coins:2,xp:2}
 };
 const ACHIEVEMENTS=[['primeira',10],['diaCheio',25],['mestreMath',30],['cem',30],['streak7',50],['nivel10',60],['pet5',80],['tarefas10',45],['acessorio',20],['objeto',35],['streak30',100]];
 const OBJECT_IDS=new Set(['obj_bola','obj_caixas','obj_planta','obj_livro','obj_varinha','obj_balao','obj_cama','obj_bebedouro','obj_osso','obj_peixe','obj_pipa','obj_brinquedos','obj_microfone','obj_medalha']);
@@ -70,9 +73,31 @@ function createMiniGameChallengeHandler({database,HttpsError,now=()=>Date.now(),
     }else if(gameType==='reacao'){
       const choices=['🍎','🍌','🍇','🍊','🍉','🍓','🥕','🍒'].sort(()=>random()-.5).slice(0,6);
       const targetIndex=pick(choices.length);challenge={choices,target:choices[targetIndex]};expected=targetIndex;minDurationMs=800;
-    }else{
+    }else if(gameType==='estrelas'){
       const sequence=[];while(sequence.length<5){const n=pick(9);if(!sequence.includes(n))sequence.push(n);}
       challenge={sequence};expected=sequence;minDurationMs=3000;
+    }else{
+      const idade=Math.min(15,Math.max(3,Number(payload?.idade)||7));
+      const shuffle=list=>{const a=[...list];for(let i=a.length-1;i>0;i--){const j=pick(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+      if(gameType==='lanche'){
+        const grade=idade<=6?12:idade<=9?16:20,alvo=idade<=6?4:idade<=9?6:8;
+        const comida=['🐟','🍓','🧀','🥕'],certa=comida[pick(comida.length)];
+        const distratores=['🧸','🧦','⚽','🪁','🍄','🪨'];
+        const cartas=shuffle([...Array(alvo).fill(certa),...Array(grade-alvo).fill(0).map(()=>distratores[pick(distratores.length)])]);
+        challenge={cartas,certa,alvo};expected=cartas.map((c,i)=>c===certa?i:-1).filter(i=>i>=0);minDurationMs=1500;
+      }else if(gameType==='intruso'){
+        const grupos=[['🐱','🐶'],['🍎','🍐'],['🔵','🟣']],tamanhos=[7,9,12];
+        const nivel=idade<=6?0:idade<=9?1:2,[comum,diferente]=grupos[nivel];
+        const cartas=shuffle([...Array(tamanhos[nivel]-1).fill(comum),diferente]);
+        challenge={cartas};expected=cartas.indexOf(diferente);minDurationMs=800;
+      }else{
+        const modelos=idade<=6
+          ?{itens:['🐾','⭐','🐾','⭐','🐾','?'],certa:'🐾',opcoes:['🐾','⭐','❤️']}
+          :idade<=9
+            ?{itens:['🍎','🍌','🍌','🍎','🍌','🍌','?'],certa:'🍎',opcoes:['🍎','🍌','🍇']}
+            :{itens:['🔵','🔵','🟡','🔵','🔵','🟡','🔵','🔵','?'],certa:'🟡',opcoes:['🔵','🟡','🟣']};
+        challenge={itens:modelos.itens,opcoes:shuffle(modelos.opcoes),certa:modelos.certa};expected=modelos.certa;minDurationMs=1200;
+      }
     }
     const ref=database.ref('rotinapet/familias/'+token.familyId+'/filhos/'+childId);
     const session={gameType,expected,createdAt:timestamp,expiresAt:timestamp+5*60*1000,minDurationMs};
