@@ -75,6 +75,7 @@
 <link rel="stylesheet" href="css/28_pets_novos.css?v=pets-novos-v1">
 <link rel="stylesheet" href="css/26_modernizacao.css?v=modernizacao-v1">
 <link rel="stylesheet" href="css/29_onboarding_conquistas.css?v=onboarding-v1">
+<link rel="stylesheet" href="css/30_melhorias.css?v=melhorias-v1">
 </head>
 <body class="cenario-ceu"><div id="rp-startup-screen" role="status" aria-live="polite"><div class="rp-startup-card"><div class="rp-startup-mascot" aria-hidden="true">🐾</div><div class="rp-startup-spinner" aria-hidden="true"></div><strong class="rp-startup-title">Preparando seu cantinho…</strong><span class="rp-startup-caption">Carregando o pet, os cenários e suas aventuras.</span></div></div>
 <!-- Tela Login por E-mail -->
@@ -478,14 +479,14 @@
     <small style="font-size:8px;color:#64748b;margin-top:4px;display:block">Permita as notificações neste aparelho. O app usa o sw.js e precisa estar aberto por HTTPS.</small>
   </div>
   <div class="section-card" id="card-pausa">
-    <b style="font-size:10px">🌴 Pausa da Ofensiva (férias/doença)</b>
+    <b style="font-size:10px">🏖️ Modo férias / pausa da ofensiva</b>
     <div id="pausa-banner-painel"></div>
     <div style="display:flex;gap:5px;margin-top:6px">
       <input class="field" id="input-dias-pausa" type="number" min="1" max="30" value="3" placeholder="dias">
-      <button class="primary-btn blue-btn" onclick="ativarPausa()">Pausar streak</button>
+      <button class="primary-btn blue-btn" onclick="ativarPausa()">Ativar modo férias</button>
       <button class="primary-btn red-btn" onclick="cancelarPausa()">Cancelar</button>
     </div>
-    <small style="font-size:8px;color:#64748b;margin-top:4px;display:block">Durante a pausa, o streak não é perdido mesmo sem tarefas.</small>
+    <small style="font-size:8px;color:#64748b;margin-top:4px;display:block">De 1 a 30 dias: a ofensiva não quebra, nenhuma tarefa fica atrasada, o pet não perde felicidade e os jogos ficam liberados. A rotina volta sozinha no fim.</small>
   </div>
 </details>
 <details class="pais-grupo"><summary>🎯 Metas, prêmios e tarefas</summary>
@@ -747,7 +748,7 @@
 <script src="https://www.gstatic.com/firebasejs/12.18.0/firebase-storage-compat.js" defer></script>
 <script src="js/01_menu.js?v=back-3" defer></script>
 <script src="third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1" defer></script>
-<script src="js/02_principal.js?v=tarefa-nova-v1" defer></script>
+<script src="js/02_principal.js?v=melhorias-v1" defer></script>
 <script src="js/03_extras_01.js" defer></script>
 <script src="js/04_engajamento.js?v=balanceamento-v1" defer></script>
 <script src="js/05_interface.js" defer></script>
@@ -763,6 +764,7 @@
 <script src="js/20_pet_dragao.js?v=pet-dragao-v1" defer></script>
 <script src="js/21_pets_novos.js?v=pets-novos-v1" defer></script>
 <script src="js/22_onboarding_conquistas.js?v=tarefa-nova-v1" defer></script>
+<script src="js/23_melhorias.js?v=melhorias-v1" defer></script>
 <script>
 (() => {
   let finalizando = false;

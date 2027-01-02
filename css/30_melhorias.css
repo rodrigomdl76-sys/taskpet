@@ -1,0 +1,51 @@
+/* Lembrete de aprovação, modo férias e álbum de conquistas (js/23_melhorias.js) */
+
+.btn-pais-com-badge { position: relative; }
+.badge-aprovacoes {
+  position: absolute; top: 6px; right: 6px;
+  min-width: 20px; height: 20px; padding: 0 5px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 999px; background: #dc2626; color: #fff;
+  font-size: 11px; font-weight: 900; line-height: 1;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, .45);
+}
+.badge-aprovacoes-inline { position: static; margin-left: 4px; vertical-align: middle; }
+
+.lembrete-aprovacoes {
+  display: block; width: 100%; margin: 0 0 9px; padding: 11px 13px;
+  border: 1px solid #fdba74; border-radius: 16px; cursor: pointer;
+  background: linear-gradient(135deg, #fff7ed, #ffedd5); color: #9a3412;
+  font-size: 13px; font-weight: 900; text-align: left;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, .18);
+}
+.lembrete-aprovacoes.atrasado {
+  border-color: #fca5a5; background: linear-gradient(135deg, #fef2f2, #fee2e2); color: #b91c1c;
+}
+.lembrete-aprovacoes:active { transform: scale(.99); }
+
+.banner-modo-ferias {
+  margin-top: 7px; padding: 9px 11px; border-radius: 14px;
+  background: linear-gradient(135deg, #ecfeff, #cffafe);
+  border: 1px solid #67e8f9; color: #155e75;
+  font-size: 12px; font-weight: 900; text-align: center;
+}
+
+.album-categoria { margin-bottom: 14px; }
+.album-categoria > b { font-size: 13px; color: #5b21b6; display: block; margin-bottom: 6px; }
+.album-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 11px; margin-bottom: 6px;
+  background: var(--rp-surface, #fff); border: 1px solid #ede9fe; border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(124, 58, 237, .08);
+}
+.album-item b { font-size: 13px; display: block; }
+.album-item small { font-size: 11px; color: #64748b; display: block; margin-top: 1px; }
+.album-emoji { font-size: 26px; line-height: 1; }
+.album-vazio {
+  text-align: center; padding: 26px 14px; font-size: 15px; font-weight: 900; color: #5b21b6;
+}
+.album-vazio small { font-size: 12px; font-weight: 700; color: #64748b; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lembrete-aprovacoes:active { transform: none; }
+}

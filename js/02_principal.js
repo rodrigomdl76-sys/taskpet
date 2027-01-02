@@ -1171,7 +1171,7 @@ if(!Number.isFinite(Number(estado.streak)))estado.streak=0;
 function verificarResetDiario(){
   const hojeStr=hojeLocal();
   if(estado.ultimoDiaAcesso===hojeStr)return false;
-  const emPausa=estado.pausaAte&&hojeStr<=estado.pausaAte;
+  const emPausa=estado.pausaAte&&(hojeStr<=estado.pausaAte||ontemLocal()<=estado.pausaAte);
   if(!emPausa&&estado.ultimoDiaConcluido!==ontemLocal()&&estado.ultimoDiaConcluido!==hojeStr){
     if(Number(estado.escudosOfensiva)>0){
       estado.escudosOfensiva=Math.max(0,Number(estado.escudosOfensiva)-1);
@@ -1976,6 +1976,7 @@ function acaoPet(tipo){
 }
 function aplicarDecayPet(){
   const agora=Date.now();
+  if(emPausaHoje()){estado.ultimoDecay=agora;return;}
   const ultimo=Number(estado.ultimoDecay)||agora;
   const horas=Math.min(12,(agora-ultimo)/3600000);
   if(horas<0.25)return;
@@ -3201,6 +3202,7 @@ function tarefaEhHoje(t){
 }
 
 function garantirExtraDoDia(){
+  if(emPausaHoje())return;
   const dia=hojeLocal(),id=`extra-dia-${dia}`;
   if(estado.extraDiaRemovida===dia||estado.tarefas.some(t=>String(t.id)===id))return;
   const numero=Math.floor(new Date(`${dia}T12:00:00`).getTime()/86400000);
@@ -3216,7 +3218,8 @@ function atualizarOfensiva(){
   if(!el)return;
   if(emPausaHoje()){
     const dias=Math.max(0,Math.ceil((new Date(estado.pausaAte+'T00:00:00')-new Date(hojeLocal()+'T00:00:00'))/86400000)+1);
-    el.textContent=`🌴 Sequência em pausa (${dias} dia(s) restante(s)).`;
+    const [anoP,mesP,diaP]=estado.pausaAte.split('-');
+    el.textContent=`🏖️ Modo férias até ${diaP}/${mesP} · ofensiva guardada (${dias} dia(s))`;
     el.style.background='#ecfeff';el.style.borderColor='#a5f3fc';el.style.color='#0e7490';
     return;
   }
@@ -3238,7 +3241,7 @@ function registrarConclusaoDoDia(){
   if(estado.ultimoDiaConcluido===hoje)return false;
   const d=new Date();d.setDate(d.getDate()-1);
   const ontem=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  estado.streak=(estado.ultimoDiaConcluido===ontem||emPausaHoje())?(Number(estado.streak)||0)+1:1;
+  estado.streak=(estado.ultimoDiaConcluido===ontem||emPausaHoje()||(estado.pausaAte&&ontem<=estado.pausaAte))?(Number(estado.streak)||0)+1:1;
   estado.ultimoDiaConcluido=hoje;
   estado.historicoConclusoes=estado.historicoConclusoes||{};
   estado.historicoConclusoes[hoje]=true;
@@ -4391,7 +4394,7 @@ function ativarPausa(){
   salvar();
   atualizarBannerPausaPainel();
   atualizarTela();
-  mostrarToast(`🌴 Pausa ativada por ${dias} dia(s).`);
+  mostrarToast(`🏖️ Modo férias ativado por ${dias} dia(s).`);
 }
 function cancelarPausa(){
   if(!estado.pausaAte)return;
@@ -4399,14 +4402,14 @@ function cancelarPausa(){
   salvar();
   atualizarBannerPausaPainel();
   atualizarTela();
-  mostrarToast('▶️ Pausa cancelada.');
+  mostrarToast('▶️ Modo férias encerrado. A rotina voltou!');
 }
 function atualizarBannerPausaPainel(){
   const el=document.getElementById('pausa-banner-painel');
   if(!el)return;
   if(emPausaHoje()){
     const [ano,mes,dia]=estado.pausaAte.split('-');
-    el.innerHTML=`<div class="pausa-banner">🌴 Pausa ativa até ${dia}/${mes}/${ano}.</div>`;
+    el.innerHTML=`<div class="pausa-banner">🏖️ Modo férias ativo até ${dia}/${mes}/${ano} — ofensiva guardada, jogos liberados.</div>`;
   }else{
     el.innerHTML='';
   }
@@ -5217,6 +5220,7 @@ async function recompensarMiniJogo(gameType,msg,answer){
 }
 const TIPOS_JOGO_DESAFIO=['matematica','memoria','reacao','estrelas'];
 function jogosLiberadosHoje(){
+  if(emPausaHoje())return true;
   return tarefasDeHoje().some(t=>['aguardando_aprovacao','aprovada'].includes(statusTarefaAtual(t)));
 }
 async function abrirDesafio(tipoForcado){

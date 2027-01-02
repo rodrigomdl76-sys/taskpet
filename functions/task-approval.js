@@ -140,7 +140,7 @@ function applyApproval(current, {taskId, day}, {timestamp, weeklyCoins, allowanc
   if (required.length && required.every(item => statusOn(item, day) === 'aprovada') && data.ultimoDiaConcluido !== day) {
     const prev = new Date(day + 'T12:00:00Z'); prev.setUTCDate(prev.getUTCDate()-1);
     const yesterday = prev.toISOString().slice(0,10);
-    data.streak = (data.ultimoDiaConcluido === yesterday || Boolean(data.pausaAte && day <= data.pausaAte)) ? (Number(data.streak)||0)+1 : 1;
+    data.streak = (data.ultimoDiaConcluido === yesterday || Boolean(data.pausaAte && yesterday <= data.pausaAte)) ? (Number(data.streak)||0)+1 : 1;
     data.ultimoDiaConcluido = day;
     data.historicoConclusoes = {...(data.historicoConclusoes || {}), [day]:true};
     streakAdvanced = true;
