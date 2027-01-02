@@ -34,7 +34,7 @@
 .atelier-hub-card span{background:#ede9fe!important}
 .cat-wrapper{position:relative}
 .rp-pet-cosmetic-layer{position:absolute;inset:0;z-index:9;pointer-events:none;transform:translate(calc(var(--pet-shift-x,0%) + var(--pet-body-shift-x,0%)),var(--pet-shift-y,0%));transform-origin:center bottom}
-.rp-pet-accessory{position:absolute;display:block;transform:translate(-50%,-50%);font-size:27px;line-height:1;filter:drop-shadow(0 2px 2px #17203350);white-space:nowrap}
+.rp-pet-accessory{position:absolute;display:block;transform:translate(-50%,-50%) scale(var(--escala,1));font-size:27px;line-height:1;filter:drop-shadow(0 2px 2px #17203350);white-space:nowrap}
 .rp-pet-accessory.eyes{font-size:29px}
 .rp-pet-accessory.crown{font-size:25px}
 .rp-pet-accessory.neck{font-size:22px}
@@ -67,7 +67,7 @@
 }
 
 /* Segunda rodada: detalhes, temas e atmosfera. */
-.rp-pet-accessory.face{font-size:18px;transform:translate(-50%,-50%) rotate(-12deg)}
+.rp-pet-accessory.face{font-size:18px;transform:translate(-50%,-50%) rotate(-12deg) scale(var(--escala,1))}
 .rp-pet-accessory.cheek{top:55%;font-size:17px;opacity:.82}
 .rp-pet-accessory.cheek.left{left:29%}
 .rp-pet-accessory.cheek.right{left:71%}

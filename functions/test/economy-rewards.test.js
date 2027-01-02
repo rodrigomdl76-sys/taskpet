@@ -46,21 +46,24 @@ test('evento de ano novo funciona atravessando a virada do ano',()=>{
  const result=applyOperation(family(),{childId:'c1',operation:'evento',now:Date.parse('2027-01-03T12:00:00Z')});
  assert.equal(result.coins,4);assert.equal(result.xp,8);
 });
-test('compra de acessório valida catálogo e registra conquista no servidor',()=>{
- const f=family();f.filhos.c1.dados.dados.moedas=100;
- const result=applyOperation(f,{childId:'c1',operation:'comprar',itemType:'acessorio',itemId:'chapeu',now:Date.parse('2026-12-10T12:00:00Z')});
- assert.equal(result.family.filhos.c1.dados.dados.acessorios.comprados.includes('chapeu'),true);
- assert.equal(result.family.filhos.c1.dados.dados.conquistas.acessorio,true);
+test('catálogo antigo de acessórios e fundos removidos não são mais vendáveis',()=>{
+ const f=family();f.filhos.c1.dados.dados.moedas=500;
+ for(const [itemType,itemId] of [['acessorio','chapeu'],['fundo','praia'],['fundo','estadio_lunar'],['fundo','floresta_blocos']]){
+  const result=applyOperation(f,{childId:'c1',operation:'comprar',itemType,itemId,now:1});
+  assert.equal(result.reason,'invalid-item',itemType+'/'+itemId);
+ }
+ const visual=applyOperation(f,{childId:'c1',operation:'comprar_atelie',itemId:'visual-ovo-gato-samurai',now:1});
+ assert.equal(visual.reason,'invalid-item');
 });
 
 test('compras do ateliê usam catálogo do servidor, debitam uma vez e equipam o item',()=>{
  const f=family();f.filhos.c1.dados.dados.moedas=200;
- const bought=applyOperation(f,{childId:'c1',operation:'comprar_atelie',itemId:'visual-ovo-gato-samurai',now:Date.parse('2026-12-10T12:00:00Z')});
+ const bought=applyOperation(f,{childId:'c1',operation:'comprar_atelie',itemId:'oculos-sol',now:Date.parse('2026-12-10T12:00:00Z')});
  const data=bought.family.filhos.c1.dados.dados;
- assert.equal(data.moedas,80);
- assert.deepEqual(data.personalizacao.adquiridos,['visual-ovo-gato-samurai']);
- assert.equal(data.personalizacao.equipados['pet:visual'],'visual-ovo-gato-samurai');
- const duplicate=applyOperation(bought.family,{childId:'c1',operation:'comprar_atelie',itemId:'visual-ovo-gato-samurai',now:Date.parse('2026-12-10T12:01:00Z')});
+ assert.equal(data.moedas,165); // 200-55 +20 da conquista acessorio
+ assert.deepEqual(data.personalizacao.adquiridos,['oculos-sol']);
+ assert.equal(data.personalizacao.equipados['pet:eyes'],'oculos-sol');
+ const duplicate=applyOperation(bought.family,{childId:'c1',operation:'comprar_atelie',itemId:'oculos-sol',now:Date.parse('2026-12-10T12:01:00Z')});
  assert.equal(duplicate.alreadyClaimed,true);
  assert.equal(duplicate.family,undefined);
 });
@@ -72,7 +75,7 @@ test('ateliê só permite equipar itens adquiridos e remover não altera saldo',
  assert.equal(rejected.reason,'not-owned');
  const removed=applyOperation(equipped.family,{childId:'c1',operation:'remover_atelie',itemId:'oculos-sol',now:2});
  assert.equal(removed.family.filhos.c1.dados.dados.personalizacao.equipados['pet:eyes'],undefined);
- assert.equal(removed.family.filhos.c1.dados.dados.moedas,10);
+ assert.equal(removed.family.filhos.c1.dados.dados.moedas,30); // +20 conquista acessorio via ateliê
 });
 
 test('mini pets debit once and activate on the server',()=>{

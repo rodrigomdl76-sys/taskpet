@@ -570,37 +570,46 @@ ${tipo==='gato'?'<g stroke="#fff" stroke-width="2" stroke-linecap="round" opacit
 <ellipse cx="99" cy="253" rx="6" ry="4" fill="${corEscura}" opacity=".5"/><ellipse cx="171" cy="253" rx="6" ry="4" fill="${corEscura}" opacity=".5"/>
 ${tipo==='gato'?`<path d="M200 220q40 20 30 50" stroke="url(#gradCorpo${tipo})" stroke-width="16" fill="none" stroke-linecap="round"/>`:''}${extra}</svg>`;
 }
-const ACESSORIOS=[
-{id:'chapeu',nome:'Chapéu de Festa',emoji:'🎉',preco:15,svg:'<svg viewBox="0 0 270 285" xmlns="http://www.w3.org/2000/svg"><path d="M108 58 L135 8 L162 58 Z" fill="#f43f5e" stroke="#fff" stroke-width="3"/><circle cx="135" cy="8" r="7" fill="#fbbf24"/><path d="M100 60h70" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>'},
-{id:'oculos',nome:'Óculos Estiloso',emoji:'🕶️',preco:18,svg:'<svg viewBox="0 0 270 285" xmlns="http://www.w3.org/2000/svg"><circle cx="108" cy="120" r="27" fill="none" stroke="#172033" stroke-width="6"/><circle cx="162" cy="120" r="27" fill="none" stroke="#172033" stroke-width="6"/><line x1="135" y1="120" x2="135" y2="120" stroke="#172033" stroke-width="6"/><path d="M81 118 L60 108M189 118 L210 108" stroke="#172033" stroke-width="6" stroke-linecap="round"/></svg>'},
-{id:'laco',nome:'Laço Fofo',emoji:'🎀',preco:15,svg:'<svg viewBox="0 0 270 285" xmlns="http://www.w3.org/2000/svg"><g transform="translate(160,50)"><path d="M-25 0 Q-25 -18 0 -6 Q25 -18 25 0 Q25 18 0 6 Q-25 18 -25 0Z" fill="#ec4899" stroke="#fff" stroke-width="2"/><circle cx="0" cy="0" r="7" fill="#f9a8d4"/></g></svg>'},
-{id:'cachecol',nome:'Cachecol',emoji:'🧣',preco:20,svg:'<svg viewBox="0 0 270 285" xmlns="http://www.w3.org/2000/svg"><path d="M85 178Q135 200 185 178v20Q135 222 85 198Z" fill="#0ea5e9" stroke="#fff" stroke-width="2"/><rect x="150" y="196" width="14" height="34" rx="3" fill="#0ea5e9"/></svg>'},
-{id:'bone',nome:'Boné Estiloso',emoji:'🧢',preco:18,svg:'<svg viewBox="0 0 270 285" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gAcBone" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient></defs><path d="M95 60Q95 18 135 16Q175 18 175 60Q135 45 95 60Z" fill="url(#gAcBone)" stroke="#1e3a8a" stroke-width="2"/><path d="M171 50Q207 48 213 62Q207 67 171 60Z" fill="url(#gAcBone)" stroke="#1e3a8a" stroke-width="2"/><circle cx="135" cy="22" r="4" fill="#fde047"/></svg>'},
-{id:'coroa',nome:'Coroa Real',emoji:'👑',preco:28,svg:'<svg viewBox="0 0 270 285" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gAcCoroa" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde68a"/><stop offset="100%" stop-color="#d97706"/></linearGradient></defs><path d="M100 58 L112 26 L128 46 L135 14 L142 46 L158 26 L170 58Z" fill="url(#gAcCoroa)" stroke="#92400e" stroke-width="2" stroke-linejoin="round"/><rect x="100" y="55" width="70" height="10" rx="3" fill="url(#gAcCoroa)" stroke="#92400e" stroke-width="2"/><circle cx="135" cy="36" r="4.5" fill="#ef4444"/><circle cx="117" cy="46" r="3.5" fill="#3b82f6"/><circle cx="153" cy="46" r="3.5" fill="#22c55e"/></svg>'},
-{id:'grinalda',nome:'Grinalda de Flores',emoji:'🌸',preco:22,svg:'<svg viewBox="0 0 270 285" xmlns="http://www.w3.org/2000/svg"><g>'+[ [98,60,'#f472b6'],[118,48,'#fbbf24'],[138,44,'#f472b6'],[158,50,'#a78bfa'],[174,62,'#fbbf24'] ].map(([x,y,cor])=>`<g fill="${cor}"><circle cx="${x-6}" cy="${y}" r="6"/><circle cx="${x+6}" cy="${y}" r="6"/><circle cx="${x}" cy="${y-6}" r="6"/><circle cx="${x}" cy="${y+6}" r="6"/><circle cx="${x}" cy="${y}" r="4" fill="#fff7ed"/></g>`).join('')+'</g></svg>'},
-{id:'gravata',nome:'Gravata Borboleta',emoji:'🎀',preco:16,svg:'<svg viewBox="0 0 270 285" xmlns="http://www.w3.org/2000/svg"><g transform="translate(135,196)"><path d="M-22 0 Q-22 -15 0 -5 Q22 -15 22 0 Q22 15 0 5 Q-22 15 -22 0Z" fill="#1e293b" stroke="#fff" stroke-width="2"/><circle cx="0" cy="0" r="6" fill="#ef4444"/></g></svg>'},
-{id:'fone',nome:'Fone de Ouvido',emoji:'🎧',preco:25,svg:'<svg viewBox="0 0 270 285" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="gAcFone" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f472b6"/><stop offset="100%" stop-color="#db2777"/></linearGradient></defs><path d="M78 118Q80 55 135 52Q190 55 192 118" fill="none" stroke="url(#gAcFone)" stroke-width="9" stroke-linecap="round"/><ellipse cx="78" cy="128" rx="15" ry="20" fill="url(#gAcFone)" stroke="#831843" stroke-width="2"/><ellipse cx="192" cy="128" rx="15" ry="20" fill="url(#gAcFone)" stroke="#831843" stroke-width="2"/><ellipse cx="78" cy="128" rx="7" ry="11" fill="#fce7f3"/><ellipse cx="192" cy="128" rx="7" ry="11" fill="#fce7f3"/></svg>'}
-	];
-const OBJETOS_PET=[
-  {id:'obj_bola',nome:'Bola Saltitante',emoji:'⚽',preco:24,tipo:'objeto',classe:'objeto-bola'},
-  {id:'obj_caixas',nome:'Caixas de Som',emoji:'🔊',preco:32,tipo:'objeto',classe:'objeto-caixas'},
-  {id:'obj_planta',nome:'Plantinha Companheira',emoji:'🪴',preco:20,tipo:'objeto',classe:'objeto-planta'},
-  {id:'obj_livro',nome:'Livrinho Mágico',emoji:'📖',preco:28,tipo:'objeto',classe:'objeto-livro'},
-  {id:'obj_varinha',nome:'Varinha Mágica',emoji:'🪄',preco:30,tipo:'objeto',classe:'objeto-varinha'},
-  {id:'obj_balao',nome:'Balão Colorido',emoji:'🎈',preco:22,tipo:'objeto',classe:'objeto-balao'},
-  {id:'obj_cama',nome:'Caminha Confortável',emoji:'🛏️',preco:34,tipo:'objeto',classe:'objeto-cama'},
-  {id:'obj_bebedouro',nome:'Bebedouro Mágico',emoji:'🚰',preco:26,tipo:'objeto',classe:'objeto-bebedouro'},
-  {id:'obj_osso',nome:'Osso Brilhante',emoji:'🦴',preco:24,tipo:'objeto',classe:'objeto-osso'},
-  {id:'obj_peixe',nome:'Aquário com Peixinho',emoji:'🐠',preco:36,tipo:'objeto',classe:'objeto-peixe'},
-  {id:'obj_pipa',nome:'Pipa Colorida',emoji:'🪁',preco:29,tipo:'objeto',classe:'objeto-pipa'},
-  {id:'obj_brinquedos',nome:'Caixa de Brinquedos',emoji:'🧸',preco:32,tipo:'objeto',classe:'objeto-brinquedos'},
-  {id:'obj_microfone',nome:'Microfone Musical',emoji:'🎤',preco:38,tipo:'objeto',classe:'objeto-microfone'},
-  {id:'obj_medalha',nome:'Medalha de Campeão',emoji:'🏅',preco:42,tipo:'objeto',classe:'objeto-medalha'}
-];
-ACESSORIOS.push(...OBJETOS_PET);
-ACESSORIOS.push({id:'unicornio_estelar',nome:'Diadema Estelar da Lumi',emoji:'✨',preco:32,svg:'<svg viewBox="0 0 270 285" xmlns="http://www.w3.org/2000/svg"><path d="M95 62Q135 28 175 62" fill="none" stroke="#c084fc" stroke-width="7"/><circle cx="135" cy="38" r="9" fill="#fde047"/><circle cx="112" cy="49" r="4" fill="#67e8f9"/><circle cx="158" cy="49" r="4" fill="#f472b6"/></svg>'},{id:'dino_crista',nome:'Crista de Explorador Rex',emoji:'🦖',preco:30,svg:'<svg viewBox="0 0 270 285" xmlns="http://www.w3.org/2000/svg"><path d="M95 60l10-25 12 18 12-27 12 27 12-18 10 25z" fill="#f97316" stroke="#9a3412" stroke-width="2"/></svg>'},{id:'capi_lotus',nome:'Coroa de Lótus da Capi',emoji:'🪷',preco:28,svg:'<svg viewBox="0 0 270 285" xmlns="http://www.w3.org/2000/svg"><g fill="#f9a8d4" stroke="#be185d" stroke-width="1"><path d="M135 58Q120 30 135 18Q150 30 135 58Z"/><path d="M135 58Q95 42 105 25Q125 30 135 58Z"/><path d="M135 58Q175 42 165 25Q145 30 135 58Z"/></g><circle cx="135" cy="48" r="6" fill="#fde68a"/></svg>'});
 const BANCO_FUNDOS=[
-{id:'ceu',nome:'Céu de Verão',emoji:'☀️',preco:0,bg:'linear-gradient(180deg,#38bdf8,#e0f2fe,#fef9c3)'},{id:'chuva',nome:'Chuva Suave',emoji:'🌧️',preco:12,bg:'linear-gradient(180deg,#334155,#94a3b8)'},{id:'noite',nome:'Noite Estrelada',emoji:'🌙',preco:20,bg:'radial-gradient(ellipse at 70% 20%,#1e3a8a,#020617)'},{id:'arcoiris',nome:'Arco-Íris',emoji:'🌈',preco:30,bg:'linear-gradient(180deg,#f87171,#fbbf24,#4ade80,#38bdf8,#a78bfa)'},{id:'praia',nome:'Praia Tropical',emoji:'🏖️',preco:25,bg:'linear-gradient(180deg,#7dd3fc,#38bdf8,#fde68a,#fbbf24)'},{id:'floresta',nome:'Floresta Mágica',emoji:'🌲',preco:22,bg:'linear-gradient(180deg,#86efac,#166534)'},{id:'floresta_luminosa',nome:'Floresta Luminosa',emoji:'🍄',preco:0,bg:"url('assets/fundos/floresta_luminosa.webp') center / cover no-repeat"},{id:'reino_submarino',nome:'Reino Submarino',emoji:'🐠',preco:0,bg:"url('assets/fundos/reino_submarino.webp') center / cover no-repeat"},{id:'arena_galactica',nome:'Arena Galáctica',emoji:'🛸',preco:120,bg:"url('assets/fundos/arena_galactica.webp') center / cover no-repeat"},{id:'estadio_lunar',nome:'Estádio Lunar',emoji:'⚽',preco:90,bg:"url('assets/fundos/estadio_lunar.webp') center / cover no-repeat"},{id:'reino_dos_doces',nome:'Reino dos Doces',emoji:'🍭',preco:80,bg:"url('assets/fundos/reino_dos_doces.webp') center / cover no-repeat"},{id:'festa',nome:'Balada Neon',emoji:'🎉',preco:35,bg:'linear-gradient(160deg,#f472b6,#a78bfa,#22d3ee)'},{id:'halloween',nome:'Noite de Halloween',emoji:'🎃',preco:80,bg:'linear-gradient(180deg,#1a1033,#7c2d12)'},{id:'halloween_castelo',nome:'Castelo Assombrado',emoji:'🏰',preco:90,bg:"url('assets/fundos/castelo_halloween.webp?v=castelo-halloween-v1') center / cover no-repeat"},{id:'estadio',nome:'Campo de Futebol',emoji:'⚽',preco:90,bg:'linear-gradient(180deg,#0c4a6e,#16a34a,#14532d)'},{id:'quarto',nome:'Quarto Fofo',emoji:'🛏️',preco:35,bg:'linear-gradient(180deg,#faf5ff,#e9d5ff)'},{id:'mario',nome:'Mundo Aventura',emoji:'🍄',preco:100,bg:'linear-gradient(180deg,#67e8f9,#4ade80)'},{id:'dino',nome:'Era dos Dinos',emoji:'🦖',preco:90,bg:'linear-gradient(180deg,#fef3c7,#84cc16,#166534)'},{id:'princesa',nome:'Castelo Real',emoji:'👑',preco:80,bg:'linear-gradient(180deg,#fdf2f8,#f9a8d4)'},{id:'astronauta',nome:'Espaço Sideral',emoji:'🚀',preco:100,bg:'radial-gradient(ellipse at 50% 30%,#312e81,#020617)'},{id:'pirata',nome:'Mar dos Piratas',emoji:'🏴‍☠️',preco:90,bg:'linear-gradient(180deg,#0ea5e9,#78350f,#1c1917)'},{id:'fazenda',nome:'Fazenda Feliz',emoji:'🐄',preco:35,bg:'linear-gradient(180deg,#7dd3fc,#fde68a,#4ade80)'},{id:'neve',nome:'Natal Nevado',emoji:'🎄',preco:80,bg:'linear-gradient(180deg,#e0f2fe,#fff)'},{id:'natal_magico',nome:'Natal Mágico',emoji:'🎄',preco:0,bg:"url('assets/fundos/natal_magico.webp') center / cover no-repeat"},{id:'aniversario',nome:'Festa de Aniversário',emoji:'🎂',preco:0,bg:'linear-gradient(180deg,#c4b5fd,#f9a8d4,#fde68a)'},{id:'castelo_noturno',nome:'Vila do Castelo',emoji:'🏰',preco:80,bg:"url('assets/fundos/castelo_noturno.webp') center / cover no-repeat"},{id:'deserto_cactos',nome:'Deserto dos Cactos',emoji:'🌵',preco:30,bg:"url('assets/fundos/deserto_cactos.webp') center / cover no-repeat"},{id:'quarto_gamer',nome:'Quarto Gamer',emoji:'🎮',preco:100,bg:"url('assets/fundos/quarto_gamer.webp') center / cover no-repeat"},{id:'floresta_blocos',nome:'Floresta de Blocos',emoji:'🧱',preco:90,bg:"url('assets/fundos/floresta_blocos.webp') center / cover no-repeat"},{id:'floresta_encantada',nome:'Floresta Encantada',emoji:'🌲',preco:80,bg:"url('assets/fundos/floresta_encantada.webp') center / cover no-repeat"},{id:'cachoeira_florida',nome:'Vale da Cachoeira',emoji:'🌼',preco:35,bg:"url('assets/fundos/cachoeira_florida.webp') center / cover no-repeat"},{id:'ano_novo_feliz',nome:'Feliz Ano Novo',emoji:'🎆',preco:0,bg:"url('assets/fundos/ano_novo_feliz.jpg?v=20261231') center / cover no-repeat"},{id:'ferias_praia',nome:'Férias na Praia',emoji:'🏖️',preco:90,bg:"url('assets/fundos/ferias_praia.jpg?v=20270101') center / cover no-repeat"},{id:'carnaval',nome:'Carnaval',emoji:'🎭',preco:90,bg:"url('assets/fundos/carnaval.jpg?v=20270101') center / cover no-repeat"}];
+{id:'ceu',nome:'Céu de Verão',emoji:'☀️',preco:0,bg:'linear-gradient(180deg,#38bdf8,#e0f2fe,#fef9c3)'},
+{id:'chuva',nome:'Chuva Suave',emoji:'🌧️',preco:12,bg:'linear-gradient(180deg,#334155,#94a3b8)'},
+{id:'noite',nome:'Noite Estrelada',emoji:'🌙',preco:20,bg:'radial-gradient(ellipse at 70% 20%,#1e3a8a,#020617)'},
+{id:'arcoiris',nome:'Arco-Íris',emoji:'🌈',preco:30,bg:'linear-gradient(180deg,#f87171,#fbbf24,#4ade80,#38bdf8,#a78bfa)'},
+{id:'floresta_luminosa',nome:'Floresta Luminosa',emoji:'🍄',preco:0,bg:"url('assets/fundos/floresta_luminosa.webp') center / cover no-repeat"},
+{id:'reino_submarino',nome:'Reino Submarino',emoji:'🐠',preco:0,bg:"url('assets/fundos/reino_submarino.webp') center / cover no-repeat"},
+{id:'arena_galactica',nome:'Arena Galáctica',emoji:'🛸',preco:120,bg:"url('assets/fundos/arena_galactica.webp') center / cover no-repeat"},
+{id:'reino_dos_doces',nome:'Reino dos Doces',emoji:'🍭',preco:80,bg:"url('assets/fundos/reino_dos_doces.webp') center / cover no-repeat"},
+{id:'festa',nome:'Balada Neon',emoji:'🎉',preco:35,bg:'linear-gradient(160deg,#f472b6,#a78bfa,#22d3ee)'},
+{id:'halloween_castelo',nome:'Castelo Assombrado',emoji:'🏰',preco:90,bg:"url('assets/fundos/castelo_halloween.webp?v=castelo-halloween-v1') center / cover no-repeat"},
+{id:'fazenda',nome:'Fazenda Feliz',emoji:'🐄',preco:35,bg:'linear-gradient(180deg,#7dd3fc,#fde68a,#4ade80)'},
+{id:'natal_magico',nome:'Natal Mágico',emoji:'🎄',preco:0,bg:"url('assets/fundos/natal_magico.webp') center / cover no-repeat"},
+{id:'aniversario',nome:'Festa de Aniversário',emoji:'🎂',preco:0,bg:'linear-gradient(180deg,#c4b5fd,#f9a8d4,#fde68a)'},
+{id:'castelo_noturno',nome:'Vila do Castelo',emoji:'🏰',preco:80,bg:"url('assets/fundos/castelo_noturno.webp') center / cover no-repeat"},
+{id:'deserto_cactos',nome:'Deserto dos Cactos',emoji:'🌵',preco:30,bg:"url('assets/fundos/deserto_cactos.webp') center / cover no-repeat"},
+{id:'quarto_gamer',nome:'Quarto Gamer',emoji:'🎮',preco:100,bg:"url('assets/fundos/quarto_gamer.webp') center / cover no-repeat"},
+{id:'floresta_encantada',nome:'Floresta Encantada',emoji:'🌲',preco:80,bg:"url('assets/fundos/floresta_encantada.webp') center / cover no-repeat"},
+{id:'cachoeira_florida',nome:'Vale da Cachoeira',emoji:'🌼',preco:35,bg:"url('assets/fundos/cachoeira_florida.webp') center / cover no-repeat"},
+{id:'ano_novo_feliz',nome:'Feliz Ano Novo',emoji:'🎆',preco:0,bg:"url('assets/fundos/ano_novo_feliz.jpg?v=20261231') center / cover no-repeat"},
+{id:'ferias_praia',nome:'Férias na Praia',emoji:'🏖️',preco:90,bg:"url('assets/fundos/ferias_praia.jpg?v=20270101') center / cover no-repeat"},
+{id:'carnaval',nome:'Carnaval',emoji:'🎭',preco:90,bg:"url('assets/fundos/carnaval.jpg?v=20270101') center / cover no-repeat"}];
+// Fundos retirados da loja na limpa de 2027-01: quem já comprou mantém
+// (grandfather) — CSS .cenario-<id> e assets continuam no app, e os itens
+// aparecem na coleção/grid só para quem os possui. Sem reembolso.
+const FUNDOS_LEGADO=[
+{id:'praia',nome:'Praia Tropical',emoji:'🏖️',preco:25,bg:'linear-gradient(180deg,#7dd3fc,#38bdf8,#fde68a,#fbbf24)'},
+{id:'floresta',nome:'Floresta Mágica',emoji:'🌲',preco:22,bg:'linear-gradient(180deg,#86efac,#166534)'},
+{id:'estadio_lunar',nome:'Estádio Lunar',emoji:'⚽',preco:90,bg:"url('assets/fundos/estadio_lunar.webp') center / cover no-repeat"},
+{id:'halloween',nome:'Noite de Halloween',emoji:'🎃',preco:80,bg:'linear-gradient(180deg,#1a1033,#7c2d12)'},
+{id:'estadio',nome:'Campo de Futebol',emoji:'⚽',preco:90,bg:'linear-gradient(180deg,#0c4a6e,#16a34a,#14532d)'},
+{id:'quarto',nome:'Quarto Fofo',emoji:'🛏️',preco:35,bg:'linear-gradient(180deg,#faf5ff,#e9d5ff)'},
+{id:'mario',nome:'Mundo Aventura',emoji:'🍄',preco:100,bg:'linear-gradient(180deg,#67e8f9,#4ade80)'},
+{id:'dino',nome:'Era dos Dinos',emoji:'🦖',preco:90,bg:'linear-gradient(180deg,#fef3c7,#84cc16,#166534)'},
+{id:'princesa',nome:'Castelo Real',emoji:'👑',preco:80,bg:'linear-gradient(180deg,#fdf2f8,#f9a8d4)'},
+{id:'astronauta',nome:'Espaço Sideral',emoji:'🚀',preco:100,bg:'radial-gradient(ellipse at 50% 30%,#312e81,#020617)'},
+{id:'pirata',nome:'Mar dos Piratas',emoji:'🏴‍☠️',preco:90,bg:'linear-gradient(180deg,#0ea5e9,#78350f,#1c1917)'},
+{id:'neve',nome:'Natal Nevado',emoji:'🎄',preco:80,bg:'linear-gradient(180deg,#e0f2fe,#fff)'},
+{id:'floresta_blocos',nome:'Floresta de Blocos',emoji:'🧱',preco:90,bg:"url('assets/fundos/floresta_blocos.webp') center / cover no-repeat"}];
+function fundosVisiveis(){const comprados=estado.fundosComprados||[];return BANCO_FUNDOS.concat(FUNDOS_LEGADO.filter(f=>comprados.includes(f.id)))}
 const TEMAS_INTERFACE=[
   {id:'classico',nome:'Clássico',emoji:'✨',fundo:null,icons:['🎤','⚡','✦']},
   {id:'galactico',nome:'Galáctico',emoji:'🛸',fundo:'arena_galactica',icons:['📡','🚀','✧']},
@@ -635,10 +644,6 @@ const CURIOSIDADES_FUNDOS={
 };
 Object.assign(CURIOSIDADES_FUNDOS,{halloween_castelo:'A lua cheia ilumina o castelo e as abóboras nesta noite de Halloween.',castelo_noturno:'As lanternas ajudam a iluminar as ruas mesmo durante a noite.',deserto_cactos:'Os cactos guardam água para sobreviver ao clima seco.',quarto_gamer:'A luz colorida dos monitores cria um clima de aventura.',floresta_blocos:'Um mundo de blocos com cabana, rio e cachoeira para explorar.',floresta_encantada:'Árvores altas formam um refúgio cheio de vida.',cachoeira_florida:'A água da cachoeira mantém o vale verde e florido.'});
 
-// Compras antigas permanecem no estado; os acessórios dos combos não são mais exibidos.
-function buscarAcessorioPorId(id){
-  return ACESSORIOS.find(a=>a.id===id)||null;
-}
 function soprarLinguaDeSogra(el){
   const lingua=el.querySelector&&el.querySelector('.tongue');
   if(!lingua)return;
@@ -1800,7 +1805,6 @@ function atualizarTela(){
   aplicarFundoTela(estado.fundoAtual);
   aplicarTemaInterface();
   atualizarHumorPet(p);
-  renderizarAcessorioNoContainer();
   renderizarTarefas();
   renderizarConquistas();
   atualizarEstatisticas();
@@ -2107,9 +2111,9 @@ async function abrirSurpresaDia(){
 const EVENTOS_SAZONAIS=[
   {id:'carnaval',nome:'Carnaval',emoji:'🎊',mesInicio:2,diaInicio:10,mesFim:3,diaFim:5,fundoId:'festa',desc:'É tempo de festa! Complete missões e ganhe bônus coloridos.',bonusMoedas:3,bonusXp:5},
   {id:'pascoa',nome:'Páscoa',emoji:'🐰',mesInicio:3,diaInicio:20,mesFim:4,diaFim:25,fundoId:'fazenda',desc:'Caça aos ovos virtual! Cuide do pet e ganhe recompensas especiais.',bonusMoedas:4,bonusXp:6},
-  {id:'ferias_julho',nome:'Férias de Julho',emoji:'☀️',mesInicio:7,diaInicio:1,mesFim:7,diaFim:31,fundoId:'praia',desc:'Férias! Mantenha a rotina leve e resgate o bônus diário de verão.',bonusMoedas:3,bonusXp:4},
-  {id:'halloween',nome:'Halloween',emoji:'🎃',mesInicio:10,diaInicio:20,mesFim:11,diaFim:2,fundoId:'halloween',desc:'Noite de travessuras! Desbloqueie fantasias de Esqueleto, Vampirinho e Abóbora e missões divertidas.',bonusMoedas:5,bonusXp:8},
-  {id:'natal',nome:'Natal',emoji:'🎄',mesInicio:12,diaInicio:1,mesFim:12,diaFim:26,fundoId:'neve',desc:'Clima de Natal! Complete a ofensiva e ganhe neve de recompensas.',bonusMoedas:5,bonusXp:10},
+  {id:'ferias_julho',nome:'Férias de Julho',emoji:'☀️',mesInicio:7,diaInicio:1,mesFim:7,diaFim:31,fundoId:'ferias_praia',desc:'Férias! Mantenha a rotina leve e resgate o bônus diário de verão.',bonusMoedas:3,bonusXp:4},
+  {id:'halloween',nome:'Halloween',emoji:'🎃',mesInicio:10,diaInicio:20,mesFim:11,diaFim:2,fundoId:'halloween_castelo',desc:'Noite de travessuras! Desbloqueie fantasias de Esqueleto, Vampirinho e Abóbora e missões divertidas.',bonusMoedas:5,bonusXp:8},
+  {id:'natal',nome:'Natal',emoji:'🎄',mesInicio:12,diaInicio:1,mesFim:12,diaFim:26,fundoId:'natal_magico',desc:'Clima de Natal! Complete a ofensiva e ganhe neve de recompensas.',bonusMoedas:5,bonusXp:10},
   {id:'ano_novo',nome:'Ano Novo',emoji:'🎆',mesInicio:12,diaInicio:27,mesFim:1,diaFim:5,fundoId:'festa',desc:'Virada do ano! Comece a sequência com energia e bônus extra.',bonusMoedas:4,bonusXp:8}
 ];
 function dataNoIntervaloEvento(ev,d=new Date()){
@@ -4967,7 +4971,7 @@ function renderizarColecao(){
   const petsLiberados=Object.keys(PETS).filter(k=>(estado.petsComprados||[]).includes(k)).length;
   const totalPets=Object.keys(PETS).length;
   const fundosPossuidos=(estado.fundosComprados||[]).length;
-  const totalFundos=BANCO_FUNDOS.length;
+  const totalFundos=fundosVisiveis().length;
   const conquistasFeitas=CONQUISTAS.filter(x=>estado.conquistas?.[x[0]]).length;
   const obtidosColecao=petsLiberados+fundosPossuidos;
   const totalColecao=totalPets+totalFundos;
@@ -5016,7 +5020,7 @@ function renderizarColecao(){
   if(pFundos){
     pFundos.innerHTML='<div class="colecao-grid"></div>';
     const grid=pFundos.querySelector('.colecao-grid');
-    BANCO_FUNDOS.forEach(f=>{
+    fundosVisiveis().forEach(f=>{
       const tem=(estado.fundosComprados||[]).includes(f.id)||f.preco===0;
       const ativo=estado.fundoAtual===f.id;
       const card=document.createElement('div');
@@ -5494,7 +5498,7 @@ async function selecionarOuComprarPalco(p){
 function renderizarGridFundos(){
   const c=document.getElementById('grid-fundos');
   c.innerHTML='';
-  BANCO_FUNDOS.forEach(f=>{
+  fundosVisiveis().forEach(f=>{
     const comprado=estado.fundosComprados.includes(f.id)||f.preco===0,ativo=estado.fundoAtual===f.id,d=document.createElement('div');
     d.className='fundo-card '+(ativo?'ativo':'');
     d.style.background=f.bg;
@@ -5509,7 +5513,7 @@ function renderizarTemasInterface(){
   const grid=document.getElementById('grid-temas');
   if(!grid)return;
   grid.replaceChildren();
-  TEMAS_INTERFACE.forEach(tema=>{
+  TEMAS_INTERFACE.filter(tema=>!tema.fundo||(estado.fundosComprados||[]).includes(tema.fundo)||BANCO_FUNDOS.some(f=>f.id===tema.fundo)).forEach(tema=>{
     const liberado=!tema.fundo||(estado.fundosComprados||[]).includes(tema.fundo);
     const ativo=(estado.temaInterfaceAtual||'classico')===tema.id;
     const botao=document.createElement('button');
@@ -5541,16 +5545,6 @@ async function selecionarOuComprarFundo(f){
     mostrarToast('🎉 Fundo desbloqueado!');
   });
 }
-function renderizarAcessorioNoContainer(){
-  // Compras antigas ficam salvas, mas as sobreposições não servem aos novos pets.
-  const camada=document.getElementById('camada-acessorio');
-  const objetos=document.getElementById('objetos-pet-layer');
-  if(camada)camada.replaceChildren();
-  if(objetos)objetos.replaceChildren();
-  const pet=document.getElementById('pet-principal');
-  if(pet)pet.classList.remove('pet-acessorio-ativo','acessorio-coroa','acessorio-fone','acessorio-grinalda','acessorio-bone','acessorio-chapeu','acessorio-oculos','acessorio-laco','acessorio-cachecol','acessorio-gravata');
-}
-
 function celebrarNovoAcessorio(){
   const stage=document.querySelector('.pet-stage');
   if(!stage)return;

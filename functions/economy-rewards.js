@@ -9,9 +9,10 @@ const EVENTS=[
 {id:'natal',start:[12,1],end:[12,26],coins:5,xp:10},
 {id:'ano_novo',start:[12,27],end:[1,5],coins:4,xp:8}
 ];
-const FUND_PRICES={chuva:12,noite:20,arcoiris:30,praia:25,floresta:22,arena_galactica:120,estadio_lunar:90,reino_dos_doces:80,festa:35,halloween:80,halloween_castelo:90,estadio:90,quarto:35,mario:100,dino:90,princesa:80,astronauta:100,pirata:90,fazenda:35,neve:80,castelo_noturno:80,deserto_cactos:30,quarto_gamer:100,floresta_blocos:90,floresta_encantada:80,cachoeira_florida:35,ferias_praia:90,carnaval:90};
+// Fundos retirados da loja (limpa 2027-01) não são mais vendáveis; quem já
+// comprou mantém pelo cliente (grandfather). Sem reembolso.
+const FUND_PRICES={chuva:12,noite:20,arcoiris:30,arena_galactica:120,reino_dos_doces:80,festa:35,halloween_castelo:90,fazenda:35,castelo_noturno:80,deserto_cactos:30,quarto_gamer:100,floresta_encantada:80,cachoeira_florida:35,ferias_praia:90,carnaval:90};
 const STAGE_PRICES={floresta:20,nuvem:25,estrelas:35,doce:30,ouro:40};
-const ACCESSORY_PRICES={chapeu:15,oculos:18,laco:15,cachecol:20,gravata:16,coroa:28,fone:25,grinalda:22,bone:18,unicornio_estelar:32,dino_crista:30,capi_lotus:28,obj_bola:24,obj_caixas:32,obj_planta:20,obj_livro:28,obj_varinha:30,obj_balao:22,obj_cama:34,obj_bebedouro:26,obj_osso:24,obj_peixe:36,obj_pipa:29,obj_brinquedos:32,obj_microfone:38,obj_medalha:42};
 
 const MINI_PETS={
  passarinho:{price:0},abelha:{price:25,achievement:'natureza'},drone:{price:45,achievement:'mestreMath'},
@@ -23,15 +24,6 @@ const AXOLOTL_REACTIONS={giro:30,carinho:25,risada:25,brilho:30,espiar:25};
 
 
 const ATELIER_ITEMS={
- 'visual-ovo-gato-oculos':{price:75,slot:'pet:visual'},
- 'visual-ovo-gato-samurai':{price:120,slot:'pet:visual'},
- 'visual-ovo-gato-espacial':{price:120,slot:'pet:visual'},
- 'visual-ovo-gato-armadura':{price:120,slot:'pet:visual'},
- 'visual-gato-fase2-espacial':{price:120,slot:'pet:visual:fase2'},
- 'visual-gato-fase2-armadura':{price:120,slot:'pet:visual:fase2'},
- 'visual-gato-fase2-bruxinho-halloween':{price:120,slot:'pet:visual:fase2'},
- 'visual-axolote-cachorrinho':{price:120,slot:'pet:visual:axolote'},
- 'visual-axolote-disco-voador':{price:120,slot:'pet:visual:axolote'},
  'oculos-sol':{price:55,slot:'pet:eyes'},'coroa':{price:55,slot:'pet:crown'},
  'laco':{price:40,slot:'pet:neck'},'fala-quadrinhos':{price:25,slot:'fala:balao'},
  'fala-nuvem':{price:30,slot:'fala:balao'},'toque-estrelas':{price:35,slot:'toque:efeito'},
@@ -102,15 +94,10 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
   coins=20+Math.floor(random()*15);xp=40;data.metaFamiliarResgatadaEm=now;data.metaFamiliarResgatadaStreak=progress;data.metaFamiliarUltimoResgate=meta;credit(data,day,coins,xp);
  }else if(operation==='comprar'){
   
-  const catalogs={fundo:{prices:FUND_PRICES,owned:'fundosComprados',selected:'fundoAtual'},palco:{prices:STAGE_PRICES,owned:'palcosComprados',selected:'palcoAtual'},pet:{prices:PET_PRICES,owned:'petsComprados',selected:'petAtual'},acessorio:{prices:ACCESSORY_PRICES,owned:null,selected:null}};
+  const catalogs={fundo:{prices:FUND_PRICES,owned:'fundosComprados',selected:'fundoAtual'},palco:{prices:STAGE_PRICES,owned:'palcosComprados',selected:'palcoAtual'},pet:{prices:PET_PRICES,owned:'petsComprados',selected:'petAtual'}};
   const catalog=catalogs[itemType],price=catalog?.prices?.[itemId];
   if(!catalog||!Number.isInteger(price)||price<0)return {reason:'invalid-item'};
-  if(itemType==='acessorio'){
-   data.acessorios={...(data.acessorios||{})};const bought=Array.isArray(data.acessorios.comprados)?data.acessorios.comprados:[];
-   if(bought.includes(itemId))return {alreadyClaimed:true,operation};
-   if((Number(data.moedas)||0)<price)return {reason:'insufficient-funds'};
-   data.moedas-=price;data.acessorios.comprados=[...bought,itemId];data.acessorios.ativo=itemId;
-  }else{
+  {
    let owned=Array.isArray(data[catalog.owned])?data[catalog.owned]:[];
    if(itemType==='pet'&&!Array.isArray(data.petsComprados)){
     // Estado antigo: pet já possuído/desbloqueado fica como comprado, sem custo.
@@ -266,4 +253,4 @@ function createEconomyRewardHandler({database,HttpsError,now=()=>Date.now(),rand
   return {status:'rewarded',operation,coins:outcome.coins,xp:outcome.xp,day:outcome.day,...outcome.details};
  };
 }
-module.exports={EVENTS,FUND_PRICES,STAGE_PRICES,ACCESSORY_PRICES,PET_PRICES,ATELIER_ITEMS,applyOperation,createEconomyRewardHandler};
+module.exports={EVENTS,FUND_PRICES,STAGE_PRICES,PET_PRICES,ATELIER_ITEMS,applyOperation,createEconomyRewardHandler};

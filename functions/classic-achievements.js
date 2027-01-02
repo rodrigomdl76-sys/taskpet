@@ -33,7 +33,7 @@ function classicConditions(data, approvedCount) {
     nivel10: level >= 10,
     pet5: level >= 15,
     tarefas10: approvedCount >= 10,
-    acessorio: bought.length >= 1,
+    acessorio: bought.length >= 1 || (data.personalizacao?.adquiridos || []).length >= 1,
     objeto: bought.some(id => OBJECT_IDS.has(id)),
     streak30: Number(data.streak) >= 30
   };

@@ -3,15 +3,6 @@
   'use strict';
 
   const catalogo = [
-    {id:'visual-ovo-gato-oculos',aba:'visuais',pet:'gato',slot:'pet:visual',faseExata:1,nome:'Ovo-gato estiloso',emoji:'🕶️',preco:75,desc:'Visual animado com óculos. Você pode trocá-lo quando quiser.',idleWebp:'animacoes/fase1/visuais/ovo-gato-oculos.webp?v=gato-fase2-pulinho-v7',previewWebp:'animacoes/fase1/visuais/ovo-gato-oculos.webp?v=atelier-thumbs-v2'},
-    {id:'visual-ovo-gato-samurai',aba:'visuais',pet:'gato',slot:'pet:visual',faseExata:1,nome:'Ovo-gato samurai',emoji:'🥷',preco:120,desc:'Um visual animado de samurai para as aventuras do pet.',idleWebp:'animacoes/fase1/visuais/ovo-gato-samurai.webp?v=visual-quality-v2',previewWebp:'animacoes/fase1/visuais/ovo-gato-samurai-thumb.webp?v=atelier-thumbs-v2'},
-    {id:'visual-ovo-gato-espacial',aba:'visuais',pet:'gato',slot:'pet:visual',faseExata:1,nome:'Explorador espacial',emoji:'👽',preco:120,desc:'Visual alienígena animado para o Ovo-gato.',idleWebp:'animacoes/fase1/visuais/ovo-gato-explorador-espacial.webp?v=ovo-visuais-v2',previewWebp:'animacoes/fase1/visuais/ovo-gato-explorador-espacial-thumb.webp?v=atelier-thumbs-v2'},
-    {id:'visual-ovo-gato-armadura',aba:'visuais',pet:'gato',slot:'pet:visual',faseExata:1,nome:'Armadura de herói',emoji:'🦾',preco:120,desc:'Armadura animada para o Ovo-gato.',idleWebp:'animacoes/fase1/visuais/ovo-gato-armadura-heroica.webp?v=ovo-visuais-v2',previewWebp:'animacoes/fase1/visuais/ovo-gato-armadura-heroica-thumb.webp?v=atelier-thumbs-v2'},
-    {id:'visual-gato-fase2-espacial',aba:'visuais',pet:'gato',slot:'pet:visual:fase2',faseExata:2,nome:'Gato explorador espacial · fase 2',emoji:'👽',preco:120,desc:'Fantasia própria do gato na fase 2.',idleWebp:'animacoes/fase2/visuais/gato-explorador-espacial.webp?v=visuais-gato-fase2-v4',previewWebp:'animacoes/fase2/visuais/gato-explorador-espacial-thumb-v5.webp?v=visuais-gato-fase2-v5'},
-    {id:'visual-gato-fase2-armadura',aba:'visuais',pet:'gato',slot:'pet:visual:fase2',faseExata:2,nome:'Gato armadura heroica · fase 2',emoji:'🦾',preco:120,desc:'Fantasia própria do gato na fase 2.',idleWebp:'animacoes/fase2/visuais/gato-armadura-heroica.webp?v=visuais-gato-fase2-v4',previewWebp:'animacoes/fase2/visuais/gato-armadura-heroica-thumb-v5.webp?v=visuais-gato-fase2-v5'},
-    {id:'visual-gato-fase2-bruxinho-halloween',aba:'visuais',pet:'gato',slot:'pet:visual:fase2',faseExata:2,nome:'Gato bruxinho de Halloween · fase 2',emoji:'🎃',preco:120,desc:'Fantasia animada de bruxinho para o gato na fase 2.',idleWebp:'animacoes/fase2/visuais/gato-bruxinho-halloween-v2.webp?v=halloween-gato-fase2-v2',previewWebp:'animacoes/fase2/visuais/gato-bruxinho-halloween-thumb.webp?v=halloween-gato-fase2-v1'},
-    {id:'visual-axolote-cachorrinho',aba:'visuais',pet:'axolote',slot:'pet:visual:axolote',nome:'Axolote cachorrinho',faseExata:1,emoji:'🐶',preco:120,desc:'Visual animado de cachorrinho para o Ovo-axolote.',idleWebp:'animacoes/axolote/fase1/visuais/axolote-fantasia-cachorrinho.webp',previewWebp:'animacoes/axolote/fase1/visuais/axolote-fantasia-cachorrinho-thumb.webp'},
-    {id:'visual-axolote-disco-voador',aba:'visuais',pet:'axolote',slot:'pet:visual:axolote',nome:'Axolote disco voador',faseExata:1,emoji:'🛸',preco:120,desc:'Axolote dentro do disco voador, em movimento contínuo.',idleWebp:'animacoes/axolote/fase1/visuais/axolote-disco-voador.webp?v=axolote-ufo-loop-v1',previewWebp:'animacoes/axolote/fase1/visuais/axolote-disco-voador-thumb.webp'},
     {id:'oculos-sol',aba:'pet',slot:'pet:eyes',nome:'Óculos de sol',emoji:'🕶️',preco:55,desc:'Um visual descolado para qualquer aventura.'},
     {id:'coroa',aba:'pet',slot:'pet:crown',nome:'Coroinha',emoji:'👑',preco:55,desc:'Um toque de realeza no topo da cabeça.'},
     {id:'laco',aba:'pet',slot:'pet:neck',nome:'Laço colorido',emoji:'🎀',preco:40,desc:'Um acessório fofo para o pescoço.'},
@@ -43,7 +34,6 @@
   ];
   const abas = [
     {id:'pet',emoji:'🐾',nome:'Pet'},
-    {id:'visuais',emoji:'✨',nome:'Visuais'},
     {id:'falas',emoji:'💬',nome:'Falas'},
     {id:'toques',emoji:'✨',nome:'Toques'},
     {id:'cenario',emoji:'🏡',nome:'Cenário'},
@@ -61,33 +51,21 @@
     const p = atual.personalizacao || (atual.personalizacao = {});
     if (!Array.isArray(p.adquiridos)) p.adquiridos = [];
     if (!p.equipados || typeof p.equipados !== 'object') p.equipados = {};
-    p.migracoes = p.migracoes && typeof p.migracoes === 'object' ? p.migracoes : {};
-    if (!p.migracoes.visualInicialGratisRemovido) {
-      p.adquiridos = p.adquiridos.filter(id => id !== 'visual-ovo-gato-oculos');
-      if (p.equipados['pet:visual'] === 'visual-ovo-gato-oculos') delete p.equipados['pet:visual'];
-      p.migracoes.visualInicialGratisRemovido = true;
-      setTimeout(salvarEstado, 0);
-    }
-    if (!p.migracoes.visualCompradoAutoEquipadoV1) {
-      const visualPossuido = [...p.adquiridos].reverse().map(item).find(x => x && x.slot === 'pet:visual');
-      if (!p.equipados['pet:visual'] && visualPossuido) p.equipados['pet:visual'] = visualPossuido.id;
-      p.migracoes.visualCompradoAutoEquipadoV1 = true;
+    // Limpa 2027-01: visuais das fases 1/2 saíram do catálogo (sem reembolso);
+    // slots equipados antigos são limpos para não quebrar a renderização.
+    if (!p.migracoes.visuaisFaseRemovidos) {
+      p.adquiridos = p.adquiridos.filter(id => !String(id).startsWith('visual-'));
+      ['pet:visual','pet:visual:fase2','pet:visual:axolote'].forEach(slot => delete p.equipados[slot]);
+      p.migracoes.visuaisFaseRemovidos = true;
       setTimeout(salvarEstado, 0);
     }
     return p;
   }
   function item(id) { return catalogo.find(x => x.id === id); }
   function equip(slot) { return personalizacao().equipados[slot] || ''; }
-  window.obterIdlePersonalizadoGato = function(fasePet) {
-    const faseAtual = Number(fasePet || window.faseGatoAtual?.() || 1);
-    const slotVisual = faseAtual === 1 ? 'pet:visual' : `pet:visual:fase${faseAtual}`;
-    const visual = item(equip(slotVisual));
-    return visual?.idleWebp || '';
-  };
-  window.obterIdlePersonalizadoAxolote = function() {
-    const visual = item(equip('pet:visual:axolote'));
-    return visual?.idleWebp || '';
-  };
+  // Visuais de fase removidos: mantidos como stub vazio para os sprites.
+  window.obterIdlePersonalizadoGato = function() { return ''; };
+  window.obterIdlePersonalizadoAxolote = function() { return ''; };
   function avisar(msg) {
     if (typeof window.mostrarToast === 'function') window.mostrarToast(msg);
     else if (typeof window.exibirToast === 'function') window.exibirToast(msg);
@@ -128,7 +106,7 @@
     el.className = 'modal-overlay';
     el.innerHTML = '<div class="modal atelier-modal" role="dialog" aria-modal="true" aria-labelledby="atelier-title">' +
       '<div class="modal-title"><h3 id="atelier-title">🎨 Ateliê do Pet</h3><button type="button" class="close-btn" data-atelier-close aria-label="Fechar">×</button></div>' +
-      '<div class="atelier-intro"><div><strong>Deixe o cantinho com a sua cara!</strong><span>Compre visuais e personalize o pet, as falas e o cenário.</span></div><span class="atelier-balance">🪙 <b data-atelier-balance>0</b></span></div>' +
+      '<div class="atelier-intro"><div><strong>Deixe o cantinho com a sua cara!</strong><span>Personalize o pet, as falas e o cenário.</span></div><span class="atelier-balance">🪙 <b data-atelier-balance>0</b></span></div>' +
       '<div class="atelier-tabs" role="tablist" aria-label="Categorias do ateliê"></div><div data-atelier-content></div></div>';
     document.body.appendChild(el);
     el.addEventListener('click', e => {
@@ -157,10 +135,7 @@
       '<button type="button" class="atelier-tab' + (abaAtual === a.id ? ' ativo' : '') + '" role="tab" aria-selected="' + (abaAtual === a.id) + '" data-atelier-tab="' + a.id + '"><span>' + a.emoji + '</span>' + a.nome + '</button>'
     ).join('');
     const p = personalizacao();
-    const faseAtual = Number(window.faseGatoAtual?.()) || 1;
-    const petAtual = obterEstado()?.petAtual === 'axolote' ? 'axolote' : 'gato';
-    const faseDoPet = petAtual === 'axolote' ? Number(window.faseAxoloteAtual?.()) || 1 : faseAtual;
-    const lista = catalogo.filter(x => x.aba === abaAtual && (!x.pet || x.pet === petAtual) && (!x.fase || faseDoPet >= x.fase) && (!x.faseExata || faseDoPet === x.faseExata));
+    const lista = catalogo.filter(x => x.aba === abaAtual);
     const cards = lista.map(x => {
       const possui = p.adquiridos.includes(x.id);
       const equipado = p.equipados[x.slot] === x.id;
@@ -169,7 +144,7 @@
       if (equipado) botao = '<button type="button" class="secundario" data-atelier-action="remove" data-item-id="' + x.id + '">Guardar</button>';
       else if (possui) botao = '<button type="button" data-atelier-action="equip" data-item-id="' + x.id + '">Usar</button>';
       else botao = '<button type="button" data-atelier-action="buy" data-item-id="' + x.id + '">Comprar · ' + x.preco + ' 🪙</button>';
-      const imagem = x.previewWebp ? '<img class="atelier-visual-thumb" src="' + x.previewWebp + '" alt="">' : '<span class="atelier-card-emoji">' + x.emoji + '</span>';
+      const imagem = '<span class="atelier-card-emoji">' + x.emoji + '</span>';
       return '<article class="atelier-card' + (equipado ? ' ativo' : '') + '">' + imagem + '<strong>' + x.nome + (equipado ? ' ✓' : '') + '</strong><small>' + x.desc + (outro ? '<br>Substitui: ' + outro.nome : '') + '</small>' + botao + '</article>';
     }).join('');
     const coleção = p.adquiridos.length + ' de ' + catalogo.length + ' itens';
@@ -193,14 +168,35 @@
       return;
     }
     atualizar();
-    if (acao === 'buy') avisar(x.slot.startsWith('pet:visual') ? 'Visual comprado e equipado! ✨' : x.nome + ' já está com você! ✨');
+    if (acao === 'buy') avisar(x.nome + ' já está com você! ✨');
     else if (acao === 'equip') avisar(x.nome + ' equipado!');
     else avisar('Item guardado.');
   }
 
-  const posicoes = {
-    crown:{top:'12%',left:'50%'}, eyes:{top:'41%',left:'50%'}, neck:{top:'68%',left:'50%'}, face:{top:'55%',left:'63%'}
+  // Encaixe por pet (top/left em % do palco quadrado #pet-principal, escala
+  // do emoji). Estimado das proporções de cada sprite: Be/dragão/coelho/
+  // cachorro/panda são verticais (height:104%, bottom:1% => topo do sprite
+  // em -3% do palco); gato/axolote são quadrados com object-fit:contain.
+  // crown=coroa/tiara (tiara desce 3%), eyes=óculos, neck=laço,
+  // face=curativo, cheeks=bochechas (deslocamento ±dx a partir do centro).
+  const POSICOES_PET = {
+    be:       {centro:51, escala:.55, crown:1,  eyes:10, cheeks:16, face:17, neck:23, dx:6},
+    gato:     {centro:51, escala:1,   crown:12, eyes:46, cheeks:52, face:53, neck:60, dx:17},
+    axolote:  {centro:49, escala:.8,  crown:13, eyes:41, cheeks:47, face:48, neck:56, dx:12},
+    coelho:   {centro:49, escala:1.05,crown:15, eyes:32, cheeks:39, face:40, neck:52, dx:16},
+    cachorro: {centro:48, escala:1.1, crown:6,  eyes:28, cheeks:37, face:38, neck:57, dx:17},
+    panda:    {centro:50, escala:1.05,crown:11, eyes:35, cheeks:43, face:44, neck:56, dx:16},
+    dragao:   {centro:49, escala:1,   crown:21, eyes:41, cheeks:48, face:49, neck:58, dx:15}
   };
+  function posicaoAcessorio(itemId, tipo) {
+    const petId = obterEstado()?.petAtual;
+    const base = POSICOES_PET[petId] || POSICOES_PET.gato;
+    let top = base[tipo];
+    if (itemId === 'tiara-flores') top += 3;
+    const left = tipo === 'face' ? base.centro + Math.round(base.dx * .65) : base.centro;
+    return {top: top + '%', left: left + '%', escala: base.escala, petId: POSICOES_PET[petId] ? petId : 'gato'};
+  }
+  window.posicaoAcessorioAtelie = posicaoAcessorio;
   function renderizarVisuais() {
     const pet = document.querySelector('.cat-wrapper');
     if (pet) {
@@ -214,13 +210,16 @@
       const partes = ['crown','eyes','neck','face'].map(tipo => {
         const x = item(equip('pet:' + tipo));
         if (!x) return '';
-        const pos = posicoes[tipo];
-        return '<span class="rp-pet-accessory ' + tipo + '" style="top:' + pos.top + ';left:' + pos.left + '">' + x.emoji + '</span>';
+        const pos = posicaoAcessorio(x.id, tipo);
+        return '<span class="rp-pet-accessory ' + tipo + '" data-pet="' + pos.petId + '" style="top:' + pos.top + ';left:' + pos.left + ';--escala:' + pos.escala + '">' + x.emoji + '</span>';
       });
       const bochechas = item(equip('pet:cheeks'));
       if (bochechas) {
-        partes.push('<span class="rp-pet-accessory cheek left" aria-hidden="true">' + bochechas.emoji + '</span>');
-        partes.push('<span class="rp-pet-accessory cheek right" aria-hidden="true">' + bochechas.emoji + '</span>');
+        const pos = posicaoAcessorio(bochechas.id, 'cheeks');
+        const base = POSICOES_PET[pos.petId];
+        const estilo = lado => 'top:' + pos.top + ';left:' + (base.centro + lado * base.dx) + '%;--escala:' + pos.escala;
+        partes.push('<span class="rp-pet-accessory cheek left" data-pet="' + pos.petId + '" style="' + estilo(-1) + '" aria-hidden="true">' + bochechas.emoji + '</span>');
+        partes.push('<span class="rp-pet-accessory cheek right" data-pet="' + pos.petId + '" style="' + estilo(1) + '" aria-hidden="true">' + bochechas.emoji + '</span>');
       }
       layer.innerHTML = partes.join('');
     }
@@ -310,7 +309,7 @@
       btn.type = 'button';
       btn.className = 'loja-hub-card atelier-hub-card';
       btn.setAttribute('onclick', 'abrirAteliePet()');
-      btn.innerHTML = '<span>🎨</span><b>Ateliê do Pet</b><small>Visuais, acessórios, falas e cenário</small>';
+      btn.innerHTML = '<span>🎨</span><b>Ateliê do Pet</b><small>Acessórios, falas e cenário</small>';
       hub.appendChild(btn);
     }
     if (typeof window.mostrarBalaoFala === 'function' && !window.mostrarBalaoFala.__atelierWrapped) {
