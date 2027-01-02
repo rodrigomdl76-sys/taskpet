@@ -2090,7 +2090,47 @@ function animarMoedasBump(){
 // pelo perfil dos pais). Recompensas de gameplay: só a criança vinculada.
 // Espelha OPERACOES_PAIS/OPERACOES_CRIANCA de functions/economy-rewards.js.
 const OPERACOES_ECONOMIA_PAIS=['comprar','comprar_atelie','equipar_atelie','remover_atelie','usar_minipet','guardar_minipet','comprar_gesto','desbloquear_gestos','comprar_reacao_axolote','migrar_reacoes_axolote_legadas','criar_sonho','solicitar_sonho','solicitar_recompensa'];
-async function executarResgateEconomia(operation,extra={}){
+// Auto-cura do "Perfil não encontrado.": o nó filhos/{childId}/dados não
+// existe na nuvem nem o perfil está em estado.criancas alcançável pela
+// auto-migração legada do servidor (perfil de teste/local). Sincroniza os
+// dados locais pra nuvem — saldo/itens preservados — e o chamador tenta a
+// operação UMA vez de novo. Nunca sobrescreve nó existente: criança usa a
+// semente criarSeAusente de sincronizarDadosCrianca (transação aborta se o
+// nó já existir) e pai usa transação equivalente direto no RTDB (as regras
+// só deixam o responsável gravar filhos/{id}/dados).
+async function forcarSincronizacaoPerfilAusente(childId,role){
+  try{
+    if(role==='child'){
+      const envelope=montarEnvelopeDadosCrianca();
+      const callable=firebase.app().functions('us-central1').httpsCallable('sincronizarDadosCrianca');
+      const resposta=await callable({childId,criarSeAusente:true,dadosIniciais:envelope.dados});
+      const status=resposta?.data?.status;
+      if(status!=='created'&&status!=='already-exists')return false;
+      if(status==='created')ultimoEstadoSincronizado=JSON.parse(JSON.stringify(envelope.dados));
+      return true;
+    }
+    const dados={...JSON.parse(JSON.stringify(estado.criancasDados?.[childId]||{}))};
+    if(String(estado.criancaAtivaId||'')===childId){
+      CAMPOS_CRIANCA.forEach(k=>{if(estado[k]!==undefined)dados[k]=JSON.parse(JSON.stringify(estado[k]))});
+    }
+    dados.perfil=estado.criancas?.[childId]||dados.perfil||{nome:'Meu perfil',emoji:'🐾'};
+    const ref=dbFirebase.ref('rotinapet/familias/'+codigoFamilia+'/filhos/'+childId+'/dados');
+    let jaExistia=false;
+    const resultado=await ref.transaction(envelopeAtual=>{
+      if(envelopeAtual&&typeof envelopeAtual==='object'&&envelopeAtual.dados&&typeof envelopeAtual.dados==='object'){
+        jaExistia=true;
+        return undefined; // aborta: dado da nuvem é mais novo, não sobrescreve
+      }
+      const agora=Date.now();
+      return {schemaVersion:1,dados,atualizadoEm:agora,migradoEm:agora};
+    });
+    return resultado.committed||jaExistia;
+  }catch(error){
+    console.warn('Auto-cura do perfil ausente falhou:',error);
+    return false;
+  }
+}
+async function executarResgateEconomia(operation,extra={},jaTentouAutoCura=false){
   if(!navigator.onLine){mostrarToast('📶 Sem internet: conecte o aparelho para concluir com segurança.');return null;}
   const role=acessoFamiliar?.role;
   if(!sincronizacaoNuvemAtiva||!dbFirebase||(role!=='parent'&&role!=='child')){
@@ -2142,9 +2182,17 @@ async function executarResgateEconomia(operation,extra={}){
     }
     return resposta?.data||{status:'rewarded'};
   }catch(error){
-    console.error('Falha no resgate seguro:',operation,error);
     const code=String(error?.code||'').replace(/^functions\//,'');
     const mensagemServidor=String(error?.message||'').trim();
+    // Perfil sem nó na nuvem: sincroniza o perfil local e tenta uma vez só.
+    // A flag jaTentouAutoCura garante que a segunda falha não entra em loop.
+    if(!jaTentouAutoCura&&code==='not-found'&&mensagemServidor.includes('Perfil não encontrado')){
+      console.warn('Perfil ausente na nuvem; sincronizando perfil local e tentando de novo:',operation);
+      if(await forcarSincronizacaoPerfilAusente(childId,role)){
+        return executarResgateEconomia(operation,extra,true);
+      }
+    }
+    console.error('Falha no resgate seguro:',operation,error);
     if(['permission-denied','failed-precondition','not-found','invalid-argument'].includes(code)&&mensagemServidor)mostrarToast('⚠️ '+mensagemServidor);
     else mostrarToast('⚠️ Não foi possível confirmar o resgate na nuvem. Tente novamente.');
     return null;
@@ -2332,7 +2380,7 @@ async function registrarTokenFcm(){
   }
   try{
     // 1. Registra o Service Worker no caminho do repositório.
-    await navigator.serviceWorker.register('./sw.js');
+    await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}); // sem isso o registro do FCM rebaixa o updateViaCache e o sw.js pode ficar preso no cache HTTP
 
     // 2. Aguarda o Service Worker ficar pronto e ativo.
     const reg=await navigator.serviceWorker.ready;

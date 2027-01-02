@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotinapet-cache-v191';
+const CACHE_NAME = 'rotinapet-cache-v192';
 const RUNTIME_CACHE_NAME = 'rotinapet-media-v17';
 const KEEP_CACHES = new Set([CACHE_NAME, RUNTIME_CACHE_NAME]);
 const MAX_RUNTIME_ENTRIES = 100;
@@ -57,7 +57,7 @@ const ASSETS = [
   "./css/05_evolucao_pet.css",
   "./css/13_gato_laranja.css?v=ovo-gato-brilhos-v1",
   "./third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1",
-  "./js/02_principal.js?v=perfil-legado-v1",
+  "./js/02_principal.js?v=autocura-v1",
   "./js/03_extras_01.js",
   "./js/04_engajamento.js?v=balanceamento-v1",
   "./css/06_extras_01.css",
@@ -193,7 +193,7 @@ self.addEventListener('fetch', event => {
 
   if (event.request.mode === 'navigate') {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request.url, {cache: 'no-cache', credentials: 'same-origin'})
         .then(response => {
           if (response.ok) {
             const copy = response.clone();

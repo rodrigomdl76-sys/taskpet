@@ -25,25 +25,56 @@
 <script>
 (() => {
   if (!('serviceWorker' in navigator)) return;
+  // Aparelho preso em versão antiga: update() ao abrir, ao voltar pra aba e
+  // a cada 30 min com o app aberto; quando o SW novo assume, recarrega uma
+  // vez. Trava anti-loop: se já recarregou por atualização há menos de 10s,
+  // não recarrega de novo sozinho — mostra o aviso tocável.
+  const tinhaControlador = !!navigator.serviceWorker.controller;
   let recarregando = false;
+  const mostrarAvisoAtualizacao = () => {
+    if (document.getElementById('rp-aviso-atualizacao')) return;
+    const aviso = document.createElement('button');
+    aviso.id = 'rp-aviso-atualizacao';
+    aviso.type = 'button';
+    aviso.textContent = '✨ Nova versão disponível — toque para atualizar';
+    aviso.style.cssText = 'position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30000;background:#7c3aed;color:#fff;border:0;border-radius:999px;padding:12px 18px;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;max-width:92vw';
+    aviso.addEventListener('click', () => location.reload());
+    document.body.appendChild(aviso);
+  };
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (recarregando) return;
+    if (recarregando || !tinhaControlador) return; // 1ª instalação não recarrega
+    let ultimoReload = 0;
+    try { ultimoReload = Number(sessionStorage.getItem('RP_SW_RELOAD_EM')) || 0; } catch (e) {}
+    if (Date.now() - ultimoReload < 10000) { mostrarAvisoAtualizacao(); return; }
     recarregando = true;
+    try { sessionStorage.setItem('RP_SW_RELOAD_EM', String(Date.now())); } catch (e) {}
     location.reload();
   });
   const verificarAtualizacao = () => {
-    navigator.serviceWorker.getRegistration('./')
+    navigator.serviceWorker.getRegistration()
       .then(registro => registro?.update())
       .catch(erro => console.warn('Verificação de atualização do app:', erro));
   };
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-      .then(registro => registro.update())
+      .then(registro => {
+        registro.update().catch(() => {});
+        // SW novo esperando (sem skipWaiting em alguma versão futura):
+        // avisa em vez de deixar o aparelho preso na versão velha.
+        if (registro.waiting && tinhaControlador) mostrarAvisoAtualizacao();
+        registro.addEventListener('updatefound', () => {
+          const instalando = registro.installing;
+          instalando?.addEventListener('statechange', () => {
+            if (instalando.state === 'installed' && tinhaControlador && registro.waiting) mostrarAvisoAtualizacao();
+          });
+        });
+      })
       .catch(erro => console.warn('Atualização do app:', erro));
   }, { once: true });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) verificarAtualizacao();
   });
+  setInterval(verificarAtualizacao, 30 * 60 * 1000);
 })();
 </script>
 
@@ -748,7 +779,7 @@
 <script src="https://www.gstatic.com/firebasejs/12.18.0/firebase-storage-compat.js" defer></script>
 <script src="js/01_menu.js?v=back-3" defer></script>
 <script src="third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1" defer></script>
-<script src="js/02_principal.js?v=perfil-legado-v1" defer></script>
+<script src="js/02_principal.js?v=autocura-v1" defer></script>
 <script src="js/03_extras_01.js" defer></script>
 <script src="js/04_engajamento.js?v=balanceamento-v1" defer></script>
 <script src="js/05_interface.js" defer></script>
