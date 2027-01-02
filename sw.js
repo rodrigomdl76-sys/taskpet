@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotinapet-cache-v187';
+const CACHE_NAME = 'rotinapet-cache-v188';
 const RUNTIME_CACHE_NAME = 'rotinapet-media-v17';
 const KEEP_CACHES = new Set([CACHE_NAME, RUNTIME_CACHE_NAME]);
 const MAX_RUNTIME_ENTRIES = 100;
@@ -93,7 +93,24 @@ const ASSETS = [
   "./css/29_onboarding_conquistas.css?v=onboarding-v1",
   "./js/22_onboarding_conquistas.js?v=tarefa-nova-v1",
   "./css/30_melhorias.css?v=melhorias-v1",
-  "./js/23_melhorias.js?v=melhorias-v1"
+  "./js/23_melhorias.js?v=melhorias-v1",
+  "./assets/fundos/arena_galactica.webp",
+  "./assets/fundos/cachoeira_florida.webp",
+  "./assets/fundos/castelo_noturno.webp",
+  "./assets/fundos/deserto_cactos.webp",
+  "./assets/fundos/estadio_lunar.webp",
+  "./assets/fundos/floresta_blocos.webp",
+  "./assets/fundos/floresta_encantada.webp",
+  "./assets/fundos/floresta_luminosa.webp",
+  "./assets/fundos/quarto_gamer.webp",
+  "./assets/fundos/reino_dos_doces.webp",
+  "./assets/fundos/reino_submarino.webp",
+  "./privacidade.html",
+  "./exclusao.html",
+  "./third_party/canvas-confetti/confetti.browser.min.js?v=local-confetti-v1",
+  "./icon-512-maskable.png?v=cat-crown-v1",
+  "./icon-512.png?v=cat-crown-v1",
+  "./js/24_playstore.js?v=playstore-v1"
 ];
 
 self.addEventListener('install', event => {

@@ -37,6 +37,62 @@
       "sizes": "512x512",
       "type": "image/webp",
       "purpose": "maskable"
+    },
+    {
+      "src": "icon-512-maskable.png?v=cat-crown-v1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512.png?v=cat-crown-v1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "assets/fundos/ferias_praia.jpg",
+      "sizes": "1152x2048",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Cenário Férias na Praia do RotinaPet"
+    },
+    {
+      "src": "assets/fundos/carnaval.jpg",
+      "sizes": "1152x2048",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Cenário Carnaval do RotinaPet"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Minhas missões",
+      "short_name": "Missões",
+      "description": "Abrir o RotinaPet nas missões do dia",
+      "url": "./",
+      "icons": [
+        {
+          "src": "icon-192.png?v=cat-crown-v2",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Painel dos pais",
+      "short_name": "Pais",
+      "description": "Abrir o RotinaPet para os responsáveis",
+      "url": "./?perfil=pais",
+      "icons": [
+        {
+          "src": "icon-192.png?v=cat-crown-v2",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
