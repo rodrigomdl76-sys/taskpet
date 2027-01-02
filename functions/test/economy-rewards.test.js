@@ -203,3 +203,52 @@ test('solicitação de recompensa antiga também é criada no servidor',()=>{
  const request=result.family.filhos.c1.dados.dados.solicitacoesPremios[0];
  assert.equal(request.recompensaId,3);assert.equal(request.minutos,15);
 });
+
+test('perfil legado sem nó filhos compra e ganha o nó (auto-migração)',async()=>{
+ // Perfil de teste/legado: só existe em estado.criancas/criancasDados.
+ const familias={'rotinapet/familias/fam':{estado:{
+   criancaAtivaId:'c_teste',criancas:{c_teste:{nome:'Teste',emoji:'🧪'}},
+   criancasDados:{c_teste:{moedas:5,petAtual:'be'}},moedas:200,petAtual:'be'
+  },filhos:{}}};
+ const db={ref(path){return {async transaction(fn){const next=fn(familias[path]??null);if(next)familias[path]=next;return {committed:!!next,snapshot:{val:()=>next}};}};}};
+ const handler=createEconomyRewardHandler({database:db,HttpsError,now:()=>Date.parse('2027-01-02T15:00:00Z'),random:()=>0});
+ const pai={auth:{uid:'p',token:{familyRole:'parent',familyId:'fam'}}};
+ const compra=await handler({childId:'c_teste',operation:'comprar_atelie',itemId:'oculos-sol'},pai);
+ assert.equal(compra.status,'rewarded');
+ const dados=familias['rotinapet/familias/fam'].filhos.c_teste.dados.dados;
+ assert.deepEqual(dados.personalizacao.adquiridos,['oculos-sol']);
+ assert.equal(dados.perfil.nome,'Teste');
+ assert.equal(dados.moedas,195); // topo ativo (200) vence criancasDados velho (5): 200-55+50 conquistas clássicas retroativas
+ // segunda compra já usa o nó migrado, sem missing-child
+ assert.equal((await handler({childId:'c_teste',operation:'comprar',itemType:'fundo',itemId:'chuva'},pai)).status,'rewarded');
+});
+test('auto-migração grava o nó mesmo se a compra falhar por saldo',async()=>{
+ const familias={'rotinapet/familias/fam':{estado:{
+   criancaAtivaId:'c1',criancas:{c1:{nome:'Um',emoji:'🐾'},c2:{nome:'Dois',emoji:'🦁'}},
+   criancasDados:{c2:{moedas:3,petAtual:'be'}}
+  },filhos:{}}};
+ const db={ref(path){return {async transaction(fn){const next=fn(familias[path]??null);if(next)familias[path]=next;return {committed:!!next,snapshot:{val:()=>next}};}};}};
+ const handler=createEconomyRewardHandler({database:db,HttpsError,now:()=>1,random:()=>0});
+ const pai={auth:{uid:'p',token:{familyRole:'parent',familyId:'fam'}}};
+ // c2 não é a ativa: usa criancasDados (3 moedas) e falha por saldo...
+ await assert.rejects(()=>handler({childId:'c2',operation:'comprar_atelie',itemId:'coroa'},pai),e=>e.code==='failed-precondition');
+ // ...mas o nó foi criado na mesma transação, pra não repetir a migração
+ assert.equal(familias['rotinapet/familias/fam'].filhos.c2.dados.dados.moedas,3);
+ assert.equal(familias['rotinapet/familias/fam'].filhos.c2.dados.dados.perfil.nome,'Dois');
+});
+test('childId inexistente continua not-found e legado de outra família não vaza',async()=>{
+ const familias={
+  'rotinapet/familias/fam':{estado:{criancaAtivaId:'c1',criancas:{c1:{nome:'Um',emoji:'🐾'}},criancasDados:{c1:{moedas:200}}},filhos:{}},
+  'rotinapet/familias/outra':{estado:{criancas:{},criancasDados:{}},filhos:{}}
+ };
+ const db={ref(path){return {async transaction(fn){const next=fn(familias[path]??null);if(next)familias[path]=next;return {committed:!!next,snapshot:{val:()=>next}};}};}};
+ const handler=createEconomyRewardHandler({database:db,HttpsError,now:()=>1,random:()=>0});
+ const pai={auth:{uid:'p',token:{familyRole:'parent',familyId:'fam'}}};
+ await assert.rejects(()=>handler({childId:'c_fantasma',operation:'comprar_atelie',itemId:'coroa'},pai),e=>e.code==='not-found');
+ assert.equal(familias['rotinapet/familias/fam'].filhos.c_fantasma,undefined);
+ // pai de outra família não recupera o perfil legado desta
+ const paiFora={auth:{uid:'x',token:{familyRole:'parent',familyId:'outra'}}};
+ await assert.rejects(()=>handler({childId:'c1',operation:'comprar_atelie',itemId:'coroa'},paiFora),e=>e.code==='not-found');
+ assert.equal(familias['rotinapet/familias/fam'].filhos.c1,undefined);
+ assert.equal(familias['rotinapet/familias/outra'].filhos.c1,undefined);
+});

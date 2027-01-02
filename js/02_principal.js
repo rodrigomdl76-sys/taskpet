@@ -1020,7 +1020,7 @@ function trocarCriancaAtiva(novoId,perfilRecemCriado=false){
   // Comparar apenas a quantidade misturava missões de irmãos diferentes.
   estado.criancaAtivaId=novoId;
   sincronizarListenerTarefasV2();
-  salvar();
+  const sincronizacao=salvar();
   atualizarTela();
   ultimoFundoParticulas=null;
   renderizarParticulasCenario(estado.fundoAtual);
@@ -1030,6 +1030,7 @@ function trocarCriancaAtiva(novoId,perfilRecemCriado=false){
   }
   mostrarToast(`🐾 Agora é a vez de ${estado.criancas[novoId].nome}!`);
   atualizarCamposServidorDaNuvem(novoId);
+  return sincronizacao;
 }
 function criarNovaCrianca(nome,emoji){
   const id='c_'+Date.now().toString(36);
@@ -2101,6 +2102,13 @@ async function executarResgateEconomia(operation,extra={}){
   const childId=role==='child'?acessoFamiliar.childId:String(estado.criancaAtivaId||'');
   if(!/^[A-Za-z0-9_-]{1,64}$/.test(childId||'')){
     mostrarToast(role==='parent'?'👧 Selecione uma criança no painel dos responsáveis antes de comprar.':'🔗 Este aparelho infantil ainda não está vinculado a um perfil.');return null;
+  }
+  // Perfil ativo fora da lista conhecida (ex.: apagado em outro aparelho ou
+  // estado local desatualizado): orienta em vez de deixar o servidor responder
+  // "Perfil não encontrado." seco. Perfil legado conhecido compra normal — o
+  // servidor auto-migra o nó filhos/{id}/dados.
+  if(role==='parent'&&!(estado.criancas&&estado.criancas[childId])){
+    mostrarToast('👧 O perfil ativo não está na lista de crianças. Selecione ou crie um perfil no painel dos responsáveis e tente de novo.');return null;
   }
   if(cargaNuvemPendente&&!cargaNuvemTravada()){
     mostrarToast('⏳ Ainda carregando os dados da família. Aguarde alguns segundos e tente de novo.');return null;
@@ -4011,14 +4019,19 @@ function renderizarListaCriancasPais(){
     c.appendChild(row);
   });
 }
-function abrirNovoFilho(){
+async function abrirNovoFilho(){
   const nome=window.prompt('Nome do novo filho:');
   if(!nome||!nome.trim())return;
   const emoji=window.prompt('Escolha um emoji para representar (ex: 🐱 🦁 🐶 🐸):','🐾')||'🐾';
   const id=criarNovaCrianca(nome,emoji);
-  trocarCriancaAtiva(id,true);
+  // Aguarda a sincronização (estado + nó filhos/{id}/dados) antes de liberar:
+  // comprar logo após criar corria na frente do salvar() e o servidor ainda
+  // não conhecia o perfil ("Perfil não encontrado.").
+  const sincronizado=await trocarCriancaAtiva(id,true);
   renderizarListaCriancasPais();
-  mostrarToast(`👨‍👩‍👧‍👦 ${nome} adicionado(a)!`);
+  mostrarToast(sincronizado===false
+    ?`👨‍👩‍👧‍👦 ${nome} adicionado(a) neste aparelho. Conecte à internet para sincronizar o perfil antes de comprar.`
+    :`👨‍👩‍👧‍👦 ${nome} adicionado(a)!`);
 }
 function renomearCrianca(id){
   if(!estado.criancas[id])return;

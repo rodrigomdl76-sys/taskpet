@@ -70,33 +70,63 @@ function eventFor(date){
  })||null;
 }
 function applyOperation(family,{childId,operation,now,random=Math.random,itemType,itemId,chestDate,text}){
- const day=brazilDay(new Date(now));const child=family?.filhos?.[childId];
- if(!child?.dados?.dados)return {reason:'missing-child'};
- const envelope=child.dados,data={...envelope.dados};let coins=0,xp=0,already=false,details={};
+ const day=brazilDay(new Date(now));let child=family?.filhos?.[childId],envelope=child?.dados;
+ // Auto-migração legada (mesma recuperação de parent-economy): perfil que só
+ // existe em estado.criancas/criancasDados — criado localmente ou anterior ao
+ // nó individual — ganha filhos/{childId}/dados nesta transação, dentro da
+ // própria família (a transação roda no nó da família do token). Sem isso,
+ // comprar num perfil de teste/legado retornava 'missing-child' para sempre:
+ // sincronizarDadosIndividuaisDosFilhos só grava quando há diff, então perfil
+ // já presente na base sincronizada nunca ganhava o nó.
+ let migradoLegado=false;
+ if(!envelope?.dados){
+  const state=family?.estado,profile=state?.criancas?.[childId];
+  if(profile&&typeof profile==='object'){
+   const legacy=state?.criancasDados?.[childId]&&typeof state.criancasDados[childId]==='object'
+    ?{...state.criancasDados[childId]}:{};
+   if(state?.criancaAtivaId===childId){
+    // Filho ativo: o topo do estado é a cópia mais recente dos campos dele.
+    for(const key of ['moedas','dinheiroAcumulado','totalSacado','mesadaAtiva','sonhos','solicitacoesPremios','recompensas','pets','petAtual','petsComprados','fundosComprados','fundoAtual','palcosComprados','palcoAtual','personalizacao','miniPetsComprados','miniPetAtivo','conquistas','conquistasPagas','streak','ultimoStreakPremiado','tarefas','registroDiario','historicoConclusoes','tarefasHojeCount','desafioDiarioData','desafioDiarioFeitoData','surpresaResgatadaData','eventoBonusData','eventoBonusId','bauDatasResgatadas','bauDiarioAbertoData','avisosRecompensas','historicoRecompensas','gestosDesbloqueados','axoloteReacoesCompradas','escudosOfensiva','metaFamiliarResgatadaEm','metaFamiliarResgatadaStreak','metaFamiliarUltimoResgate']){
+     if(state[key]!==undefined)legacy[key]=state[key];
+    }
+   }
+   legacy.perfil=profile;
+   child=child&&typeof child==='object'?child:{};
+   envelope={schemaVersion:1,dados:legacy,atualizadoEm:now,migradoEm:now};
+   migradoLegado=true;
+  }
+ }
+ if(!envelope?.dados)return {reason:'missing-child'};
+ const data={...envelope.dados};let coins=0,xp=0,already=false,details={};
+ // Falha/already após auto-migração ainda grava o nó recuperado (handler
+ // commita e só então reporta o motivo), pra migração não se repetir.
+ const falha=resultado=>migradoLegado
+  ?{...resultado,family:{...family,filhos:{...(family.filhos||{}),[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}}}
+  :resultado;
  if(operation==='surpresa'){
   if(data.surpresaResgatadaData===day)already=true;
   else{const cfg=DAY_REWARDS.surpresa;coins=cfg.minCoins+Math.floor(random()*(cfg.maxCoins-cfg.minCoins+1));xp=random()<cfg.xpChance?cfg.xp:0;data.surpresaResgatadaData=day;credit(data,day,coins,xp);const id=PETS[data.petAtual]?data.petAtual:'gato';data.pets={...(data.pets||{})};data.pets[id]={...(data.pets[id]||{}),felicidade:Math.min(100,(Number(data.pets?.[id]?.felicidade)||0)+cfg.happiness)};}
  }else if(operation==='evento'){
-  const ev=eventFor(new Date(now));if(!ev)return {reason:'no-event'};
+  const ev=eventFor(new Date(now));if(!ev)return falha({reason:'no-event'});
   if(data.eventoBonusData===day&&data.eventoBonusId===ev.id)already=true;
   else{coins=ev.coins;xp=ev.xp;data.eventoBonusData=day;data.eventoBonusId=ev.id;credit(data,day,coins,xp);}
  }else if(operation==='bau_semanal'){
   const streak=Math.max(0,Number(data.streak)||0),last=Math.max(0,Number(data.ultimoStreakPremiado)||0);
-  if(streak<7||streak<=last)return {reason:'not-eligible'};
+  if(streak<7||streak<=last)return falha({reason:'not-eligible'});
   coins=15+Math.floor(random()*16);xp=50;data.ultimoStreakPremiado=streak;credit(data,day,coins,xp);
  }else if(operation==='bau_familiar'){
-  const children=Object.values(family.filhos||{}).filter(x=>x?.dados?.dados);
-  if(!children.length)return {reason:'not-eligible'};
+  const children=Object.entries(family.filhos||{}).filter(([id,x])=>id!==childId&&x?.dados?.dados).map(([,x])=>x);children.push({dados:{dados:data}});
+  if(!children.length)return falha({reason:'not-eligible'});
   const meta=Math.max(3,Math.min(30,Number(family.estado?.metaFamiliarDias)||5));
   const progress=Math.min(...children.map(x=>Math.max(0,Number(x.dados.dados.streak)||0)));
-  if(progress<meta)return {reason:'not-eligible',meta,progress};
-  if(data.metaFamiliarResgatadaStreak===progress&&data.metaFamiliarResgatadaEm)return {alreadyClaimed:true};
+  if(progress<meta)return falha({reason:'not-eligible',meta,progress});
+  if(data.metaFamiliarResgatadaStreak===progress&&data.metaFamiliarResgatadaEm)return falha({alreadyClaimed:true,operation});
   coins=20+Math.floor(random()*15);xp=40;data.metaFamiliarResgatadaEm=now;data.metaFamiliarResgatadaStreak=progress;data.metaFamiliarUltimoResgate=meta;credit(data,day,coins,xp);
  }else if(operation==='comprar'){
   
   const catalogs={fundo:{prices:FUND_PRICES,owned:'fundosComprados',selected:'fundoAtual'},palco:{prices:STAGE_PRICES,owned:'palcosComprados',selected:'palcoAtual'},pet:{prices:PET_PRICES,owned:'petsComprados',selected:'petAtual'}};
   const catalog=catalogs[itemType],price=catalog?.prices?.[itemId];
-  if(!catalog||!Number.isInteger(price)||price<0)return {reason:'invalid-item'};
+  if(!catalog||!Number.isInteger(price)||price<0)return falha({reason:'invalid-item'});
   {
    let owned=Array.isArray(data[catalog.owned])?data[catalog.owned]:[];
    if(itemType==='pet'&&!Array.isArray(data.petsComprados)){
@@ -107,37 +137,37 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
    }
    if(itemType==='pet'&&!owned.includes('be'))owned=['be',...owned];
    // Be (preço 0) já possuído: selecionar de novo não debita e persiste petAtual.
-   if(owned.includes(itemId)&&!(itemType==='pet'&&price===0))return {alreadyClaimed:true,operation};
-   if((Number(data.moedas)||0)<price)return {reason:'insufficient-funds'};
+   if(owned.includes(itemId)&&!(itemType==='pet'&&price===0))return falha({alreadyClaimed:true,operation});
+   if((Number(data.moedas)||0)<price)return falha({reason:'insufficient-funds'});
    data.moedas-=price;data[catalog.owned]=owned.includes(itemId)?owned:[...owned,itemId];data[catalog.selected]=itemId;
   }
  }else if(operation==='comprar_atelie'){
-  const item=ATELIER_ITEMS[itemId];if(!item)return {reason:'invalid-item'};
+  const item=ATELIER_ITEMS[itemId];if(!item)return falha({reason:'invalid-item'});
   const personal={...(data.personalizacao||{})};
   const acquired=Array.isArray(personal.adquiridos)?personal.adquiridos.slice():[];
-  if(acquired.includes(itemId))return {alreadyClaimed:true,operation};
-  if((Number(data.moedas)||0)<item.price)return {reason:'insufficient-funds'};
+  if(acquired.includes(itemId))return falha({alreadyClaimed:true,operation});
+  if((Number(data.moedas)||0)<item.price)return falha({reason:'insufficient-funds'});
   data.moedas-=item.price;acquired.push(itemId);
   personal.adquiridos=acquired;personal.equipados={...(personal.equipados||{}),[item.slot]:itemId};
   data.personalizacao=personal;
  }else if(operation==='equipar_atelie'){
-  const item=ATELIER_ITEMS[itemId];if(!item)return {reason:'invalid-item'};
+  const item=ATELIER_ITEMS[itemId];if(!item)return falha({reason:'invalid-item'});
   const personal={...(data.personalizacao||{})};
   const acquired=Array.isArray(personal.adquiridos)?personal.adquiridos:[];
-  if(!acquired.includes(itemId))return {reason:'not-owned'};
+  if(!acquired.includes(itemId))return falha({reason:'not-owned'});
   personal.equipados={...(personal.equipados||{}),[item.slot]:itemId};data.personalizacao=personal;
  }else if(operation==='remover_atelie'){
-  const item=ATELIER_ITEMS[itemId];if(!item)return {reason:'invalid-item'};
+  const item=ATELIER_ITEMS[itemId];if(!item)return falha({reason:'invalid-item'});
   const personal={...(data.personalizacao||{})};
   personal.equipados={...(personal.equipados||{})};
   if(personal.equipados[item.slot]===itemId)delete personal.equipados[item.slot];
   data.personalizacao=personal;
  }else if(operation==='usar_minipet'){
-  const item=MINI_PETS[itemId];if(!item)return {reason:'invalid-item'};
+  const item=MINI_PETS[itemId];if(!item)return falha({reason:'invalid-item'});
   const owned=Array.isArray(data.miniPetsComprados)?data.miniPetsComprados.slice():[];
   const achievement=item.achievement==='natureza'?Number(data.habilidades?.natureza)>=3:item.achievement?Boolean(data.conquistas?.[item.achievement]):false;
   if(!owned.includes(itemId)){
-   if(!achievement&&(Number(data.moedas)||0)<item.price)return {reason:'insufficient-funds'};
+   if(!achievement&&(Number(data.moedas)||0)<item.price)return falha({reason:'insufficient-funds'});
    if(!achievement)data.moedas=(Number(data.moedas)||0)-item.price;
    owned.push(itemId);data.miniPetsComprados=owned;
   }
@@ -145,13 +175,13 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
  }else if(operation==='guardar_minipet'){
   data.miniPetAtivo=null;
  }else if(operation==='comprar_gesto'){
-  const item=GESTURES[itemId];if(!item)return {reason:'invalid-item'};
-  if(data.petAtual!=='gato')return {reason:'pet-not-allowed'};
+  const item=GESTURES[itemId];if(!item)return falha({reason:'invalid-item'});
+  if(data.petAtual!=='gato')return falha({reason:'pet-not-allowed'});
   const owned=Array.isArray(data.gestosDesbloqueados)?data.gestosDesbloqueados.slice():[];
-  if(owned.includes(itemId))return {alreadyClaimed:true,operation};
+  if(owned.includes(itemId))return falha({alreadyClaimed:true,operation});
   const milestone=Math.max(0,Number(data.streak)||0,Number(data.ultimoStreakPremiado)||0);
   if(milestone<item.streak){
-   if((Number(data.moedas)||0)<item.price)return {reason:'insufficient-funds'};
+   if((Number(data.moedas)||0)<item.price)return falha({reason:'insufficient-funds'});
    data.moedas=(Number(data.moedas)||0)-item.price;
   }
   owned.push(itemId);data.gestosDesbloqueados=owned;
@@ -159,34 +189,34 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
   const owned=Array.isArray(data.gestosDesbloqueados)?data.gestosDesbloqueados.slice():[];
   const milestone=Math.max(0,Number(data.streak)||0,Number(data.ultimoStreakPremiado)||0);
   const unlocked=Object.keys(GESTURES).filter(id=>milestone>=GESTURES[id].streak&&!owned.includes(id));
-  if(!unlocked.length)return {alreadyClaimed:true,operation};
+  if(!unlocked.length)return falha({alreadyClaimed:true,operation});
   data.gestosDesbloqueados=[...owned,...unlocked];details.unlockedIds=unlocked;
  }else if(operation==='comprar_reacao_axolote'){
-  const price=AXOLOTL_REACTIONS[itemId];if(!Number.isInteger(price))return {reason:'invalid-item'};
-  if(data.petAtual!=='axolote')return {reason:'pet-not-allowed'};
+  const price=AXOLOTL_REACTIONS[itemId];if(!Number.isInteger(price))return falha({reason:'invalid-item'});
+  if(data.petAtual!=='axolote')return falha({reason:'pet-not-allowed'});
   const owned=Array.isArray(data.axoloteReacoesCompradas)?data.axoloteReacoesCompradas.slice():[];
-  if(owned.includes(itemId))return {alreadyClaimed:true,operation};
-  if((Number(data.moedas)||0)<price)return {reason:'insufficient-funds'};
+  if(owned.includes(itemId))return falha({alreadyClaimed:true,operation});
+  if((Number(data.moedas)||0)<price)return falha({reason:'insufficient-funds'});
   data.moedas=(Number(data.moedas)||0)-price;owned.push(itemId);data.axoloteReacoesCompradas=owned;
  }else if(operation==='migrar_reacoes_axolote_legadas'){
   const legacy=data.axoloteReacoes&&typeof data.axoloteReacoes==='object'?data.axoloteReacoes:{};
   const map={giro:'giro',magia:'brilho',risada:'risada',espiar:'espiar',carinho:'carinho'};
   const owned=Array.isArray(data.axoloteReacoesCompradas)?data.axoloteReacoesCompradas.slice():[];
   const migrated=Object.entries(map).filter(([oldId,newId])=>legacy[oldId]&&!owned.includes(newId)).map(([,newId])=>newId);
-  if(!migrated.length)return {alreadyClaimed:true,operation};
+  if(!migrated.length)return falha({alreadyClaimed:true,operation});
   data.axoloteReacoesCompradas=[...owned,...migrated];details.migratedIds=migrated;
  }else if(operation==='concluir_desafio_diario'){
-  if(data.desafioDiarioFeitoData===day)return {alreadyClaimed:true,operation};
+  if(data.desafioDiarioFeitoData===day)return falha({alreadyClaimed:true,operation});
   data.desafioDiarioData=day;data.desafioDiarioFeitoData=day;coins=5;xp=20;credit(data,day,coins,xp);
  }else if(operation==='abrir_bau_diario'){
   const target=chestDate||day;
-  if(typeof target!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(target))return {reason:'invalid-item'};
+  if(typeof target!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(target))return falha({reason:'invalid-item'});
   const pending=Array.isArray(data.avisosRecompensas)&&data.avisosRecompensas.some(a=>a?.tipo==='bau'&&a.data===target);
   const eligible=Number(data.tarefasHojeCount||0)>0||data.desafioDiarioFeitoData===day;
-  if(target!==day&&!pending)return {reason:'not-eligible'};
-  if(target===day&&!pending&&!eligible)return {reason:'not-eligible'};
+  if(target!==day&&!pending)return falha({reason:'not-eligible'});
+  if(target===day&&!pending&&!eligible)return falha({reason:'not-eligible'});
   const redeemed=Array.isArray(data.bauDatasResgatadas)?data.bauDatasResgatadas:[];
-  if(redeemed.includes(target)||data.bauDiarioAbertoData===target)return {alreadyClaimed:true,operation};
+  if(redeemed.includes(target)||data.bauDiarioAbertoData===target)return falha({alreadyClaimed:true,operation});
   data.bauDatasResgatadas=[...redeemed,target].slice(-90);
   if(target===day)data.bauDiarioAbertoData=day;
   const roll=random();
@@ -206,33 +236,33 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
   details.reward=reward;
  }else if(operation==='criar_sonho'){
   const normalized=typeof text==='string'?text.trim().replace(/\s+/g,' ').slice(0,120):'';
-  if(normalized.length<3)return {reason:'invalid-item'};
+  if(normalized.length<3)return falha({reason:'invalid-item'});
   const dreams=Array.isArray(data.sonhos)?data.sonhos.slice():[];
-  if(dreams.some(d=>d?.status==='aguardando_preco'))return {reason:'not-eligible'};
+  if(dreams.some(d=>d?.status==='aguardando_preco'))return falha({reason:'not-eligible'});
   let id=now+Math.floor(random()*1000);while(dreams.some(d=>String(d.id)===String(id)))id++;
   dreams.push({id,texto:normalized,status:'aguardando_preco',criadoEm:now,data:day});data.sonhos=dreams;
   details.dreamId=id;
  }else if(operation==='solicitar_sonho'){
   const dreams=Array.isArray(data.sonhos)?data.sonhos:[],dream=dreams.find(d=>String(d?.id)===String(itemId));
-  if(!dream)return {reason:'dream-not-found'};
-  if(dream.status!=='precificado')return {reason:'dream-unavailable'};
+  if(!dream)return falha({reason:'dream-not-found'});
+  if(dream.status!=='precificado')return falha({reason:'dream-unavailable'});
   const requests=Array.isArray(data.solicitacoesPremios)?data.solicitacoesPremios.slice():[];
-  if(requests.some(q=>String(q?.sonhoId)===String(itemId)&&q?.status==='pendente'))return {alreadyClaimed:true,operation};
-  const cost=Math.max(1,Number(dream.custo)||0);if((Number(data.moedas)||0)<cost)return {reason:'insufficient-funds'};
+  if(requests.some(q=>String(q?.sonhoId)===String(itemId)&&q?.status==='pendente'))return falha({alreadyClaimed:true,operation});
+  const cost=Math.max(1,Number(dream.custo)||0);if((Number(data.moedas)||0)<cost)return falha({reason:'insufficient-funds'});
   let id=now+Math.floor(random()*1000);while(requests.some(q=>String(q.id)===String(id)))id++;
   requests.push({id,sonhoId:dream.id,texto:String(dream.texto||''),custo:cost,tipo:'sonho',status:'pendente',data:day,dataHora:now});
   data.solicitacoesPremios=requests;details.requestId=id;
  }else if(operation==='solicitar_recompensa'){
   const rewards=Array.isArray(data.recompensas)?data.recompensas:[],reward=rewards.find(r=>String(r?.id)===String(itemId));
-  if(!reward||reward.ativo===false)return {reason:'invalid-item'};
+  if(!reward||reward.ativo===false)return falha({reason:'invalid-item'});
   const requests=Array.isArray(data.solicitacoesPremios)?data.solicitacoesPremios.slice():[];
-  if(requests.some(q=>String(q?.recompensaId)===String(itemId)&&q?.status==='pendente'))return {alreadyClaimed:true,operation};
-  const cost=Math.max(0,Number(reward.custo)||0);if((Number(data.moedas)||0)<cost)return {reason:'insufficient-funds'};
+  if(requests.some(q=>String(q?.recompensaId)===String(itemId)&&q?.status==='pendente'))return falha({alreadyClaimed:true,operation});
+  const cost=Math.max(0,Number(reward.custo)||0);if((Number(data.moedas)||0)<cost)return falha({reason:'insufficient-funds'});
   let id=now+Math.floor(random()*1000);while(requests.some(q=>String(q.id)===String(id)))id++;
   requests.push({id,recompensaId:reward.id,texto:String(reward.texto||''),custo:cost,tipo:reward.tipo||'premio',minutos:Number(reward.minutos)||0,status:'pendente',data:day,dataHora:now});
   data.solicitacoesPremios=requests;details.requestId=id;
- }else return {reason:'invalid-operation'};
- if(already)return {alreadyClaimed:true,operation};
+ }else return falha({reason:'invalid-operation'});
+ if(already)return falha({alreadyClaimed:true,operation});
  const achievement=awardAchievements(data);
  return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},coins:coins+achievement.coins,xp:xp+achievement.xp,details,baseCoins:coins,baseXp:xp,achievementCoins:achievement.coins,achievementXp:achievement.xp,operation,day};
 }
@@ -256,8 +286,10 @@ function createEconomyRewardHandler({database,HttpsError,now=()=>Date.now(),rand
   if((operation==='comprar'&&(typeof itemType!=='string'||typeof itemId!=='string'))||(['comprar_atelie','equipar_atelie','remover_atelie','usar_minipet','comprar_gesto','comprar_reacao_axolote','solicitar_sonho','solicitar_recompensa'].includes(operation)&&(typeof itemId!=='string'||itemId.length>100))||(operation==='criar_sonho'&&(typeof text!=='string'||text.trim().length<3||text.length>120))||(operation==='abrir_bau_diario'&&chestDate!==undefined&&(typeof chestDate!=='string'||chestDate.length!==10)))throw new HttpsError('invalid-argument','Item inválido.');
   const ref=database.ref('rotinapet/familias/'+token.familyId);let outcome=null;
   const tx=await ref.transaction(current=>{outcome=applyOperation(current,{childId,operation,itemType,itemId,chestDate,text,now:now(),random});return outcome.family;},undefined,false);
-  if(!tx.committed){
-   if(outcome?.alreadyClaimed)return {status:'already-claimed',operation};
+  // tx pode commitar só a auto-migração legada e ainda assim a operação ter
+  // falhado/já ter sido resgatada: reporta o motivo depois de gravar o nó.
+  if(outcome?.alreadyClaimed)return {status:'already-claimed',operation};
+  if(!tx.committed||outcome?.reason){
    const map={'missing-child':['not-found','Perfil não encontrado.'],'no-event':['failed-precondition','Não há evento ativo.'],'not-eligible':['failed-precondition','Requisitos para resgate ainda não foram atendidos.'],'invalid-operation':['invalid-argument','Operação inválida.'],'invalid-item':['invalid-argument','Item não disponível na loja.'],'not-owned':['failed-precondition','Este item ainda não foi adquirido.'],'pet-not-allowed':['failed-precondition','Esta personalização não está disponível para o pet ativo.'],'dream-not-found':['not-found','Sonho não encontrado.'],'dream-unavailable':['failed-precondition','Este sonho ainda não está disponível.'],'insufficient-funds':['failed-precondition','Saldo insuficiente.']};
    const [code,message]=map[outcome?.reason]||['aborted','Não foi possível concluir o resgate.'];throw new HttpsError(code,message);
   }
