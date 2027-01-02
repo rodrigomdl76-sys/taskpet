@@ -192,9 +192,8 @@
         estado.idadeCrianca = rascunho.idade;
         // 2) Tarefas escolhidas (sem duplicar as que já existem)
         const novas = selecionarTarefasOnboarding([...rascunho.tarefas], estado.tarefas);
-        let proximoId = estado.tarefas.length ? Math.max(...estado.tarefas.map(t=>Number(t.id)||0))+1 : 1;
-        const criadas = novas.map(t=>({id:proximoId++,texto:t.texto,recompensa:t.moedas,xp:20,
-          tipo:'obrigatoria',habilidade:t.habilidade,status:'pendente',foto:null,dias:[],atualizadoEm:Date.now()}));
+        const criadas = novas.map(t=>({id:(typeof novoIdTarefa==='function'?novoIdTarefa():'t_'+Date.now()+'_'+Math.random().toString(36).slice(2,10)),texto:t.texto,recompensa:t.moedas,xp:20,
+          tipo:'obrigatoria',habilidade:t.habilidade,status:'pendente',foto:null,dias:[],criadoEm:Date.now(),atualizadoEm:Date.now()}));
         estado.tarefas.push(...criadas);
         estado.criancasDados = estado.criancasDados || {};
         estado.criancasDados[estado.criancaAtivaId] = {...(estado.criancasDados[estado.criancaAtivaId]||{}),...capturarDadosCrianca()};

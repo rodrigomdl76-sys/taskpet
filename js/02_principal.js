@@ -8,7 +8,7 @@ let idTarefaRecemAprovada=null;
 // cópia para o painel dos pais e pode estar desatualizado — nunca pode
 // ressuscitar um sonho removido nem apagar um sonho novo de outro aparelho.
 const CAMPOS_SERVIDOR_CRIANCA=['sonhos','solicitacoesPremios','moedas','dinheiroAcumulado','totalSacado','mesadaAtiva','pets','conquistas','conquistasPagas','habilidades','streak','ultimoDiaConcluido','ultimoStreakPremiado','tarefasHojeCount','registroDiario','historicoConclusoes','desafiosMathAcertos','escudosOfensiva','bauDatasResgatados','bauDiarioAbertoData','surpresaResgatadaData','eventoSemanalData','missaoFamilia','avisosRecompensas','historicoRecompensas','historicoEngajamento','ultimoAcaoPet','ultimoDecay','desafioDiarioData','desafioDiarioFeitoData','petsComprados','fundosComprados','palcosComprados','miniPetsComprados','gestosDesbloqueados','axoloteReacoes','axoloteReacoesCompradas','acessorios','personalizacao'];
-const CAMPOS_CRIANCA=['tarefasExcluidas','personalizacao','metasPersonalizadas','gestosDesbloqueados','axoloteReacoes','axoloteReacoesCompradas','palcoAtual','palcosComprados','decoracaoItens','extraDiaRemovida','avisosMissao','miniPetsComprados','miniPetAtivo','bauDatasResgatadas','historicoRecompensas','avisosRecompensas','acessorios','conquistas','conquistasPagas','habilidades','desafiosMathAcertos','dinheiroAcumulado','mesadaAtiva','fundoAtual','fundosComprados','temaInterfaceAtual','historicoConclusoes','idadeCrianca','dificuldadeJogos','nomePet','lembreteEnviadoData','metaMoedas','moedas','onboardingVistoCrianca','pausaAte','petAtual','petsComprados','pets','recompensas','sonhos','registroDiario','solicitacoesPremios','streak','surpresaResgatadaData','tarefas','tarefasHojeCount','timerFim','totalSacado','ultimoDiaAcesso','ultimoDiaConcluido','ultimoStreakPremiado','vozSalva','ultimoAcaoPet','ultimoDecay','desafioDiarioData','desafioDiarioFeitoData','bauDiarioAbertoData','escudosOfensiva','eventoSemanalData','missaoFamilia','mensagensPais','historicoEngajamento'];
+const CAMPOS_CRIANCA=['tarefasExcluidas','tarefasExcluidasEm','personalizacao','metasPersonalizadas','gestosDesbloqueados','axoloteReacoes','axoloteReacoesCompradas','palcoAtual','palcosComprados','decoracaoItens','extraDiaRemovida','avisosMissao','miniPetsComprados','miniPetAtivo','bauDatasResgatadas','historicoRecompensas','avisosRecompensas','acessorios','conquistas','conquistasPagas','habilidades','desafiosMathAcertos','dinheiroAcumulado','mesadaAtiva','fundoAtual','fundosComprados','temaInterfaceAtual','historicoConclusoes','idadeCrianca','dificuldadeJogos','nomePet','lembreteEnviadoData','metaMoedas','moedas','onboardingVistoCrianca','pausaAte','petAtual','petsComprados','pets','recompensas','sonhos','registroDiario','solicitacoesPremios','streak','surpresaResgatadaData','tarefas','tarefasHojeCount','timerFim','totalSacado','ultimoDiaAcesso','ultimoDiaConcluido','ultimoStreakPremiado','vozSalva','ultimoAcaoPet','ultimoDecay','desafioDiarioData','desafioDiarioFeitoData','bauDiarioAbertoData','escudosOfensiva','eventoSemanalData','missaoFamilia','mensagensPais','historicoEngajamento'];
 const CORES_CONFETE_PET={gato:['#a78bfa','#1e293b','#f8fafc'],cachorra:['#f4a261','#e76f51','#fff7ed'],cabra:['#f5e6d3','#a0522d','#fefce8'],frango:['#fff9c4','#ff6b6b','#ffcc00'],unicornio:['#f9a8d4','#a78bfa','#67e8f9'],dinossauro:['#84cc16','#166534','#f59e0b'],capivara:['#c08457','#92400e','#fde68a'],axolote:['#f5a7c7','#7dd3d7','#e8faff'],be:['#38bdf8','#1e293b','#fde68a']};
 const EMBLEMAS_HABILIDADES=[
   {id:'organizacao',emoji:'🧺',nome:'Mestre da Organização',descricao:'Cuidar dos próprios espaços e pertences.'},
@@ -956,7 +956,7 @@ const ontemLocal=()=>{const d=new Date();d.setDate(d.getDate()-1);return `${d.ge
 // Tudo que NÃO está nessa lista é compartilhado pela família inteira (PIN, e-mails, taxa de câmbio).
 function valoresPadraoCrianca(){
   return {
-    tarefasExcluidas:[],gestosDesbloqueados:[],decoracaoItens:[],extraDiaRemovida:null,miniPetsComprados:['passarinho'],miniPetAtivo:'passarinho',petAtual:'be',petsComprados:['be'],moedas:15,dinheiroAcumulado:0,mesadaAtiva:true,idadeCrianca:7,dificuldadeJogos:'auto',nomePet:'Pipoca',
+    tarefasExcluidas:[],tarefasExcluidasEm:{},gestosDesbloqueados:[],decoracaoItens:[],extraDiaRemovida:null,miniPetsComprados:['passarinho'],miniPetAtivo:'passarinho',petAtual:'be',petsComprados:['be'],moedas:15,dinheiroAcumulado:0,mesadaAtiva:true,idadeCrianca:7,dificuldadeJogos:'auto',nomePet:'Pipoca',
     palcoAtual:'cristal',palcosComprados:['cristal'],fundoAtual:'ceu',fundosComprados:['ceu'],temaInterfaceAtual:'classico',metaMoedas:50,totalSacado:0,
     ultimoDiaAcesso:hojeLocal(),ultimoDiaConcluido:null,streak:0,ultimoStreakPremiado:0,
     tarefasHojeCount:0,desafiosMathAcertos:0,timerFim:null,vozSalva:null,
@@ -2745,6 +2745,29 @@ function idsTarefasExcluidas(){
 }
 function registrarTarefaExcluida(id){
   estado.tarefasExcluidas=Array.from(new Set([...(Array.isArray(estado.tarefasExcluidas)?estado.tarefasExcluidas:[]).map(String),String(id)]));
+  estado.tarefasExcluidasEm={...(estado.tarefasExcluidasEm||{}),[String(id)]:Date.now()};
+}
+function tarefaExcluidaDeVerdade(t){
+  if(!t||t.id==null||!idsTarefasExcluidas().has(String(t.id)))return false;
+  // Tarefa criada DEPOIS da exclusão do mesmo id é uma tarefa nova que
+  // reusou o id (bug antigo de max(id)+1), não a excluída ressuscitando.
+  const criadaEm=Number(t.criadoEm)||0;
+  const excluidaEm=Number(estado.tarefasExcluidasEm?.[String(t.id)])||0;
+  return !(criadaEm&&criadaEm>excluidaEm);
+}
+function sanearColisaoTarefasExcluidas(){
+  // Tarefa presente na lista atual E na lista de excluídas = colisão de id
+  // na criação (excluir remove das duas ao mesmo tempo). A tarefa da lista
+  // é a nova: tira o id das excluídas para ela aparecer para a criança.
+  const excluidas=idsTarefasExcluidas();
+  if(!excluidas.size)return false;
+  // Só libera quem nasceu depois da exclusão (criadoEm): uma cópia antiga
+  // da tarefa excluída num outro aparelho continua excluída.
+  const liberar=new Set((estado.tarefas||[]).filter(t=>t&&excluidas.has(String(t.id))&&!tarefaExcluidaDeVerdade(t)).map(t=>String(t.id)));
+  if(!liberar.size)return false;
+  estado.tarefasExcluidas=(estado.tarefasExcluidas||[]).filter(id=>!liberar.has(String(id)));
+  liberar.forEach(id=>{if(estado.tarefasExcluidasEm)delete estado.tarefasExcluidasEm[id]});
+  return true;
 }
 function preferirStatusTarefa(local,remota){
   const dia=hojeLocal();
@@ -2776,9 +2799,9 @@ function preferirStatusTarefa(local,remota){
 }
 function mergeTarefasPorVersao(locais,remotas){
   const mapa=new Map(),excluidas=idsTarefasExcluidas();
-  (Array.isArray(locais)?locais:[]).forEach(t=>{if(t&&t.id!=null&&!excluidas.has(String(t.id)))mapa.set(String(t.id),t)});
+  (Array.isArray(locais)?locais:[]).forEach(t=>{if(t&&t.id!=null&&!tarefaExcluidaDeVerdade(t))mapa.set(String(t.id),t)});
   (Array.isArray(remotas)?remotas:[]).forEach(r=>{
-    if(!r||r.id==null||excluidas.has(String(r.id)))return;
+    if(!r||r.id==null||tarefaExcluidaDeVerdade(r))return;
     const chave=String(r.id),l=mapa.get(chave);
     const statusPreferido=l?preferirStatusTarefa(l,r):null;
     if(statusPreferido){mapa.set(chave,statusPreferido);return;}
@@ -4078,6 +4101,7 @@ function renderizarPainelPais(){
   renderizarSolicitacoesAcesso();
   renderizarAprovacoesPais();
   
+  if(sanearColisaoTarefasExcluidas())salvar();
   const ed=document.getElementById('lista-edicao-tarefas');
   ed.innerHTML='';
   estado.tarefas.filter(t=>!t.extraRotativa||t.dataSugerida===hojeLocal()).forEach(t=>{
@@ -4680,9 +4704,14 @@ async function adicionarTarefa(){
         tipo=document.getElementById('nova-tarefa-tipo')?.value==='extra'?'extra':'obrigatoria',
         habilidade=document.getElementById('nova-tarefa-habilidade')?.value||'';
   if(!txt)return mostrarToast('Digite uma tarefa.');
-  const id=estado.tarefas.length?Math.max(...estado.tarefas.map(t=>Number(t.id)||0))+1:1;
-  const tarefa={id,texto:txt,recompensa:moedas,xp:20,tipo,habilidade,status:'pendente',foto:null,dias:[...diasSelecionadosNovaTarefa],atualizadoEm:Date.now()};
+  // Id único de verdade: reusar max(id)+1 colidia com tarefasExcluidas
+  // quando a tarefa de maior id tinha sido excluída, e a nova sumia.
+  let id=novoIdTarefa();
+  const idsUsados=new Set([...(estado.tarefas||[]).map(t=>String(t.id)),...idsTarefasExcluidas()]);
+  while(idsUsados.has(String(id)))id=novoIdTarefa();
+  const tarefa={id,texto:txt,recompensa:moedas,xp:20,tipo,habilidade,status:'pendente',foto:null,dias:[...diasSelecionadosNovaTarefa],criadoEm:Date.now(),atualizadoEm:Date.now()};
   estado.tarefas.push(tarefa);
+  sanearColisaoTarefasExcluidas();
   // Grava no estado e no nó individual antes de avisar o aparelho da criança.
   let tarefaGravada=false,estadoGravado=false;
   try{[tarefaGravada,estadoGravado]=await Promise.all([persistirTarefaIndividualV2(tarefa),salvar()]);}
