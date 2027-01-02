@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rotinapet-cache-v189';
+const CACHE_NAME = 'rotinapet-cache-v190';
 const RUNTIME_CACHE_NAME = 'rotinapet-media-v17';
 const KEEP_CACHES = new Set([CACHE_NAME, RUNTIME_CACHE_NAME]);
 const MAX_RUNTIME_ENTRIES = 100;
@@ -57,7 +57,7 @@ const ASSETS = [
   "./css/05_evolucao_pet.css",
   "./css/13_gato_laranja.css?v=ovo-gato-brilhos-v1",
   "./third_party/qrcode-generator/qrcode.js?v=local-qrcode-v1",
-  "./js/02_principal.js?v=limpa-v1",
+  "./js/02_principal.js?v=compra-pais-v1",
   "./js/03_extras_01.js",
   "./js/04_engajamento.js?v=balanceamento-v1",
   "./css/06_extras_01.css",
@@ -70,7 +70,7 @@ const ASSETS = [
 
   "./js/08_meu_pet.js?v=pets-loja-v1",
   "./js/09_gato_laranja.js?v=pets-loja-v1",
-  "./js/10_pet_companheiro.js?v=balanceamento-v1",
+  "./js/10_pet_companheiro.js?v=compra-pais-v1",
   "./css/17_pet_no_chao.css?v=pets-loja-v1",
   "./css/18_topo_limpo.css?v=seletor-pet-v1",
   "./css/19_plataforma_pet.css?v=1",
@@ -81,7 +81,7 @@ const ASSETS = [
   "./css/24_atelie_pet.css?v=limpa-v1",
   "./js/12_home_nav.js?v=2",
   "./js/16_axolote.js?v=pets-loja-v1",
-  "./js/17_atelie_pet.js?v=limpa-v1",
+  "./js/17_atelie_pet.js?v=compra-pais-v1",
   "./js/18_minijogos_extras.js?v=minijogos-extras-v2",
   "./css/25_pet_be.css?v=pet-be-v2",
   "./css/27_pet_dragao.css?v=pet-dragao-v1",

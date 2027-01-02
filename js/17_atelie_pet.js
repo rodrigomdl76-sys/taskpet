@@ -157,7 +157,7 @@
     if (!operation) return;
     if (acao === 'equip' && !personalizacao().adquiridos.includes(id)) return;
     if (typeof window.executarResgateEconomia !== 'function') {
-      avisar('Conecte o perfil infantil à internet para usar o Ateliê com segurança.');
+      avisar('🔗 Conecte o aparelho à internet e à família para usar o Ateliê com segurança.');
       return;
     }
     const result = await window.executarResgateEconomia(operation, {itemId:id});

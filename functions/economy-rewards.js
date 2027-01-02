@@ -236,12 +236,23 @@ function applyOperation(family,{childId,operation,now,random=Math.random,itemTyp
  const achievement=awardAchievements(data);
  return {family:{...family,filhos:{...family.filhos,[childId]:{...child,dados:{...envelope,dados:data,atualizadoEm:now}}}},coins:coins+achievement.coins,xp:xp+achievement.xp,details,baseCoins:coins,baseXp:xp,achievementCoins:achievement.coins,achievementXp:achievement.xp,operation,day};
 }
+// Compras/pedidos podem ser feitos pelo responsável no aparelho da família
+// (pai e criança no mesmo celular); recompensas de gameplay continuam sendo
+// resgatadas só pela criança vinculada.
+const OPERACOES_PAIS=['comprar','comprar_atelie','equipar_atelie','remover_atelie','usar_minipet','guardar_minipet','comprar_gesto','desbloquear_gestos','comprar_reacao_axolote','migrar_reacoes_axolote_legadas','criar_sonho','solicitar_sonho','solicitar_recompensa'];
+const OPERACOES_CRIANCA=['surpresa','evento','bau_semanal','bau_familiar','concluir_desafio_diario','abrir_bau_diario'];
 function createEconomyRewardHandler({database,HttpsError,now=()=>Date.now(),random=Math.random}){
  return async(payload,context)=>{
   if(!context.auth?.uid)throw new HttpsError('unauthenticated','Faça login antes de resgatar.');
-  const token=context.auth.token||{};if(token.familyRole!=='child'||!token.familyId)throw new HttpsError('permission-denied','Somente o perfil infantil vinculado pode resgatar.');
-  const {childId,operation,itemType,itemId,chestDate,text}=payload||{};if(typeof childId!=='string'||childId!==token.childId||!/^[A-Za-z0-9_-]{1,64}$/.test(childId))throw new HttpsError('permission-denied','Perfil não corresponde ao vínculo deste aparelho.');
-  const allowed=['surpresa','evento','bau_semanal','bau_familiar','comprar','comprar_atelie','equipar_atelie','remover_atelie','usar_minipet','guardar_minipet','comprar_gesto','desbloquear_gestos','comprar_reacao_axolote','migrar_reacoes_axolote_legadas','concluir_desafio_diario','abrir_bau_diario','criar_sonho','solicitar_sonho','solicitar_recompensa'];if(!allowed.includes(operation))throw new HttpsError('invalid-argument','Operação inválida.');
+  const token=context.auth.token||{};
+  if(!['parent','child'].includes(token.familyRole)||typeof token.familyId!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(token.familyId))throw new HttpsError('permission-denied','Este aparelho ainda não está vinculado a uma família.');
+  const {childId,operation,itemType,itemId,chestDate,text}=payload||{};
+  const allowed=[...OPERACOES_PAIS,...OPERACOES_CRIANCA];if(!allowed.includes(operation))throw new HttpsError('invalid-argument','Operação inválida.');
+  if(typeof childId!=='string'||!/^[A-Za-z0-9_-]{1,64}$/.test(childId))throw new HttpsError('invalid-argument','Perfil inválido.');
+  if(token.familyRole==='child'&&childId!==token.childId)throw new HttpsError('permission-denied','Perfil não corresponde ao vínculo deste aparelho.');
+  if(token.familyRole==='parent'&&!OPERACOES_PAIS.includes(operation))throw new HttpsError('permission-denied','Esta recompensa só pode ser resgatada no perfil da criança.');
+  // Responsável: a transação roda sempre no nó da família do token, então um
+  // childId de outra família cai em 'missing-child' — nunca compra pra fora.
   if((operation==='comprar'&&(typeof itemType!=='string'||typeof itemId!=='string'))||(['comprar_atelie','equipar_atelie','remover_atelie','usar_minipet','comprar_gesto','comprar_reacao_axolote','solicitar_sonho','solicitar_recompensa'].includes(operation)&&(typeof itemId!=='string'||itemId.length>100))||(operation==='criar_sonho'&&(typeof text!=='string'||text.trim().length<3||text.length>120))||(operation==='abrir_bau_diario'&&chestDate!==undefined&&(typeof chestDate!=='string'||chestDate.length!==10)))throw new HttpsError('invalid-argument','Item inválido.');
   const ref=database.ref('rotinapet/familias/'+token.familyId);let outcome=null;
   const tx=await ref.transaction(current=>{outcome=applyOperation(current,{childId,operation,itemType,itemId,chestDate,text,now:now(),random});return outcome.family;},undefined,false);
@@ -253,4 +264,4 @@ function createEconomyRewardHandler({database,HttpsError,now=()=>Date.now(),rand
   return {status:'rewarded',operation,coins:outcome.coins,xp:outcome.xp,day:outcome.day,...outcome.details};
  };
 }
-module.exports={EVENTS,FUND_PRICES,STAGE_PRICES,PET_PRICES,ATELIER_ITEMS,applyOperation,createEconomyRewardHandler};
+module.exports={EVENTS,FUND_PRICES,STAGE_PRICES,PET_PRICES,ATELIER_ITEMS,OPERACOES_PAIS,OPERACOES_CRIANCA,applyOperation,createEconomyRewardHandler};

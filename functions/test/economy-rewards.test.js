@@ -23,13 +23,37 @@ test('baú semanal e familiar verificam progresso e não duplicam',()=>{
  const again=applyOperation(fam.family,{childId:'c1',operation:'bau_familiar',now:Date.parse('2026-12-10T12:00:00Z'),random:()=>0});
  assert.equal(again.alreadyClaimed,true);
 });
-test('handler aceita apenas perfil infantil vinculado',async()=>{
+test('handler: criança só resgata pra si; recompensa diária não é do pai',async()=>{
  const db={ref(){return {async transaction(fn){const next=fn(family());return {committed:!!next,snapshot:{val:()=>next}};}};}};
  const handler=createEconomyRewardHandler({database:db,HttpsError,now:()=>Date.parse('2026-12-10T12:00:00Z'),random:()=>0});
  const ctx={auth:{uid:'u',token:{familyRole:'child',familyId:'fam',childId:'c1'}}};
  assert.equal((await handler({childId:'c1',operation:'surpresa'},ctx)).status,'rewarded');
- await assert.rejects(()=>handler({childId:'c2',operation:'surpresa'},ctx),e=>e.code==='permission-denied');
- await assert.rejects(()=>handler({childId:'c1',operation:'surpresa'},{auth:{uid:'u',token:{familyRole:'parent',familyId:'fam'}}}),e=>e.code==='permission-denied');
+ // criança não compra/resgata pro irmão
+ await assert.rejects(()=>handler({childId:'c2',operation:'comprar',itemType:'fundo',itemId:'chuva'},ctx),e=>e.code==='permission-denied');
+ // pai não resgata recompensa de gameplay
+ const pai={auth:{uid:'p',token:{familyRole:'parent',familyId:'fam'}}};
+ for(const operation of ['surpresa','evento','bau_semanal','bau_familiar','concluir_desafio_diario','abrir_bau_diario']){
+  await assert.rejects(()=>handler({childId:'c1',operation},pai),e=>e.code==='permission-denied',operation);
+ }
+});
+test('handler: pai compra pro filho da própria família (aparelho único)',async()=>{
+ const familias={'rotinapet/familias/fam':family()};
+ familias['rotinapet/familias/fam'].filhos.c1.dados.dados.moedas=200;
+ familias['rotinapet/familias/fam'].filhos.c2={dados:{dados:{moedas:200,petAtual:'gato',pets:{gato:{nivel:1,xp:0}}},schemaVersion:1}};
+ const db={ref(path){return {async transaction(fn){const next=fn(familias[path]??null);if(next)familias[path]=next;return {committed:!!next,snapshot:{val:()=>next}};}};}};
+ const handler=createEconomyRewardHandler({database:db,HttpsError,now:()=>Date.parse('2026-12-10T12:00:00Z'),random:()=>0});
+ const pai={auth:{uid:'p',token:{familyRole:'parent',familyId:'fam'}}};
+ const compra=await handler({childId:'c1',operation:'comprar_atelie',itemId:'oculos-sol'},pai);
+ assert.equal(compra.status,'rewarded');
+ const dados=familias['rotinapet/familias/fam'].filhos.c1.dados.dados;
+ assert.deepEqual(dados.personalizacao.adquiridos,['oculos-sol']);
+ assert.equal(dados.moedas,165); // 200-55 +20 conquista acessorio
+ // pai também compra pra outro filho da mesma família
+ assert.equal((await handler({childId:'c2',operation:'comprar',itemType:'fundo',itemId:'chuva'},pai)).status,'rewarded');
+ // pai de outra família não alcança o filho: a transação roda na família do token
+ const paiFora={auth:{uid:'x',token:{familyRole:'parent',familyId:'outra-familia'}}};
+ await assert.rejects(()=>handler({childId:'c1',operation:'comprar_atelie',itemId:'coroa'},paiFora),e=>e.code==='not-found');
+ assert.deepEqual(familias['rotinapet/familias/fam'].filhos.c1.dados.dados.personalizacao.adquiridos,['oculos-sol']);
 });
 
 test('compras validam preço, saldo e posse no servidor',()=>{

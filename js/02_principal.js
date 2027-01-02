@@ -674,6 +674,12 @@ let dbFirebase=null,storageFirebase=null,sincronizacaoNuvemAtiva=false,ignorarPr
 // "de fábrica" (ex.: depois de limpar cache) sobrescreva dados reais já salvos
 // no Firebase antes de terminarmos de baixá-los.
 let cargaNuvemPendente=false;
+let cargaNuvemPendenteDesde=0;
+function marcarCargaNuvemPendente(pendente){cargaNuvemPendente=!!pendente;cargaNuvemPendenteDesde=pendente?Date.now():0;}
+// A carga inicial pode travar (ex.: leitura sem timeout de um nó individual);
+// depois de 20s ela não pode bloquear compras/resgates para sempre — o
+// servidor é a fonte da verdade e valida saldo/posse na transação.
+function cargaNuvemTravada(){return cargaNuvemPendente&&(!cargaNuvemPendenteDesde||Date.now()-cargaNuvemPendenteDesde>20000);}
 // Última versão do estado que sabemos que está de fato salva na nuvem (top-level).
 // Usada para enviar só os campos que mudaram, em vez de sobrescrever tudo — assim,
 // se outro aparelho alterar um campo diferente ao mesmo tempo, os dois sobrevivem.
@@ -1542,7 +1548,7 @@ function aplicarEstadoRemotoComMerge(d){
 }
 async function iniciarSincronizacaoNuvem(){
   if(!sincronizacaoNuvemAtiva||!dbFirebase)return;
-  cargaNuvemPendente=true;
+  marcarCargaNuvemPendente(true);
   statusSyncAtual='syncing';
   atualizarStatusSyncUI();
   const ehCrianca=acessoFamiliar?.role==='child';
@@ -1550,7 +1556,7 @@ async function iniciarSincronizacaoNuvem(){
   if(ref)ref.off();
   const cargaInicial=await carregarEstadoNuvem();
   if(cargaInicial===null||(!cargaInicial&&familiaDaConta(obterAuth()?.currentUser)===codigoFamilia)){
-    cargaNuvemPendente=false;
+    marcarCargaNuvemPendente(false);
     statusSyncAtual='erro';
     marcarFilaSync(true);
     atualizarStatusSyncUI();
@@ -1566,7 +1572,7 @@ async function iniciarSincronizacaoNuvem(){
       console.info('[TaskPet] Migração dos perfis infantis:',resultado?.data?.status||'concluída');
     }catch(error){
       console.error('[TaskPet] Migração dos perfis infantis não foi concluída:',error);
-      cargaNuvemPendente=false;
+      marcarCargaNuvemPendente(false);
       statusSyncAtual='erro';
       marcarFilaSync(true);
       atualizarStatusSyncUI();
@@ -1575,7 +1581,7 @@ async function iniciarSincronizacaoNuvem(){
     }
   }
   try{await carregarTarefasIndividuaisComFallback();}catch(e){console.warn('Tarefas individuais:',e)}
-  cargaNuvemPendente=false;
+  marcarCargaNuvemPendente(false);
 
   // CRÍTICO: a nuvem pode ter trazido ultimoDiaAcesso/status do dia anterior
   // depois do reset local. Por isso verificamos novamente SOMENTE após terminar
@@ -2079,22 +2085,60 @@ function animarMoedasBump(){
     setTimeout(()=>txt.classList.remove('bump'),500);
   }
 }
+// Compras/pedidos: responsável ou criança (família de um aparelho só compra
+// pelo perfil dos pais). Recompensas de gameplay: só a criança vinculada.
+// Espelha OPERACOES_PAIS/OPERACOES_CRIANCA de functions/economy-rewards.js.
+const OPERACOES_ECONOMIA_PAIS=['comprar','comprar_atelie','equipar_atelie','remover_atelie','usar_minipet','guardar_minipet','comprar_gesto','desbloquear_gestos','comprar_reacao_axolote','migrar_reacoes_axolote_legadas','criar_sonho','solicitar_sonho','solicitar_recompensa'];
 async function executarResgateEconomia(operation,extra={}){
-  if(acessoFamiliar?.role!=='child'||!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente){
-    mostrarToast('📶 Conecte o perfil infantil à internet para resgatar com segurança.');return null;
+  if(!navigator.onLine){mostrarToast('📶 Sem internet: conecte o aparelho para concluir com segurança.');return null;}
+  const role=acessoFamiliar?.role;
+  if(!sincronizacaoNuvemAtiva||!dbFirebase||(role!=='parent'&&role!=='child')){
+    mostrarToast('🔗 Este aparelho ainda não está vinculado à família. Entre com a conta dos responsáveis ou pelo convite da criança.');return null;
   }
+  if(role==='parent'&&!OPERACOES_ECONOMIA_PAIS.includes(operation)){
+    mostrarToast('🎮 Essa recompensa é da criança: resgate no perfil infantil.');return null;
+  }
+  const childId=role==='child'?acessoFamiliar.childId:String(estado.criancaAtivaId||'');
+  if(!/^[A-Za-z0-9_-]{1,64}$/.test(childId||'')){
+    mostrarToast(role==='parent'?'👧 Selecione uma criança no painel dos responsáveis antes de comprar.':'🔗 Este aparelho infantil ainda não está vinculado a um perfil.');return null;
+  }
+  if(cargaNuvemPendente&&!cargaNuvemTravada()){
+    mostrarToast('⏳ Ainda carregando os dados da família. Aguarde alguns segundos e tente de novo.');return null;
+  }
+  if(cargaNuvemTravada())console.warn('[TaskPet] Carga inicial travada há mais de 20s; seguindo com a operação validada no servidor:',operation);
   try{
     const callable=firebase.app().functions('us-central1').httpsCallable('registrarResgateEconomia');
-    const resposta=await callable({childId:acessoFamiliar.childId,operation,...extra});
-    const snap=await dbFirebase.ref(caminhoDadosCriancaVinculada()).once('value');
-    const envelope=snap.val();
-    if(!envelope?.dados)throw new Error('Resgate registrado, mas os dados não puderam ser atualizados. Reabra o app.');
-    aplicarEnvelopeDadosCrianca(envelope);salvarLocalmente();atualizarTela();
+    const resposta=await callable({childId,operation,...extra});
+    try{
+      if(role==='child'){
+        const snap=await dbFirebase.ref(caminhoDadosCriancaVinculada()).once('value');
+        const envelope=snap.val();
+        if(!envelope?.dados)throw new Error('sem envelope');
+        aplicarEnvelopeDadosCrianca(envelope);salvarLocalmente();atualizarTela();
+      }else{
+        // Pai: relê o nó da criança ativa sem apagar irmãos/privados (o
+        // envelope infantil zeraria estado.criancas) e propaga pro topo,
+        // mesmo padrão de executarEconomiaPais.
+        const snap=await dbFirebase.ref('rotinapet/familias/'+codigoFamilia+'/filhos/'+childId+'/dados').once('value');
+        const dados=snap.val()?.dados;
+        if(!dados||typeof dados!=='object')throw new Error('sem dados da criança');
+        estado.criancasDados=estado.criancasDados||{};
+        estado.criancasDados[childId]=JSON.parse(JSON.stringify(dados));
+        if(String(estado.criancaAtivaId||'')===childId)aplicarDadosCrianca(dados);
+        salvarLocalmente();atualizarTela();renderizarLojaRecompensas();renderizarSolicitacoesPremiosPais();
+        await salvar();
+      }
+    }catch(refreshError){
+      console.warn('Resgate registrado, mas a tela não atualizou:',refreshError);
+      mostrarToast('✅ Registrado na nuvem. Feche e reabra o app para ver o saldo atualizado.');
+    }
     return resposta?.data||{status:'rewarded'};
   }catch(error){
     console.error('Falha no resgate seguro:',operation,error);
     const code=String(error?.code||'').replace(/^functions\//,'');
-    mostrarToast(code==='failed-precondition'?'⚠️ Os requisitos do resgate ainda não foram atendidos.':'⚠️ Não foi possível confirmar o resgate na nuvem. Tente novamente.');
+    const mensagemServidor=String(error?.message||'').trim();
+    if(['permission-denied','failed-precondition','not-found','invalid-argument'].includes(code)&&mensagemServidor)mostrarToast('⚠️ '+mensagemServidor);
+    else mostrarToast('⚠️ Não foi possível confirmar o resgate na nuvem. Tente novamente.');
     return null;
   }
 }
@@ -3560,7 +3604,7 @@ async function entrarComEmail(){
     if(familyClaim!==destino||familyRole!=='parent')throw new Error('Esta conta ainda não foi aprovada como responsável. Abra o convite no aparelho e peça ao responsável para aprová-lo.');
     if(!dbFirebase)throw new Error('A nuvem está indisponível. Verifique a conexão e tente novamente.');
     await filaEscritaNuvem.catch(()=>{});
-    cargaNuvemPendente=true;
+    marcarCargaNuvemPendente(true);
     dbFirebase.ref(getCaminhoFirebase()).off();
     if(destino!==codigoFamilia){
       codigoFamilia=destino;
@@ -5683,7 +5727,7 @@ async function solicitarRealizacaoSonho(id){
   if(sonhoTemSolicitacaoPendente(id))return mostrarToast('⏳ Seu pedido já foi enviado e está aguardando seus pais.');
   const custo=Math.max(1,Number(sonho.custo)||0),saldo=Math.max(0,Number(estado.moedas)||0);
   if(saldo<custo)return mostrarToast(`🔒 Junte mais ${custo-saldo} PetCoins para pedir esse sonho.`);
-  if(typeof window.executarResgateEconomia!=='function')return mostrarToast('Conecte o perfil infantil à internet para solicitar o sonho.');
+  if(typeof window.executarResgateEconomia!=='function')return mostrarToast('🔗 Conecte o aparelho à internet e à família para solicitar o sonho.');
   const resultado=await window.executarResgateEconomia('solicitar_sonho',{itemId:String(id)});
   if(!resultado)return;
   if(resultado.status==='already-claimed')return mostrarToast('⏳ Seu pedido já foi enviado e está aguardando seus pais.');
@@ -5696,7 +5740,7 @@ async function solicitarRealizacaoSonho(id){
 async function resgatarRecompensa(id){
   const reward=(estado.recompensas||[]).find(x=>String(x.id)===String(id));
   if(!reward||reward.ativo===false||Number(estado.moedas)<Number(reward.custo)||premioTemSolicitacaoPendente(id))return;
-  if(typeof window.executarResgateEconomia!=='function')return mostrarToast('Conecte o perfil infantil à internet para solicitar a recompensa.');
+  if(typeof window.executarResgateEconomia!=='function')return mostrarToast('🔗 Conecte o aparelho à internet e à família para solicitar a recompensa.');
   const resultado=await window.executarResgateEconomia('solicitar_recompensa',{itemId:String(id)});
   if(!resultado)return;
   if(resultado.status==='already-claimed')return mostrarToast('⏳ Esse pedido já está aguardando seus pais.');
@@ -5704,8 +5748,12 @@ async function resgatarRecompensa(id){
   mostrarToast('🎟️ Pedido enviado aos seus pais!');
 }
 async function executarEconomiaPais(action,requestId,extra={}){
-  if(acessoFamiliar?.role!=='parent'||!sincronizacaoNuvemAtiva||!dbFirebase||!navigator.onLine||cargaNuvemPendente){
-    mostrarToast('📶 Conecte o painel dos responsáveis à internet para confirmar esta operação.');return null;
+  if(!navigator.onLine){mostrarToast('📶 Sem internet: conecte o aparelho para confirmar esta operação.');return null;}
+  if(acessoFamiliar?.role!=='parent'||!sincronizacaoNuvemAtiva||!dbFirebase){
+    mostrarToast('🔗 Entre com a conta dos responsáveis vinculada à família para confirmar esta operação.');return null;
+  }
+  if(cargaNuvemPendente&&!cargaNuvemTravada()){
+    mostrarToast('⏳ Ainda carregando os dados da família. Aguarde alguns segundos e tente de novo.');return null;
   }
   const childId=String(estado.criancaAtivaId||'');
   try{

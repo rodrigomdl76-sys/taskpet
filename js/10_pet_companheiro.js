@@ -81,7 +81,7 @@
         const possui = liberado(item);
         if (!possui && Number(estado.moedas||0) < item.preco) return mostrarToast(`🪙 Faltam ${item.preco - (Number(estado.moedas)||0)} moedas.`);
         if (!possui && item.preco > 0 && !window.confirm(`Comprar ${item.nome} por ${item.preco} moedas virtuais?`)) return;
-        if (typeof window.executarResgateEconomia !== 'function') return mostrarToast('Conecte o perfil infantil à internet para usar a loja.');
+        if (typeof window.executarResgateEconomia !== 'function') return mostrarToast('🔗 Conecte o aparelho à internet e à família para usar a loja.');
         const resultado = await window.executarResgateEconomia('usar_minipet',{itemId:item.id});
         if (!resultado) return;
         renderizarLoja();
